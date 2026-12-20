@@ -1,0 +1,89 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { config } = require('../config/env');
+const { DEFAULT_BRANCHES, DEFAULT_CATEGORIES } = require('../config/constants');
+
+const RLS_TABLES = [
+  'schema_migrations', 'branches', 'users', 'sessions', 'trusted_devices',
+  'login_lockouts', 'rate_limits', 'settings', 'fx_rates', 'audit_logs', 'sync_idempotency',
+  'categories', 'products', 'branch_stock', 'suppliers',
+  'purchase_invoices', 'purchase_items', 'imei_units', 'imei_timeline',
+  'stock_movements', 'stock_transfers', 'stock_transfer_items', 'stock_transfer_scans',
+  'stocktake_sessions', 'stocktake_lines', 'stocktake_scans', 'service_jobs', 'service_job_events',
+  'customers', 'pos_shifts', 'held_carts', 'sales_invoices', 'sales_items', 'sales_payments',
+  'installment_plans', 'installment_schedules', 'installment_payments', 'warranties', 'sales_returns', 'sales_return_items',
+];
+
+function nowIso() { return new Date().toISOString(); }
+function todayIso() { return new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10); }
+
+async function runMigrations(db) {
+  await db.init();
+  await db.execRaw('CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL);');
+
+  const migDir = path.join(__dirname, 'migrations');
+  const files = fs.readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort();
+  const applied = new Set((await db.all('SELECT version FROM schema_migrations')).map((r) => r.version));
+
+  for (const file of files) {
+    if (applied.has(file)) continue;
+    const sql = fs.readFileSync(path.join(migDir, file), 'utf8');
+    await db.tx(async () => {
+      await db.execRaw(sql);
+      await db.run('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)', [file, nowIso()]);
+    });
+  }
+
+  const t = nowIso();
+  for (const b of DEFAULT_BRANCHES) {
+    await db.run(
+      'INSERT INTO branches (id,code,name,city,address,phones,whatsapp,hours,supports_repair,supports_wholesale,active,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO NOTHING',
+      [b.id, b.code, b.name, b.city, b.address, b.phones, b.whatsapp, b.hours, b.supports_repair, b.supports_wholesale, b.active, t, t]
+    );
+  }
+
+  for (const c of DEFAULT_CATEGORIES) {
+    await db.run(
+      'INSERT INTO categories (id,code,name,product_type,sort_order,active,created_at,updated_at) VALUES (?,?,?,?,?,1,?,?) ON CONFLICT (id) DO NOTHING',
+      [c.id, c.code, c.name, c.product_type, c.sort_order, t, t]
+    );
+  }
+
+  const baseCur = ['SAR', 'YER', 'USD'].includes(config.defaultBaseCurrency) ? config.defaultBaseCurrency : 'SAR';
+  for (const [k, v] of [
+    ['base_currency', baseCur],
+    ['fx_usd_to_sar', String(config.defaultFxUsdToSar)],
+    ['fx_sar_to_yer', String(config.defaultFxSarToYer)],
+    ['strict_branch_isolation', '1'],
+    ['company_name', 'محلات أبوتميم — جلاكسي فون (عدن)'],
+  ]) {
+    await db.run('INSERT INTO settings (key,value,updated_by,updated_at) VALUES (?,?,?,?) ON CONFLICT (key) DO NOTHING', [k, v, 'system', t]);
+  }
+
+  const fxCount = await db.get('SELECT COUNT(*) AS c FROM fx_rates');
+  if (Number(fxCount && fxCount.c) === 0) {
+    const today = todayIso();
+    for (const [fromC, toC, rate] of [['USD', 'SAR', config.defaultFxUsdToSar], ['SAR', 'YER', config.defaultFxSarToYer]]) {
+      await db.run('INSERT INTO fx_rates (id,from_currency,to_currency,rate,effective_date,created_by,created_at) VALUES (?,?,?,?,?,?,?)', [crypto.randomUUID(), fromC, toC, rate, today, 'system', t]);
+    }
+  }
+
+  if (db.usePg) {
+    for (const tbl of RLS_TABLES) await db.execRaw(`ALTER TABLE IF EXISTS ${tbl} ENABLE ROW LEVEL SECURITY;`);
+    await db.execRaw(`
+      DO $$ DECLARE r text; t text; BEGIN
+        FOREACH t IN ARRAY ARRAY[${RLS_TABLES.map((x) => `'${x}'`).join(',')}] LOOP
+          FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+              EXECUTE format('REVOKE ALL ON TABLE %I FROM %I', t, r);
+            END IF;
+          END LOOP;
+        END LOOP;
+      END $$;
+    `);
+  }
+}
+
+module.exports = { runMigrations, RLS_TABLES };

@@ -1,0 +1,41 @@
+'use strict';
+const path = require('node:path');
+const express = require('express');
+const cors = require('cors');
+const { config } = require('./config/env');
+const { APP_VERSION } = require('./config/constants');
+const db = require('./db/client');
+const { getCurrencyConfig } = require('./shared/currency');
+const { securityHeaders, gzipMiddleware, rateLimit } = require('./middleware/security');
+const { registerModules } = require('./modules');
+
+function createApp() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.use(securityHeaders);
+  app.use(gzipMiddleware);
+  app.use(cors({ origin: (o, cb) => (!o || !config.corsOrigins.length || config.corsOrigins.includes(o)) ? cb(null, true) : cb(null, false), credentials: true }));
+  app.use(express.json({ limit: '2mb' }));
+
+  app.get('/api/health', rateLimit({ windowMs: 60000, max: 120, prefix: 'health' }), async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    let baseCurrency = config.defaultBaseCurrency;
+    try { baseCurrency = (await getCurrencyConfig(db)).baseCurrency; } catch (e) {}
+    res.json({ ok: true, app: 'abu-tamim-erp', version: APP_VERSION, phase: 4, base_currency: baseCurrency });
+  });
+
+  registerModules(app);
+
+  const webDir = path.resolve(__dirname, '..', 'web', 'public');
+  app.use(express.static(webDir, { maxAge: '1h' }));
+  app.get('/', (req, res) => res.sendFile(path.join(webDir, 'index.html')));
+
+  app.use((err, req, res, _next) => {
+    const status = err && Number(err.status) >= 400 ? Number(err.status) : 500;
+    if (status >= 500) console.error('[ERP ERROR]', err);
+    if (!res.headersSent) res.status(status).json({ error: status >= 500 ? 'حدث خطأ داخلي في الخادم' : String(err.message || 'طلب غير صحيح') });
+  });
+  return app;
+}
+module.exports = { createApp };

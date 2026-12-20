@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0A2540" />
+  <title>منظومة متجر أبوتميم — ERP (المرحلة 4: POS والصيانة والعملاء)</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <strong>منظومة أبوتميم ERP</strong>
+      <small>المرحلة 4 · مخزون وIMEI وPOS وصيانة وبرمجة وملف عميل · العملة: <span id="hdr-cur">SAR</span></small>
+    </div>
+    <div class="top-actions">
+      <span id="hdr-user" class="badge hidden"></span>
+      <button type="button" id="btn-logout" class="btn-ghost hidden">تسجيل خروج</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="toast" class="toast hidden" role="status"></div>
+    <section id="view-setup" class="card hidden">
+      <h2>🔐 التهيئة الأولى — إنشاء حساب المدير العام</h2>
+      <p class="muted">يُنفّذ هذا الإعداد مرة واحدة فقط لإنشاء حساب المدير العام المالك لكل الفروع الثلاثة في عدن.</p>
+      <form id="form-setup" class="form-grid">
+        <label>الاسم الكامل<input type="text" id="su-name" value="أبوتميم — المدير العام" required /></label>
+        <label>اسم المستخدم<input type="text" id="su-user" value="admin" required /></label>
+        <label>كلمة المرور (8 أحرف على الأقل)<input type="password" id="su-pass" minlength="8" required /></label>
+        <button type="submit" class="btn-primary">إنشاء الحساب وبدء التشغيل</button>
+      </form>
+    </section>
+    <section id="view-login" class="card hidden">
+      <h2>🔑 تسجيل الدخول — منظومة أبوتميم ERP</h2>
+      <form id="form-login" class="form-grid">
+        <label>اسم المستخدم<input type="text" id="li-user" autocomplete="username" required /></label>
+        <label>كلمة المرور<input type="password" id="li-pass" autocomplete="current-password" required /></label>
+        <button type="submit" class="btn-primary">دخول</button>
+      </form>
+    </section>
+    <section id="view-console" class="hidden">
+      <nav class="tabs" aria-label="أقسام النظام">
+        <button type="button" class="tab active" data-tab="core">النواة والفروع والموظفون</button>
+        <button type="button" class="tab" data-tab="inventory">الكتالوج والمخزون وIMEI</button>
+        <button type="button" class="tab" data-tab="service">مركز الصيانة والبرمجة</button>
+      </nav>
+      <div id="tab-core">
+        <div class="grid-3">
+          <div class="card"><h3>🏪 الفروع المعتمدة</h3><div id="list-branches"></div></div>
+          <div class="card">
+            <h3>💱 العملة الأساسية وأسعار الصرف</h3>
+            <form id="form-currency" class="form-grid">
+              <label>العملة الأساسية<select id="cur-base"><option value="SAR">ريال سعودي (SAR)</option><option value="YER">ريال يمني (YER)</option><option value="USD">دولار أمريكي (USD)</option></select></label>
+              <label>1 دولار (USD) كم ريال سعودي (SAR)<input type="number" id="cur-usd-sar" step="0.01" min="0.01" /></label>
+              <label>1 ريال سعودي (SAR) كم ريال يمني (YER)<input type="number" id="cur-sar-yer" step="0.01" min="0.01" /></label>
+              <button type="submit" class="btn-primary">حفظ إعدادات العملة</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>👥 إضافة موظف (مقيّد بفرع واحد)</h3>
+            <form id="form-staff" class="form-grid">
+              <label>الاسم<input type="text" id="st-name" required /></label>
+              <label>اسم المستخدم<input type="text" id="st-user" required /></label>
+              <label>كلمة المرور<input type="password" id="st-pass" minlength="8" required /></label>
+              <label>الفرع (إلزامي)<select id="st-branch" required></select></label>
+              <label>الدور الوظيفي<select id="st-role"><option value="sales">بائع / مبيعات</option><option value="cashier">كاشير</option><option value="technician">فني صيانة وبرمجة</option><option value="warehouse">أمين مخزن</option><option value="branch_manager">مشرف فرع</option></select></label>
+              <label>سقف الخصم %<input type="number" id="st-disc" min="0" max="100" value="10" /></label>
+              <button type="submit" class="btn-primary">إضافة الموظف</button>
+            </form>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><h3>👤 موظفو النطاق</h3><div id="list-staff"></div></div>
+          <div class="card"><h3>🧾 سجل العمليات والتدقيق (Audit Log)</h3><div id="list-audit"></div></div>
+        </div>
+      </div>
+      <div id="tab-inventory" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>📱 إضافة صنف للكتالوج (حالات الهاتف الـ 5)</h3>
+            <form id="form-product" class="form-grid">
+              <label>التصنيف<select id="pr-cat" required></select></label>
+              <label>رمز SKU<input type="text" id="pr-sku" placeholder="SAM-S24U-256" required /></label>
+              <label>الباركود<input type="text" id="pr-barcode" placeholder="8806095300011" /></label>
+              <label>اسم الصنف<input type="text" id="pr-name" required /></label>
+              <label>حالة الهاتف الافتراضية<select id="pr-cond"><option value="new_sealed">جديد مختوم (بكرتونه)</option><option value="new_open_box">جديد مفتوح كرتون</option><option value="used_excellent">مستعمل ممتاز</option><option value="used_good">مستعمل جيد</option><option value="refurbished">مجدّد (Refurbished)</option></select></label>
+              <label>سعر التكلفة (SAR)<input type="number" id="pr-cost" min="0" step="0.01" value="0" /></label>
+              <label>سعر البيع (SAR)<input type="number" id="pr-retail" min="0" step="0.01" value="0" /></label>
+              <button type="submit" class="btn-primary">إضافة الصنف</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>🔍 البحث الفوري بالـ IMEI والخط الزمني للجهاز</h3>
+            <form id="form-imei-lookup" class="form-grid">
+              <label>أدخل رقم IMEI (15 رقماً) أو الرقم التسلسلي<input type="text" id="imei-q" placeholder="358240051000019" required /></label>
+              <button type="submit" class="btn-primary">تتبع الجهاز</button>
+            </form>
+            <div id="imei-result" class="mt-12"></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><h3>📦 الكتالوج الحالي</h3><div id="list-products"></div></div>
+          <div class="card"><h3>📊 أرصدة المخزون (حسب الفرع)</h3><div id="list-stock"></div></div>
+        </div>
+      </div>
+      <div id="tab-service" class="hidden">
+        <div class="grid-2">
+          <div class="card"><h3>🛠️ استلام جهاز (صيانة / برمجة)</h3>
+            <form id="form-service" class="form-grid">
+              <label>الفرع<select id="sv-branch" required></select></label>
+              <label>النوع<select id="sv-kind"><option value="hardware">صيانة مادية</option><option value="software">برمجة</option></select></label>
+              <label>اسم العميل<input id="sv-customer" required /></label>
+              <label>هاتف العميل<input id="sv-phone" /></label>
+              <label>الجهاز<input id="sv-device" placeholder="الشركة والموديل" /></label>
+              <label>وصف العطل<textarea id="sv-issue" required></textarea></label>
+              <label><input type="checkbox" id="sv-owner" /> إثبات ملكية (للبرمجة)</label>
+              <label><input type="checkbox" id="sv-consent" /> موافقة العميل</label>
+              <label>النسخ الاحتياطي<select id="sv-backup"><option value="">—</option><option value="backup">نسخ احتياطي</option><option value="no_backup">بدون نسخ</option></select></label>
+              <label><input type="checkbox" id="sv-ack" /> إقرار مخاطر فقد البيانات</label>
+              <button type="submit" class="btn-primary">استلام وإنشاء أمر خدمة</button>
+            </form></div>
+          <div class="card"><h3>📋 أوامر الخدمة في نطاقك</h3><div id="list-service"></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script defer src="/app.js"></script>
+</body>
+</html>
