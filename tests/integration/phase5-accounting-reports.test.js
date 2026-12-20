@@ -68,7 +68,7 @@ after(async () => {
 test('1) Unified Historical-FX Ledger (SAR), Double-Entry Balance & Idempotency', async () => {
   const h = await req('GET', '/api/health');
   assert.equal(h.status, 200);
-  assert.equal(h.data.phase, 5);
+  assert.equal(h.data.phase, 6);
 
   const accs = await req('GET', '/api/v1/accounting/accounts', undefined, abuMgrTok);
   assert.equal(accs.status, 200);

@@ -5,7 +5,9 @@ const { config } = require('../config/env');
 
 function uid() { return crypto.randomUUID(); }
 function nowIso() { return new Date().toISOString(); }
-function adenDateStr() { return new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10); }
+function adenDateStr(offsetDays = 0) {
+  return new Date(Date.now() + (3 * 3600 * 1000) + (Number(offsetDays) || 0) * 86400000).toISOString().slice(0, 10);
+}
 
 function hashSecret(plain) {
   const salt = crypto.randomBytes(16).toString('hex');

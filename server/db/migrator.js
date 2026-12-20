@@ -16,6 +16,7 @@ const RLS_TABLES = [
   'installment_plans', 'installment_schedules', 'installment_payments', 'warranties', 'sales_returns', 'sales_return_items',
   'repair_tickets', 'repair_status_logs', 'repair_quotes', 'repair_parts_used', 'repair_custody_items', 'repair_payments', 'repair_abandonment_notices', 'customer_notes',
   'accounts', 'journal_entries', 'journal_lines', 'expenses', 'debt_accounts', 'debt_payments', 'payroll_runs', 'payroll_items', 'branch_reconciliations',
+  'storefront_listings', 'storefront_orders', 'storefront_order_items', 'offline_sync_batches', 'sync_conflicts', 'ai_conversations', 'android_app_releases', 'data_migration_jobs',
 ];
 
 function nowIso() { return new Date().toISOString(); }
@@ -69,6 +70,7 @@ async function runMigrations(db) {
     ['abandoned_device_days', '60'],
     ['expense_auto_approve_limit_base', '200'],
     ['company_name', 'محلات أبوتميم — جلاكسي فون (عدن)'],
+    ['storefront_enabled', '1'],
   ]) {
     await db.run('INSERT INTO settings (key,value,updated_by,updated_at) VALUES (?,?,?,?) ON CONFLICT (key) DO NOTHING', [k, v, 'system', t]);
   }
@@ -79,6 +81,14 @@ async function runMigrations(db) {
     for (const [fromC, toC, rate] of [['USD', 'SAR', config.defaultFxUsdToSar], ['SAR', 'YER', config.defaultFxSarToYer]]) {
       await db.run('INSERT INTO fx_rates (id,from_currency,to_currency,rate,effective_date,created_by,created_at) VALUES (?,?,?,?,?,?,?)', [crypto.randomUUID(), fromC, toC, rate, today, 'system', t]);
     }
+  }
+
+  const relCount = await db.get('SELECT COUNT(*) AS c FROM android_app_releases');
+  if (Number(relCount && relCount.c) === 0) {
+    await db.run(
+      "INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,'com.abutamim.erp',100,'6.1.0',100,0,'','','الإصدار الرسمي لتطبيق أبوتميم ERP (المراحل 1–6)',1,'system',?)",
+      [crypto.randomUUID(), t]
+    );
   }
 
   if (db.usePg) {

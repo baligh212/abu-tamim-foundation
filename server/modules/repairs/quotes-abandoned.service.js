@@ -218,6 +218,6 @@ async function markTicketAbandoned({ ticketId, disposition = 'stored_archive', n
 }
 
 module.exports = {
-  createRepairQuote, getPublicQuoteByToken, respondToQuote,
+  formatWaPhone, buildWhatsappUrl, createRepairQuote, getPublicQuoteByToken, respondToQuote,
   listAbandonedCandidates, sendAbandonmentNotice, markTicketAbandoned,
 };

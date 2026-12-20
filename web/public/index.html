@@ -4,20 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0A2540" />
-  <title>منظومة متجر أبوتميم — ERP (المرحلة 5 · محاسبة وتقارير وPOS وصيانة وبرمجة وملف عميل</title>
+  <title>منظومة متجر أبوتميم — ERP (المراحل 1–6 · متجر ومزامنة وذكاء ومحاسبة وPOS وصيانة</title>
   <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <strong>منظومة أبوتميم ERP</strong>
-      <small>المرحلة 5 · محاسبة وتقارير وPOS وصيانة وبرمجة وملف عميل<span id="hdr-cur">SAR</span></small>
+      <small>المراحل 1–6 · متجر ومزامنة وذكاء ومحاسبة وPOS وصيانة<span id="hdr-cur">SAR</span></small>
     </div>
     <div class="top-actions">
       <span id="hdr-user" class="badge hidden"></span>
       <button type="button" id="btn-logout" class="btn-ghost hidden">تسجيل خروج</button>
     </div>
-  </header>
+  <a href="/store" class="btn-ghost" target="_blank" rel="noopener">المتجر العام RTL ↗</a></header>
   <main class="wrap">
     <div id="toast" class="toast hidden" role="status"></div>
     <section id="view-setup" class="card hidden">
@@ -46,6 +46,7 @@
         <button type="button" class="tab" data-tab="repairs">الصيانة وCRM 360°</button>
         <button type="button" class="tab" data-tab="accounting">المحاسبة واللوحة الذكية</button>
               <button type="button" class="tab" data-tab="service">مركز الصيانة والبرمجة</button>
+        <button type="button" class="tab" data-tab="growth">المتجر والذكاء والمزامنة</button>
       </nav>
       <div id="tab-core">
         <div class="grid-3">
@@ -192,8 +193,30 @@
           <div class="card"><h3>📋 أوامر الخدمة في نطاقك</h3><div id="list-service"></div></div>
         </div>
       </div>
+      <div id="tab-growth" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>🤖 المساعد الذكي (ERP AI)</h3>
+            <form id="form-ai" class="form-grid">
+              <label>اسأل عن الأرباح، المخزون المنخفض، الديون، الصيانة أو التسعير<input type="text" id="ai-prompt" placeholder="مثال: ما هي الأصناف التي تحتاج إعادة طلب؟" required /></label>
+              <button type="submit" class="btn-primary">تحليل فوري</button>
+            </form>
+            <div id="ai-answer" class="mt-12"></div>
+          </div>
+          <div class="card">
+            <h3>🔄 تعارضات المزامنة وإصدار Android</h3>
+            <div id="sync-conflicts-box"></div>
+            <div id="android-ver-box" class="mt-12"></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><h3>🛍️ طلبات المتجر العام RTL</h3><div id="list-sf-orders"></div></div>
+          <div class="card"><h3>💡 توصيات الذكاء الاصطناعي للفرع</h3><div id="list-ai-insights"></div></div>
+        </div>
+      </div>
     </section>
-  </main>
+  
+    </main>
   <script defer src="/app.js"></script>
 </body>
 </html>

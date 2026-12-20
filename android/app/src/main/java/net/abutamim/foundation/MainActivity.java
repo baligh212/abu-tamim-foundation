@@ -24,11 +24,13 @@ public class MainActivity extends Activity{
         l.addView(tv("مبيعات وتقسيط وأوامر صيانة وبرمجة وضمان لكل عميل داخل فرعه فقط، بمجاميع منفصلة لكل عملة.",16,false));break;
       case "accounting": l.addView(tv("المحاسبة والتقارير",26,true));
         l.addView(tv("دفتر أستاذ مزدوج بعملات منفصلة YER/SAR/USD وسعر صرف تاريخي، مصروفات وديون ورواتب وتسويات فروع ولوحة تقارير. كل فرع منفصل.",16,false));break;
+      case "growth": l.addView(tv("المتجر والمزامنة والذكاء",26,true));
+        l.addView(tv("متجر عام RTL بطلبات واتساب لكل فرع، مزامنة أوفلاين مع كشف التعارضات، مساعد ذكي، وترحيل بيانات قديمة. لا أسعار مخترعة.",16,false));break;
       case "about": l.addView(tv("حول المشروع",26,true));
-        l.addView(tv("مشروع تأسيسي مستقل v5.1.0. لا يتصل بعد بخادم إنتاج؛ ربط API وتسجيل الدخول في المرحلة التالية بموافقتك.",16,false));break;
+        l.addView(tv("مشروع تأسيسي مستقل v6.1.0. لا يتصل بعد بخادم إنتاج؛ ربط API وتسجيل الدخول في المرحلة التالية بموافقتك.",16,false));break;
       default: l.addView(tv("أبوتميم — منظومة التأسيس",28,true));
-        l.addView(tv("الإصدار 5.1.0 — محاسبة وتقارير وPOS وصيانة",15,false));
-        btn("الفروع","branches",l);btn("مركز الصيانة والبرمجة","service",l);btn("المخزون وIMEI","inventory",l);btn("نقطة البيع POS","pos",l);btn("ملف العميل","customer",l);btn("المحاسبة والتقارير","accounting",l);btn("حول المشروع","about",l);
+        l.addView(tv("الإصدار 6.1.0 — متجر ومزامنة وذكاء ومحاسبة وPOS",15,false));
+        btn("الفروع","branches",l);btn("مركز الصيانة والبرمجة","service",l);btn("المخزون وIMEI","inventory",l);btn("نقطة البيع POS","pos",l);btn("ملف العميل","customer",l);btn("المحاسبة والتقارير","accounting",l);btn("المتجر والمزامنة والذكاء","growth",l);btn("حول المشروع","about",l);
     }
     ScrollView s=new ScrollView(this);s.addView(l);setContentView(s);}
   public void onBackPressed(){

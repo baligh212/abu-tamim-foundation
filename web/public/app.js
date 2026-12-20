@@ -59,6 +59,21 @@
     } catch (e) {}
   }
 
+  async function loadGrowthTab() {
+    try {
+      const [ords, ins, conf, ver] = await Promise.all([
+        api('/api/v1/storefront/orders'),
+        api('/api/v1/ai/insights'),
+        api('/api/v1/sync/conflicts?status=open'),
+        api('/api/v1/mobile/version'),
+      ]);
+      $('list-sf-orders').innerHTML = (ords.orders || []).map((o) => '<div class="row-item"><b>' + esc(o.order_no) + '</b> — ' + esc(o.customer_name) + ' (' + esc(o.status) + ') · ' + o.base_total_amount + ' ' + esc(o.base_currency) + '</div>').join('') || '<p class="muted">لا توجد طلبات متجر إلكتروني بعد.</p>';
+      $('list-ai-insights').innerHTML = (ins.recommendations || []).map((r) => '<div class="row-item"><b>' + esc(r.title) + '</b><div class="muted">' + esc(r.detail) + '</div></div>').join('');
+      $('sync-conflicts-box').innerHTML = (conf.conflicts || []).map((c) => '<div class="row-item"><b>' + esc(c.conflict_no) + '</b> · ' + esc(c.reason) + '</div>').join('') || '<p class="muted">لا توجد تعارضات مزامنة مفتوحة ✓</p>';
+      $('android-ver-box').innerHTML = ver.latest ? '<div class="row-item"><b>Android App:</b> ' + esc(ver.latest.app_id) + ' v' + esc(ver.latest.version_name) + ' (code ' + ver.latest.version_code + ')</div>' : '';
+    } catch (e) {}
+  }
+
   async function loadConsole() {
     currentUser = (await api('/api/v1/auth/me')).user;
     $('hdr-user').textContent = currentUser.name + ' (' + (currentUser.is_super_admin ? 'المدير العام' : currentUser.branch_id) + ')';
@@ -70,7 +85,7 @@
     $('st-branch').innerHTML = (br.branches || []).map((b) => '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>').join('');
     try { const st = await api('/api/v1/staff'); $('list-staff').innerHTML = (st.staff || []).map((s) => '<div class="row-item"><b>' + esc(s.name) + '</b> (' + esc(s.username) + ') — فرع: <b>' + esc(s.branch_id) + '</b> · ' + esc(s.role) + '</div>').join('') || '<p class="muted">لا يوجد موظفون مضافون بعد.</p>'; } catch (e) {}
     try { const au = await api('/api/v1/audit?limit=15'); $('list-audit').innerHTML = (au.logs || []).map((l) => '<div class="row-item"><b>' + esc(l.action) + '</b> · ' + esc(l.summary) + '<div class="muted">' + esc(l.actor_name) + ' · ' + esc(l.created_at.slice(0, 19).replace('T', ' ')) + '</div></div>').join('') || '<p class="muted">لا توجد عمليات مسجلة بعد.</p>'; } catch (e) {}
-    await Promise.all([loadInventoryTab(), loadPosTab(), loadRepairsTab(), loadAccountingTab(), loadService()]);
+    await Promise.all([loadInventoryTab(), loadPosTab(), loadRepairsTab(), loadAccountingTab(), loadService(), loadGrowthTab()]);
   }
 
   async function loadService() {
@@ -83,7 +98,7 @@
       document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       const t = btn.getAttribute('data-tab');
-      for (const id of ['core', 'inventory', 'pos', 'repairs', 'accounting', 'service']) $('tab-' + id).classList.toggle('hidden', t !== id);
+      for (const id of ['core', 'inventory', 'pos', 'repairs', 'accounting', 'service', 'growth']) $('tab-' + id).classList.toggle('hidden', t !== id);
     });
   });
 
@@ -97,6 +112,7 @@
   $('form-warranty-verify').addEventListener('submit', async (e) => { e.preventDefault(); try { const d = await api('/api/v1/warranties/verify/' + encodeURIComponent($('wr-q').value.trim())); const w = d.warranty; $('warranty-result').innerHTML = '<div class="row-item"><b>' + esc(w.warranty_no) + '</b> — ' + esc(w.product_name) + ' (' + esc(w.effective_status) + ')</div>'; } catch (err) { $('warranty-result').innerHTML = '<p class="muted">' + esc(err.message) + '</p>'; } });
   $('form-repair').addEventListener('submit', async (e) => { e.preventDefault(); try { const body = { customer_name: $('rp-cname').value, customer_phone: $('rp-cphone').value, service_type: $('rp-stype').value, device_model: $('rp-model').value, reported_issue: $('rp-issue').value }; if (currentUser && currentUser.is_super_admin) body.branch_id = 'abutamim'; await api('/api/v1/repairs', { method: 'POST', body: JSON.stringify(body) }); e.target.reset(); toast('تم فتح التذكرة بنجاح ✓'); await loadRepairsTab(); } catch (err) { toast(err.message, true); } });
   $('form-expense').addEventListener('submit', async (e) => { e.preventDefault(); try { const body = { category: $('ex-cat').value, currency: $('ex-cur').value, amount: Number($('ex-amt').value), description: $('ex-desc').value }; if (currentUser && currentUser.is_super_admin) body.branch_id = 'abutamim'; await api('/api/v1/accounting/expenses', { method: 'POST', body: JSON.stringify(body) }); e.target.reset(); toast('تم تسجيل المصروف وترحيله بنجاح ✓'); await loadAccountingTab(); } catch (err) { toast(err.message, true); } });
+  $('form-ai').addEventListener('submit', async (e) => { e.preventDefault(); try { const d = await api('/api/v1/ai/ask', { method: 'POST', body: JSON.stringify({ prompt: $('ai-prompt').value }) }); $('ai-answer').innerHTML = '<div class="row-item"><b>[' + esc(d.intent) + ']</b><pre class="ai-pre">' + esc(d.answer) + '</pre></div>'; } catch (err) { toast(err.message, true); } });
   $('btn-logout').addEventListener('click', async () => { try { await api('/api/v1/auth/logout', { method: 'POST' }); } catch (e) {} token = ''; localStorage.removeItem(TOKEN_KEY); $('hdr-user').classList.add('hidden'); $('btn-logout').classList.add('hidden'); showView('view-login'); });
   (async () => { const st = await api('/api/v1/auth/state'); if (!st.initialized) return showView('view-setup'); if (token) { try { return await loadConsole(); } catch (e) { token = ''; localStorage.removeItem(TOKEN_KEY); } } showView('view-login'); })().catch((e) => toast(e.message, true));
   $('form-service').addEventListener('submit', async (e) => { e.preventDefault(); try {

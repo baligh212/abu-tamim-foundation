@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '5.1.0-phase5';
+const APP_VERSION = '6.1.0-phase6';
 
 const DEFAULT_BRANCHES = [
   {
@@ -135,6 +135,13 @@ const EXPENSE_CATEGORY_LABELS = {
   marketing: 'إعلانات وتسويق', supplies: 'قرطاسية وأكياس ومستلزمات', government_fees: 'ضرائب وتراخيص وبلدية', other: 'مصروفات نثرية أخرى',
 };
 
+// Phase 6 — Storefront
+const STOREFRONT_ORDER_STATUSES = ['new', 'confirmed', 'preparing', 'ready', 'completed', 'cancelled'];
+const STOREFRONT_ORDER_LABELS = {
+  new: 'طلب جديد', confirmed: 'مؤكّد', preparing: 'قيد التجهيز',
+  ready: 'جاهز للاستلام/التوصيل', completed: 'مكتمل', cancelled: 'ملغى',
+};
+
 const MODULES = [
   'branches', 'staff', 'inventory', 'imei', 'purchases',
   'pos', 'repairs', 'service_desk', 'accounting', 'crm', 'reports',
@@ -163,7 +170,7 @@ const ROLE_PRESETS = {
       imei: ['read', 'create', 'update'], purchases: ['read', 'create', 'update', 'approve'],
       pos: ['read', 'create', 'update', 'approve'], repairs: ['read', 'create', 'update', 'approve'], service_desk: ['read', 'create', 'update', 'approve'],
       accounting: ['read', 'create', 'update', 'approve'], crm: ['read', 'create', 'update'],
-      reports: ['read', 'create'], audit: ['read'], sync: ['read', 'create'], ai: ['read', 'create'],
+      reports: ['read', 'create'], audit: ['read'], sync: ['read', 'create', 'approve'], ai: ['read', 'create'],
     }),
   },
   sales: {
@@ -174,7 +181,7 @@ const ROLE_PRESETS = {
   cashier: {
     label: 'كاشير',
     all_branches: false,
-    perms: buildPermMap({ branches: ['read'], inventory: ['read'], imei: ['read'], pos: ['read', 'create', 'update'], accounting: ['read', 'create'], crm: ['read', 'create'], sync: ['read', 'create'] }),
+    perms: buildPermMap({ branches: ['read'], inventory: ['read'], imei: ['read'], pos: ['read', 'create', 'update'], accounting: ['read', 'create'], crm: ['read', 'create'], sync: ['read', 'create'], ai: ['read', 'create'] }),
   },
   technician: {
     label: 'فني صيانة وبرمجة',
@@ -196,5 +203,6 @@ module.exports = {
   REPAIR_SERVICE_TYPES, REPAIR_SERVICE_LABELS, REPAIR_STATUSES, REPAIR_STATUS_LABELS,
   CUSTODY_ITEM_TYPES, CUSTODY_ITEM_LABELS, ABANDONMENT_DISPOSITIONS,
   EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS,
+  STOREFRONT_ORDER_STATUSES, STOREFRONT_ORDER_LABELS,
   MODULES, ACTIONS, ROLE_PRESETS, buildPermMap,
 };

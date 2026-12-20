@@ -23,5 +23,5 @@ test('phase4 customer file links service job, branch isolated',async()=>{
  assert.equal(profile.data.service_jobs.length,1);
  assert.deepEqual(profile.data.totals_by_currency,{});
  const health=await req('GET','/api/health');
- assert.equal(health.data.phase,5);
+ assert.equal(health.data.phase,6);
 });

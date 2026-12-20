@@ -1,6 +1,6 @@
 {
   "name": "abu-tamim-foundation",
-  "version": "5.1.0-phase5",
+  "version": "6.1.0-phase6",
   "description": "Abu Tamim Unified Multi-Branch ERP & Store Platform (Clean Domain Architecture — Base Currency: SAR)",
   "private": true,
   "type": "commonjs",

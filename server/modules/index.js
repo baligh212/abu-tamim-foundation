@@ -20,6 +20,11 @@ const { createAccountingRouter } = require('./accounting/accounting.routes');
 const { createReportsRouter } = require('./reports/reports.routes');
 const { createRepairsRouter } = require('./repairs/repairs.routes');
 const { createCrmRouter } = require('./crm/crm.routes');
+const { createStorefrontRouter } = require('./storefront/storefront.routes');
+const { createSyncRouter } = require('./sync/sync.routes');
+const { createAiRouter } = require('./ai/ai.routes');
+const { createMobileRouter } = require('./mobile/mobile.routes');
+const { createMigrationRouter } = require('./migration/migration.routes');
 
 function registerModules(app) {
   app.use('/api/v1/auth', createAuthRouter());
@@ -47,6 +52,12 @@ function registerModules(app) {
   // Phase 5 — Accounting ledger, expenses, debts, payroll, reports
   app.use('/api/v1/accounting', createAccountingRouter());
   app.use('/api/v1/reports', createReportsRouter());
+  // Phase 6 — Storefront, offline sync, AI, mobile bridge, legacy migration
+  app.use('/api/v1/storefront', createStorefrontRouter());
+  app.use('/api/v1/sync', createSyncRouter());
+  app.use('/api/v1/ai', createAiRouter());
+  app.use('/api/v1/mobile', createMobileRouter());
+  app.use('/api/v1/migration', createMigrationRouter());
 }
 
 module.exports = { registerModules };

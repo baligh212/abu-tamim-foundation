@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0A2540" />
+  <title>متجر أبوتميم للهواتف الذكية — عدن</title>
+  <link rel="stylesheet" href="/store.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <h1>أبوتميم للهواتف الذكية — جلاكسي فون</h1>
+        <p>عدن: المنصورة · البساتين · أسعار مباشرة بـ SAR / YER / USD</p>
+      </div>
+      <div class="hero-controls">
+        <select id="sf-cur" aria-label="العملة">
+          <option value="SAR">ريال سعودي (SAR)</option>
+          <option value="YER">ريال يمني (YER)</option>
+          <option value="USD">دولار أمريكي (USD)</option>
+        </select>
+        <select id="sf-branch" aria-label="الفرع">
+          <option value="">كل الفروع</option>
+        </select>
+        <a href="/" class="btn-outline">بوابة الإدارة ERP</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="sf-toast" class="toast hidden" role="status"></div>
+
+    <section class="toolbar card">
+      <input type="search" id="sf-search" placeholder="ابحث عن هاتف، ماركة، سعة، أو إكسسوار..." />
+      <button type="button" id="sf-btn-search" class="btn-primary">بحث</button>
+    </section>
+
+    <section id="sf-catalog" class="catalog-grid"></section>
+
+    <div class="two-col">
+      <section class="card">
+        <h2>🛒 تأكيد حجز / طلب من الفرع</h2>
+        <form id="sf-order-form" class="form-grid">
+          <label>المنتج المختار<select id="ord-prod" required></select></label>
+          <label>الفرع<select id="ord-branch" required></select></label>
+          <label>الكمية<input type="number" id="ord-qty" min="1" max="20" value="1" required /></label>
+          <label>الاسم الكامل<input type="text" id="ord-name" required /></label>
+          <label>رقم الهاتف / واتساب<input type="tel" id="ord-phone" placeholder="777000000" required /></label>
+          <label>طريقة الاستلام<select id="ord-deliv"><option value="pickup">استلام من الفرع</option><option value="delivery">توصيل داخل عدن</option></select></label>
+          <label>العنوان (في حالة التوصيل)<input type="text" id="ord-addr" placeholder="المنصورة / دار سعد / كريتر..." /></label>
+          <button type="submit" class="btn-primary">إرسال الطلب والحصول على رابط واتساب</button>
+        </form>
+        <div id="ord-result" class="mt-12"></div>
+      </section>
+
+      <section class="card">
+        <h2>🛡️ التحقق من الضمان أو تتبع طلب</h2>
+        <form id="sf-warranty-form" class="form-grid">
+          <label>رقم شهادة الضمان أو كود التحقق أو IMEI<input type="text" id="sf-wr-code" placeholder="WR-..." required /></label>
+          <button type="submit" class="btn-primary">فحص الضمان</button>
+        </form>
+        <div id="sf-wr-res" class="mt-12"></div>
+        <hr class="sep" />
+        <form id="sf-track-form" class="form-grid">
+          <label>رقم الطلب الإلكتروني (WEB-...)<input type="text" id="sf-trk-code" placeholder="WEB-..." required /></label>
+          <button type="submit" class="btn-primary">تتبع حالة الطلب</button>
+        </form>
+        <div id="sf-trk-res" class="mt-12"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>🏪 فروعنا في عدن</h2>
+      <div id="sf-branches-list" class="branches-grid"></div>
+    </section>
+  </main>
+  <script defer src="/store.js"></script>
+</body>
+</html>

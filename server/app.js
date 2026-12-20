@@ -16,13 +16,13 @@ function createApp() {
   app.use(securityHeaders);
   app.use(gzipMiddleware);
   app.use(cors({ origin: (o, cb) => (!o || !config.corsOrigins.length || config.corsOrigins.includes(o)) ? cb(null, true) : cb(null, false), credentials: true }));
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '5mb' }));
 
   app.get('/api/health', rateLimit({ windowMs: 60000, max: 120, prefix: 'health' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     let baseCurrency = config.defaultBaseCurrency;
     try { baseCurrency = (await getCurrencyConfig(db)).baseCurrency; } catch (e) {}
-    res.json({ ok: true, app: 'abu-tamim-erp', version: APP_VERSION, phase: 5, base_currency: baseCurrency });
+    res.json({ ok: true, app: 'abu-tamim-erp', version: APP_VERSION, phase: 6, base_currency: baseCurrency });
   });
 
   registerModules(app);
@@ -30,6 +30,7 @@ function createApp() {
   const webDir = path.resolve(__dirname, '..', 'web', 'public');
   app.use(express.static(webDir, { maxAge: '1h' }));
   app.get('/', (req, res) => res.sendFile(path.join(webDir, 'index.html')));
+  app.get('/store', (req, res) => res.sendFile(path.join(webDir, 'store.html')));
 
   app.use((err, req, res, _next) => {
     const status = err && Number(err.status) >= 400 ? Number(err.status) : 500;
