@@ -1,41 +1,152 @@
 package net.abutamim.foundation;
-import android.app.Activity;import android.graphics.Color;import android.os.Bundle;import android.view.Gravity;import android.widget.*;
-import java.util.ArrayDeque;
-public class MainActivity extends Activity{
-  private final ArrayDeque<String> stack=new ArrayDeque<>(); private long lastBack=0;
-  protected void onCreate(Bundle b){super.onCreate(b);show("home",false);}
-  private LinearLayout root(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(48,64,48,48);l.setBackgroundColor(Color.rgb(244,247,251));l.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);return l;}
-  private TextView tv(String s,float sz,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(sz);t.setTextColor(Color.rgb(18,36,58));if(bold)t.setTypeface(null,android.graphics.Typeface.BOLD);t.setPadding(0,16,0,16);return t;}
-  private Button btn(String s,String target,LinearLayout l){Button b=new Button(this);b.setText(s);b.setOnClickListener(v->show(target,true));l.addView(b);return b;}
-  private void show(String screen,boolean push){if(push)stack.push(screen);LinearLayout l=root();
-    if(!"home".equals(screen)){Button back=new Button(this);back.setText("← رجوع");back.setOnClickListener(v->onBackPressed());l.addView(back);}
-    switch(screen){
-      case "branches": l.addView(tv("الفروع",26,true));
-        l.addView(tv("1. أبوتميم للهواتف الذكية — المنصورة، شارع السجن، جولة العمري، أمام مستوصف السلام\n777057748 / واتساب 770937093",16,false));
-        l.addView(tv("2. جلاكسي فون للهواتف الذكية — البساتين، السوق\n777060766 / واتساب 770937093",16,false));
-        l.addView(tv("3. أبوتميم للتجارة — دار سعد، البساتين، السوق\n771497714 / واتساب 770937093",16,false));break;
-      case "service": l.addView(tv("مركز الصيانة والبرمجة",26,true));
-        l.addView(tv("استلام جهاز، تشخيص، موافقة العميل، إسناد فني، فحص جودة، جاهز، تسليم.\nالبرمجة تتطلب إثبات ملكية وموافقة وخيار نسخ احتياطي وإقرار مخاطر فقد البيانات.",16,false));break;
-      case "inventory": l.addView(tv("المخزون وIMEI",26,true));
-        l.addView(tv("كتالوج، أرصدة كل فرع منفصلة، وحدات IMEI وخط زمني، مشتريات، تحويلات بتأكيد مسح، وجرد بالباركود.",16,false));break;
-      case "pos": l.addView(tv("نقطة البيع POS",26,true));
-        l.addView(tv("بيع، تعليق سلة، دفع مقسّم بعملات منفصلة YER/SAR/USD، تقسيط، مرتجع واستبدال، ضمان، وورديات. الأسعار تُدخل من المحل ولا تُخترع.",16,false));break;
-      case "customer": l.addView(tv("ملف العميل 360°",26,true));
-        l.addView(tv("مبيعات وتقسيط وأوامر صيانة وبرمجة وضمان لكل عميل داخل فرعه فقط، بمجاميع منفصلة لكل عملة.",16,false));break;
-      case "accounting": l.addView(tv("المحاسبة والتقارير",26,true));
-        l.addView(tv("دفتر أستاذ مزدوج بعملات منفصلة YER/SAR/USD وسعر صرف تاريخي، مصروفات وديون ورواتب وتسويات فروع ولوحة تقارير. كل فرع منفصل.",16,false));break;
-      case "growth": l.addView(tv("المتجر والمزامنة والذكاء",26,true));
-        l.addView(tv("متجر عام RTL بطلبات واتساب لكل فرع، مزامنة أوفلاين مع كشف التعارضات، مساعد ذكي، وترحيل بيانات قديمة. لا أسعار مخترعة.",16,false));break;
-      case "about": l.addView(tv("حول المشروع",26,true));
-        l.addView(tv("مشروع تأسيسي مستقل v6.1.1. لا يتصل بعد بخادم إنتاج؛ ربط API وتسجيل الدخول في المرحلة التالية بموافقتك.",16,false));break;
-      default: l.addView(tv("أبوتميم — منظومة التأسيس",28,true));
-        l.addView(tv("الإصدار 6.1.1 — موحّد: صيانة وبرمجة وCRM ومتجر ومزامنة ومحاسبة وPOS",15,false));
-        btn("الفروع","branches",l);btn("مركز الصيانة والبرمجة","service",l);btn("المخزون وIMEI","inventory",l);btn("نقطة البيع POS","pos",l);btn("ملف العميل","customer",l);btn("المحاسبة والتقارير","accounting",l);btn("المتجر والمزامنة والذكاء","growth",l);btn("حول المشروع","about",l);
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+public class MainActivity extends Activity {
+    private static final String PREFS = "at_erp_prefs";
+    private static final String KEY_URL = "server_url";
+    private WebView webView;
+    private long lastBackPressMs = 0L;
+
+    private String getServerUrl() {
+        SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        String saved = sp.getString(KEY_URL, "").trim();
+        return saved.isEmpty() ? BuildConfig.ERP_BASE_URL : saved;
     }
-    ScrollView s=new ScrollView(this);s.addView(l);setContentView(s);}
-  public void onBackPressed(){
-    if(!stack.isEmpty()){stack.pop();show(stack.isEmpty()?"home":stack.peek(),false);return;}
-    long now=System.currentTimeMillis();
-    if(now-lastBack<2000){super.onBackPressed();}else{lastBack=now;Toast.makeText(this,"اضغط رجوع مرة أخرى للخروج",Toast.LENGTH_SHORT).show();}
-  }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        buildWebShell();
+        webView.loadUrl(getServerUrl());
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void buildWebShell() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
+        root.setBackgroundColor(Color.rgb(242, 247, 253));
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(24, 16, 24, 16);
+        bar.setBackgroundColor(Color.rgb(10, 37, 64));
+
+        TextView title = new TextView(this);
+        title.setText("أبوتميم ERP v" + BuildConfig.VERSION_NAME);
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(15);
+        title.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        bar.addView(title);
+
+        Button btnStore = new Button(this);
+        btnStore.setText("المتجر");
+        btnStore.setOnClickListener(v -> webView.loadUrl(getServerUrl().replaceAll("/+$", "") + "/store"));
+        bar.addView(btnStore);
+
+        Button btnCfg = new Button(this);
+        btnCfg.setText("الخادم");
+        btnCfg.setOnClickListener(v -> promptServerUrl());
+        bar.addView(btnCfg);
+
+        webView = new WebView(this);
+        webView.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        WebSettings s = webView.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setUserAgentString(s.getUserAgentString() + " AbuTamimFoundation/" + BuildConfig.VERSION_CODE);
+
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                request.grant(request.getResources());
+            }
+        });
+
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                String url = request.getUrl().toString();
+                if (url.startsWith("https://wa.me/") || url.startsWith("tel:") || url.startsWith("mailto:")) {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame()) {
+                    Toast.makeText(MainActivity.this, "تعذّر الاتصال بالخادم — اضغط (الخادم) لضبط الرابط", Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+
+        root.addView(bar);
+        root.addView(webView);
+        setContentView(root);
+    }
+
+    private void promptServerUrl() {
+        EditText input = new EditText(this);
+        input.setText(getServerUrl());
+        input.setHint("https://erp.your-domain.com");
+        new AlertDialog.Builder(this)
+                .setTitle("رابط خادم أبوتميم ERP (HTTPS)")
+                .setView(input)
+                .setPositiveButton("حفظ واتصال", (d, w) -> {
+                    String u = input.getText().toString().trim();
+                    if (!u.startsWith("https://")) {
+                        Toast.makeText(this, "يجب أن يبدأ الرابط بـ https://", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_URL, u).apply();
+                    webView.loadUrl(u);
+                })
+                .setNegativeButton("إلغاء", null)
+                .show();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastBackPressMs < 2000L) {
+            super.onBackPressed();
+        } else {
+            lastBackPressMs = now;
+            Toast.makeText(this, "اضغط رجوع مرة أخرى للخروج", Toast.LENGTH_SHORT).show();
+        }
+    }
 }

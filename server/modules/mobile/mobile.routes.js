@@ -15,7 +15,7 @@ function createMobileRouter() {
 
   // Public Android App version & force-update check
   router.get('/version', rateLimit({ windowMs: 60000, max: 120, prefix: 'mob_ver' }), ah(async (req, res) => {
-    const appId = String(req.query.app_id || 'com.abutamim.erp').trim();
+    const appId = String(req.query.app_id || 'net.abutamim.foundation').trim();
     const currentCode = Math.max(0, parseInt(req.query.version_code, 10) || 0);
     const latest = await db.get('SELECT * FROM android_app_releases WHERE app_id=? AND active=1 ORDER BY version_code DESC LIMIT 1', [appId]);
     if (!latest) return res.json({ ok: true, server_version: APP_VERSION, latest: null, update_available: false, force_update: false });
@@ -43,7 +43,7 @@ function createMobileRouter() {
   router.get('/bootstrap', requireAuth, ah(async (req, res) => {
     const [cfg, latest, branches] = await Promise.all([
       getCurrencyConfig(db),
-      db.get("SELECT version_code, version_name, download_url, force_update FROM android_app_releases WHERE app_id='com.abutamim.erp' AND active=1 ORDER BY version_code DESC LIMIT 1"),
+      db.get("SELECT version_code, version_name, download_url, force_update FROM android_app_releases WHERE app_id='net.abutamim.foundation' AND active=1 ORDER BY version_code DESC LIMIT 1"),
       req.user.is_super_admin
         ? db.all('SELECT id,code,name,supports_repair,supports_wholesale,whatsapp FROM branches WHERE active=1 ORDER BY code ASC')
         : db.all('SELECT id,code,name,supports_repair,supports_wholesale,whatsapp FROM branches WHERE id=?', [req.user.branch_id]),
@@ -84,7 +84,7 @@ function createMobileRouter() {
     await db.run(
       'INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,?,?,?,?,?,?,?,?,1,?,?)',
       [
-        id, String(b.app_id || 'com.abutamim.erp').trim(), versionCode, versionName,
+        id, String(b.app_id || 'net.abutamim.foundation').trim(), versionCode, versionName,
         Math.max(1, Math.trunc(Number(b.min_supported_version_code) || 1)),
         b.force_update ? 1 : 0, String(b.download_url || '').trim().slice(0, 400),
         String(b.sha256 || '').trim().slice(0, 128), String(b.release_notes || '').trim().slice(0, 500),

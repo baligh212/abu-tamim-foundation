@@ -28,9 +28,12 @@ function createApp() {
   registerModules(app);
 
   const webDir = path.resolve(__dirname, '..', 'web', 'public');
-  app.use(express.static(webDir, { maxAge: '1h' }));
-  app.get('/', (req, res) => res.sendFile(path.join(webDir, 'index.html')));
+  const landingIsStore = String(process.env.LANDING_MODE || '').trim().toLowerCase() === 'store';
+
+  app.get('/', (req, res) => res.sendFile(path.join(webDir, landingIsStore ? 'store.html' : 'index.html')));
+  app.get('/erp', (req, res) => res.sendFile(path.join(webDir, 'index.html')));
   app.get('/store', (req, res) => res.sendFile(path.join(webDir, 'store.html')));
+  app.use(express.static(webDir, { maxAge: '1h' }));
 
   app.use((err, req, res, _next) => {
     const status = err && Number(err.status) >= 400 ? Number(err.status) : 500;

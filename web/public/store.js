@@ -2,13 +2,17 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   let catalogItems = [];
+  let selectedCat = '';
+  const cart = new Map(); // product_id -> { item, qty }
 
   function toast(msg, isErr) {
     const el = $('sf-toast'); if (!el) return;
     el.textContent = msg; el.classList.toggle('err', Boolean(isErr)); el.classList.remove('hidden');
     setTimeout(() => el.classList.add('hidden'), 4500);
   }
+
   async function api(url, opts = {}) {
     const r = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
     const d = await r.json().catch(() => ({}));
@@ -16,30 +20,70 @@
     return d;
   }
 
+  function unitPriceFor(item, cur) {
+    return item.prices && item.prices[cur] !== undefined ? Number(item.prices[cur]) : Number(item.prices.SAR || 0);
+  }
+
+  function renderCart() {
+    const cur = $('sf-cur').value || 'SAR';
+    let count = 0, total = 0;
+    const rows = [];
+    cart.forEach((entry, pid) => {
+      const up = unitPriceFor(entry.item, cur);
+      const sub = Math.round(up * entry.qty * 100) / 100;
+      count += entry.qty;
+      total = Math.round((total + sub) * 100) / 100;
+      rows.push(
+        '<div class="cart-row">' +
+          '<div><b>' + esc(entry.item.title) + '</b><div class="muted">' + up + ' ' + esc(cur) + ' × ' + entry.qty + ' = <b>' + sub + ' ' + esc(cur) + '</b></div></div>' +
+          '<div class="cart-qty">' +
+            '<button type="button" class="qty-btn" data-act="dec" data-pid="' + esc(pid) + '">-</button>' +
+            '<span>' + entry.qty + '</span>' +
+            '<button type="button" class="qty-btn" data-act="inc" data-pid="' + esc(pid) + '">+</button>' +
+          '</div>' +
+        '</div>'
+      );
+    });
+    $('nav-cart-count').textContent = String(count);
+    $('sf-cart-total').textContent = total + ' ' + cur;
+    $('sf-cart-list').innerHTML = rows.join('') || '<p class="muted">السلة فارغة — اضغط «أضف للسلة» على أي منتج بالأعلى.</p>';
+  }
+
   function renderCatalog() {
     const cur = $('sf-cur').value || 'SAR';
     $('sf-catalog').innerHTML = catalogItems.map((it) => {
-      const p = it.prices[cur] !== undefined ? it.prices[cur] : it.prices.SAR;
-      const avail = it.in_stock ? ('متوفر في: ' + it.available_branches.map((b) => esc(b.branch_name)).join(' · ')) : 'غير متوفر حالياً';
+      const p = unitPriceFor(it, cur);
+      const specs = [it.condition_label, it.storage, it.ram, it.color].filter(Boolean).join(' · ');
+      const avail = it.in_stock
+        ? ('متوفر في: ' + it.available_branches.map((b) => esc(b.branch_name)).join(' · '))
+        : 'غير متوفر حالياً';
       return '<article class="prod-card">' +
-        (it.badge_text ? '<span class="prod-badge">' + esc(it.badge_text) + '</span>' : '') +
+        '<div class="prod-top">' +
+          '<span class="prod-badge">' + esc(it.badge_text || it.category_name || 'منتج أصلي') + '</span>' +
+          '<span class="stock-pill' + (it.in_stock ? '' : ' out') + '">' + (it.in_stock ? 'متوفر' : 'نفد') + '</span>' +
+        '</div>' +
         '<strong>' + esc(it.title) + '</strong>' +
-        '<div class="muted">' + esc(it.condition_label) + (it.storage ? ' · ' + esc(it.storage) : '') + (it.color ? ' · ' + esc(it.color) : '') + '</div>' +
+        (specs ? '<div class="muted">' + esc(specs) + '</div>' : '') +
+        (it.warranty_days > 0 ? '<div class="muted">ضمان إلكتروني: ' + it.warranty_days + ' يوماً</div>' : '') +
         '<div class="price">' + p + ' ' + esc(cur) + '</div>' +
         '<div class="muted">' + avail + '</div>' +
-        '</article>';
-    }).join('') || '<div class="card"><p class="muted">لا توجد منتجات منشورة مطابقة للبحث حالياً.</p></div>';
-
-    $('ord-prod').innerHTML = catalogItems.filter((i) => i.in_stock).map((i) => '<option value="' + esc(i.product_id) + '">' + esc(i.title) + ' (' + i.prices[cur] + ' ' + esc(cur) + ')</option>').join('');
+        '<button type="button" class="btn-primary btn-add-cart" data-pid="' + esc(it.product_id) + '"' + (it.in_stock ? '' : ' disabled') + '>+ أضف للسلة</button>' +
+      '</article>';
+    }).join('') || '<p class="muted">لا توجد منتجات منشورة مطابقة للبحث حالياً — يمكن نشر المنتجات من بوابة الإدارة ERP.</p>';
+    renderCart();
   }
 
   async function loadCatalog() {
     const br = $('sf-branch').value, q = $('sf-search').value.trim();
     const qs = new URLSearchParams();
     if (br) qs.set('branch_id', br);
+    if (selectedCat) qs.set('category_id', selectedCat);
     if (q) qs.set('q', q);
     const d = await api('/api/v1/storefront/public/catalog?' + qs.toString());
     catalogItems = d.items || [];
+    if (d.rates) {
+      $('sf-rates-info').textContent = 'سعر الصرف المعتمد: 1 USD = ' + d.rates.usdToSar + ' SAR · 1 SAR = ' + d.rates.sarToYer + ' YER';
+    }
     renderCatalog();
   }
 
@@ -48,16 +92,62 @@
     const list = br.branches || [];
     $('sf-branch').innerHTML = '<option value="">كل الفروع</option>' + list.map((b) => '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>').join('');
     $('ord-branch').innerHTML = list.map((b) => '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>').join('');
-    $('sf-branches-list').innerHTML = list.map((b) => '<div class="branch-box"><b>' + esc(b.name) + '</b><div class="muted">' + esc(b.address) + '</div><div class="muted">' + esc(b.hours) + ' · ' + esc(b.phones) + '</div></div>').join('');
+    $('sf-branches-list').innerHTML = list.map((b) => {
+      const firstPhone = String(b.phones || '').split('/')[0].replace(/\D/g, '');
+      return '<div class="branch-box">' +
+        '<b>' + esc(b.name) + '</b>' +
+        '<div class="muted">' + esc(b.address) + '</div>' +
+        '<div class="muted">' + esc(b.phones) + (b.hours ? ' · ' + esc(b.hours) : '') + '</div>' +
+        '<div class="branch-actions">' +
+          (b.whatsapp_url ? '<a class="wa-link" href="' + esc(b.whatsapp_url) + '" target="_blank" rel="noopener">تواصل واتساب ↗</a>' : '') +
+          (firstPhone ? '<a class="call-link" href="tel:' + esc(firstPhone) + '">اتصال مباشر</a>' : '') +
+        '</div>' +
+      '</div>';
+    }).join('');
     await loadCatalog();
   }
+
+  $('sf-catalog').addEventListener('click', (e) => {
+    const btn = e.target.closest('.btn-add-cart');
+    if (!btn) return;
+    const pid = btn.getAttribute('data-pid');
+    const item = catalogItems.find((x) => x.product_id === pid);
+    if (!item) return;
+    const cur = cart.get(pid);
+    cart.set(pid, { item, qty: cur ? Math.min(20, cur.qty + 1) : 1 });
+    renderCart();
+    toast('تمت إضافة «' + item.title + '» إلى السلة ✓');
+  });
+
+  $('sf-cart-list').addEventListener('click', (e) => {
+    const btn = e.target.closest('.qty-btn');
+    if (!btn) return;
+    const pid = btn.getAttribute('data-pid'), act = btn.getAttribute('data-act');
+    const entry = cart.get(pid); if (!entry) return;
+    if (act === 'inc') entry.qty = Math.min(20, entry.qty + 1);
+    else if (act === 'dec') { entry.qty -= 1; if (entry.qty <= 0) cart.delete(pid); }
+    renderCart();
+  });
+
+  $('sf-cats').addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    $('sf-cats').querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+    chip.classList.add('active');
+    selectedCat = chip.getAttribute('data-cat') || '';
+    loadCatalog().catch((err) => toast(err.message, true));
+  });
 
   $('sf-cur').addEventListener('change', renderCatalog);
   $('sf-branch').addEventListener('change', () => loadCatalog().catch((e) => toast(e.message, true)));
   $('sf-btn-search').addEventListener('click', () => loadCatalog().catch((e) => toast(e.message, true)));
+  $('sf-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); loadCatalog().catch((err) => toast(err.message, true)); } });
 
   $('sf-order-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!cart.size) return toast('أضف منتجاً واحداً على الأقل إلى السلة قبل التأكيد', true);
+    const items = [];
+    cart.forEach((entry, pid) => items.push({ product_id: pid, qty: entry.qty }));
     try {
       const d = await api('/api/v1/storefront/public/orders', {
         method: 'POST',
@@ -68,12 +158,21 @@
           customer_phone: $('ord-phone').value,
           delivery_type: $('ord-deliv').value,
           delivery_address: $('ord-addr').value,
-          items: [{ product_id: $('ord-prod').value, qty: Number($('ord-qty').value) }],
+          notes: $('ord-notes').value,
+          items,
         }),
       });
       const o = d.order;
-      $('ord-result').innerHTML = '<div class="branch-box"><b>تم تسجيل الطلب بنجاح: ' + esc(o.order_no) + '</b><div class="muted">الإجمالي: ' + o.total_amount + ' ' + esc(o.currency) + '</div><a href="' + esc(o.whatsapp_url) + '" target="_blank" rel="noopener">تأكيد الطلب عبر واتساب الفرع ↗</a></div>';
-      toast('تم تسجيل طلبك رقم ' + o.order_no);
+      cart.clear();
+      renderCart();
+      $('sf-order-form').reset();
+      $('ord-result').innerHTML =
+        '<div class="branch-box">' +
+          '<b>تم تسجيل الطلب بنجاح: ' + esc(o.order_no) + '</b>' +
+          '<div class="muted">الفرع: ' + esc(o.branch_name) + ' · الإجمالي: <b>' + o.total_amount + ' ' + esc(o.currency) + '</b></div>' +
+          '<div class="branch-actions"><a class="wa-link" href="' + esc(o.whatsapp_url) + '" target="_blank" rel="noopener">إرسال وتأكيد الطلب عبر واتساب الفرع ↗</a></div>' +
+        '</div>';
+      toast('تم تسجيل طلبك رقم ' + o.order_no + ' ✓');
     } catch (err) { toast(err.message, true); }
   });
 
@@ -82,7 +181,12 @@
     try {
       const d = await api('/api/v1/storefront/public/warranty/' + encodeURIComponent($('sf-wr-code').value.trim()));
       const w = d.warranty;
-      $('sf-wr-res').innerHTML = '<div class="branch-box"><b>' + esc(w.warranty_no) + '</b> — ' + esc(w.product_name) + '<div class="muted">الحالة: <b>' + (w.is_valid ? 'ساري ✓' : esc(w.status)) + '</b> · ينتهي في: ' + esc(w.end_date) + '</div></div>';
+      $('sf-wr-res').innerHTML =
+        '<div class="branch-box">' +
+          '<b>' + esc(w.warranty_no) + '</b> — ' + esc(w.product_name) +
+          '<div class="muted">الفرع: ' + esc(w.branch_name) + (w.imei_masked ? ' · IMEI: ' + esc(w.imei_masked) : '') + '</div>' +
+          '<div class="muted">الحالة: <b>' + (w.is_valid ? 'ساري المفعول ✓' : esc(w.status)) + '</b> · من ' + esc(w.start_date) + ' حتى ' + esc(w.end_date) + '</div>' +
+        '</div>';
     } catch (err) { $('sf-wr-res').innerHTML = '<p class="muted">' + esc(err.message) + '</p>'; }
   });
 
@@ -91,7 +195,11 @@
     try {
       const d = await api('/api/v1/storefront/public/orders/track/' + encodeURIComponent($('sf-trk-code').value.trim()));
       const o = d.order;
-      $('sf-trk-res').innerHTML = '<div class="branch-box"><b>' + esc(o.order_no) + '</b> — ' + esc(o.branch_name) + '<div class="muted">الحالة: <b>' + esc(o.status_label) + '</b> · الإجمالي: ' + o.total_amount + ' ' + esc(o.currency) + '</div></div>';
+      $('sf-trk-res').innerHTML =
+        '<div class="branch-box">' +
+          '<b>' + esc(o.order_no) + '</b> — ' + esc(o.branch_name) +
+          '<div class="muted">الحالة: <b>' + esc(o.status_label) + '</b> · الإجمالي: ' + o.total_amount + ' ' + esc(o.currency) + '</div>' +
+        '</div>';
     } catch (err) { $('sf-trk-res').innerHTML = '<p class="muted">' + esc(err.message) + '</p>'; }
   });
 

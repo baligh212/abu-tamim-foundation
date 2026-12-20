@@ -2,10 +2,21 @@ plugins { id 'com.android.application' }
 android {
     namespace 'net.abutamim.foundation'
     compileSdk 34
-    defaultConfig { applicationId "net.abutamim.foundation"; minSdk 24; targetSdk 34; versionCode 8; versionName "6.1.1" }
+    defaultConfig {
+        applicationId "net.abutamim.foundation"
+        minSdk 24
+        targetSdk 34
+        versionCode 9
+        versionName "6.1.2"
+        buildConfigField "String", "ERP_BASE_URL", "\"https://erp.abutamim-aden.com\""
+    }
+    buildFeatures { buildConfig true }
     buildTypes {
- debug { debuggable true }
- release { minifyEnabled false }
- }
-    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+        debug { debuggable true }
+        release { minifyEnabled false }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
 }

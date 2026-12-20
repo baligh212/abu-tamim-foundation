@@ -162,10 +162,12 @@ test('3) Smart AI Assistant, Official Android App Bridge & Legacy Data Migration
   assert.ok(ask.data.answer.includes('UGREEN'));
 
   // Official Android App Version & Bootstrap
-  const ver = await req('GET', '/api/v1/mobile/version?version_code=90');
+  const ver = await req('GET', '/api/v1/mobile/version?app_id=net.abutamim.foundation&version_code=7');
   assert.equal(ver.status, 200);
   assert.equal(ver.data.update_available, true);
-  assert.equal(ver.data.force_update, true); // 90 < min_supported 100
+  assert.equal(ver.data.force_update, true); // 7 < min_supported 9
+  assert.equal(ver.data.latest.app_id, 'net.abutamim.foundation');
+  assert.equal(ver.data.latest.version_code, 9);
 
   const boot = await req('GET', '/api/v1/mobile/bootstrap', undefined, abuMgrTok);
   assert.equal(boot.status, 200);
@@ -202,4 +204,21 @@ test('3) Smart AI Assistant, Official Android App Bridge & Legacy Data Migration
   if (!db.usePg && db.sqliteDb) {
     assert.deepEqual(db.sqliteDb.prepare('PRAGMA foreign_key_check').all(), []);
   }
+});
+
+test('4) Public Storefront Warranty Verification returns 200 with masked details (no HTTP 500)', async () => {
+  const sh = await req('POST', '/api/v1/shifts/open', { opening_cash_sar: 100 }, abuMgrTok);
+  assert.equal(sh.status, 201);
+  const sale = await req('POST', '/api/v1/pos/sales', {
+    items: [{ product_id: prodId, qty: 1, warranty_days: 90 }],
+    payments: [{ payment_method: 'cash', currency: 'SAR', amount: 120 }],
+  }, abuMgrTok);
+  assert.equal(sale.status, 201);
+  assert.ok(sale.data.warranties.length >= 1);
+  const wNo = sale.data.warranties[0].warranty_no;
+
+  const pubWr = await req('GET', '/api/v1/storefront/public/warranty/' + encodeURIComponent(wNo));
+  assert.equal(pubWr.status, 200);
+  assert.equal(pubWr.data.warranty.warranty_no, wNo);
+  assert.equal(pubWr.data.warranty.is_valid, true);
 });

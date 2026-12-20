@@ -79,4 +79,4 @@ function createWarrantiesRouter() {
   return router;
 }
 
-module.exports = { createWarrantiesRouter };
+module.exports = { createWarrantiesRouter, enrichWarranty };

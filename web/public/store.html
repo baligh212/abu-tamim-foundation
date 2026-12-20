@@ -4,77 +4,161 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0A2540" />
-  <title>متجر أبوتميم للهواتف الذكية — عدن</title>
+  <meta name="description" content="متجر أبوتميم للهواتف الذكية وجلاكسي فون في عدن — هواتف أصلية، إكسسوارات، صيانة وبرمجة معتمدة، ضمان إلكتروني موثّق، وأسعار مباشرة بالريال السعودي واليمني والدولار." />
+  <title>متجر أبوتميم للهواتف الذكية — جلاكسي فون (عدن)</title>
   <link rel="stylesheet" href="/store.css" />
 </head>
 <body>
-  <header class="hero">
-    <div class="hero-inner">
-      <div>
-        <h1>أبوتميم للهواتف الذكية — جلاكسي فون</h1>
-        <p>عدن: المنصورة · البساتين · أسعار مباشرة بـ SAR / YER / USD</p>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">ATM</div>
+        <div>
+          <strong>أبوتميم للهواتف الذكية</strong>
+          <small>جلاكسي فون · أبوتميم للتجارة — عدن</small>
+        </div>
       </div>
-      <div class="hero-controls">
-        <select id="sf-cur" aria-label="العملة">
+      <nav class="nav-links" aria-label="التنقل السريع">
+        <a href="#catalog-sec">المنتجات</a>
+        <a href="#cart-sec">السلة (<span id="nav-cart-count">0</span>)</a>
+        <a href="#verify-sec">الضمان والتتبع</a>
+        <a href="#services-sec">الصيانة والبرمجة</a>
+        <a href="#branches-sec">فروعنا</a>
+      </nav>
+      <div class="nav-controls">
+        <select id="sf-cur" aria-label="اختر العملة">
           <option value="SAR">ريال سعودي (SAR)</option>
           <option value="YER">ريال يمني (YER)</option>
           <option value="USD">دولار أمريكي (USD)</option>
         </select>
-        <select id="sf-branch" aria-label="الفرع">
-          <option value="">كل الفروع</option>
-        </select>
-        <a href="/" class="btn-outline">بوابة الإدارة ERP</a>
+        <a href="/erp" class="btn-erp">بوابة الإدارة ERP</a>
       </div>
     </div>
   </header>
 
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <span class="hero-pill">عدن: المنصورة · البساتين · دار سعد</span>
+        <h1>أحدث الهواتف الذكية والإكسسوارات الأصلية بضمان إلكتروني موثّق</h1>
+        <p>تصفّح التوفر اللحظي في فروعنا الثلاثة، احسب السعر مباشرة بالريال السعودي أو اليمني أو الدولار، وأكّد طلبك أو احجز صيانة جهازك بضغطة زر عبر واتساب.</p>
+        <div class="hero-actions">
+          <a href="#catalog-sec" class="btn-light">تصفّح المنتجات الآن</a>
+          <a href="#verify-sec" class="btn-outline">فحص شهادة الضمان</a>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-box"><strong>3 فروع</strong><span>المنصورة · البساتين · دار سعد</span></div>
+        <div class="stat-box"><strong>3 عملات</strong><span>تسعير فوري SAR / YER / USD</span></div>
+        <div class="stat-box"><strong>ضمان IMEI</strong><span>تحقق إلكتروني فوري للشهادة</span></div>
+        <div class="stat-box"><strong>صيانة وبرمجة</strong><span>موافقة تسعيرة واتساب وخصوصية تامة</span></div>
+      </div>
+    </div>
+  </section>
+
   <main class="container">
     <div id="sf-toast" class="toast hidden" role="status"></div>
 
-    <section class="toolbar card">
-      <input type="search" id="sf-search" placeholder="ابحث عن هاتف، ماركة، سعة، أو إكسسوار..." />
-      <button type="button" id="sf-btn-search" class="btn-primary">بحث</button>
+    <section id="catalog-sec" class="card">
+      <div class="sec-head">
+        <div>
+          <h2>📱 الكتالوج المتوفر الآن</h2>
+          <p class="muted" id="sf-rates-info">الأسعار مرتبطة مباشرة بنظام ERP وتُحدّث تلقائياً حسب الفرع والعملة.</p>
+        </div>
+        <div class="filter-bar">
+          <select id="sf-branch" aria-label="تصفية حسب الفرع">
+            <option value="">كل الفروع</option>
+          </select>
+          <input type="search" id="sf-search" placeholder="ابحث بالموديل، الماركة، أو الإكسسوار..." />
+          <button type="button" id="sf-btn-search" class="btn-primary">بحث</button>
+        </div>
+      </div>
+
+      <div class="cat-chips" id="sf-cats">
+        <button type="button" class="chip active" data-cat="">الكل</button>
+        <button type="button" class="chip" data-cat="phones">هواتف ذكية</button>
+        <button type="button" class="chip" data-cat="accessories">إكسسوارات وحماية</button>
+        <button type="button" class="chip" data-cat="chargers">شواحن وبطاريات</button>
+        <button type="button" class="chip" data-cat="wearables">ساعات وسماعات</button>
+        <button type="button" class="chip" data-cat="spare_parts">شاشات وقطع غيار</button>
+      </div>
+
+      <div id="sf-catalog" class="catalog-grid"></div>
     </section>
 
-    <section id="sf-catalog" class="catalog-grid"></section>
-
     <div class="two-col">
-      <section class="card">
-        <h2>🛒 تأكيد حجز / طلب من الفرع</h2>
-        <form id="sf-order-form" class="form-grid">
-          <label>المنتج المختار<select id="ord-prod" required></select></label>
-          <label>الفرع<select id="ord-branch" required></select></label>
-          <label>الكمية<input type="number" id="ord-qty" min="1" max="20" value="1" required /></label>
-          <label>الاسم الكامل<input type="text" id="ord-name" required /></label>
+      <section id="cart-sec" class="card">
+        <h2>🛒 سلة الطلب والحجز الفوري</h2>
+        <div id="sf-cart-list" class="cart-list">
+          <p class="muted">السلة فارغة — اضغط «أضف للسلة» على أي منتج بالأعلى.</p>
+        </div>
+        <div class="cart-total-bar">
+          <span>الإجمالي التقديري:</span>
+          <strong id="sf-cart-total">0 SAR</strong>
+        </div>
+        <form id="sf-order-form" class="form-grid mt-12">
+          <label>الفرع المستلم للطلب<select id="ord-branch" required></select></label>
+          <label>الاسم الكامل<input type="text" id="ord-name" placeholder="أدخل اسمك الكامل" required /></label>
           <label>رقم الهاتف / واتساب<input type="tel" id="ord-phone" placeholder="777000000" required /></label>
-          <label>طريقة الاستلام<select id="ord-deliv"><option value="pickup">استلام من الفرع</option><option value="delivery">توصيل داخل عدن</option></select></label>
-          <label>العنوان (في حالة التوصيل)<input type="text" id="ord-addr" placeholder="المنصورة / دار سعد / كريتر..." /></label>
-          <button type="submit" class="btn-primary">إرسال الطلب والحصول على رابط واتساب</button>
+          <label>طريقة الاستلام<select id="ord-deliv"><option value="pickup">استلام مباشر من الفرع</option><option value="delivery">توصيل داخل عدن</option></select></label>
+          <label>العنوان التفصيلي (عند اختيار التوصيل)<input type="text" id="ord-addr" placeholder="المنصورة / دار سعد / كريتر / المعلا..." /></label>
+          <label>ملاحظات إضافية<input type="text" id="ord-notes" placeholder="اللون المفضل أو وقت الاستلام..." /></label>
+          <button type="submit" class="btn-primary">تأكيد الطلب وإرساله عبر واتساب</button>
         </form>
         <div id="ord-result" class="mt-12"></div>
       </section>
 
-      <section class="card">
-        <h2>🛡️ التحقق من الضمان أو تتبع طلب</h2>
+      <section id="verify-sec" class="card">
+        <h2>🛡️ التحقق الإلكتروني من الضمان وتتبع الطلبات</h2>
+        <p class="muted">تحقّق من صلاحية شهادة الضمان الرسمية الصادرة من محلات أبوتميم باستخدام رقم الضمان أو كود التحقق أو رقم IMEI.</p>
         <form id="sf-warranty-form" class="form-grid">
-          <label>رقم شهادة الضمان أو كود التحقق أو IMEI<input type="text" id="sf-wr-code" placeholder="WR-..." required /></label>
-          <button type="submit" class="btn-primary">فحص الضمان</button>
+          <label>رقم الضمان (WR-...) أو كود التحقق أو IMEI<input type="text" id="sf-wr-code" placeholder="WR-20261221-XXXX" required /></label>
+          <button type="submit" class="btn-primary">فحص شهادة الضمان</button>
         </form>
         <div id="sf-wr-res" class="mt-12"></div>
+
         <hr class="sep" />
+
+        <h3>📦 تتبع حالة طلبك الإلكتروني</h3>
         <form id="sf-track-form" class="form-grid">
-          <label>رقم الطلب الإلكتروني (WEB-...)<input type="text" id="sf-trk-code" placeholder="WEB-..." required /></label>
+          <label>رقم الطلب الإلكتروني (WEB-...) أو رمز التتبع<input type="text" id="sf-trk-code" placeholder="WEB-20261221-XXXX" required /></label>
           <button type="submit" class="btn-primary">تتبع حالة الطلب</button>
         </form>
         <div id="sf-trk-res" class="mt-12"></div>
       </section>
     </div>
 
-    <section class="card">
-      <h2>🏪 فروعنا في عدن</h2>
+    <section id="services-sec" class="card">
+      <h2>🔧 خدمات الصيانة والبرمجة والتجارة</h2>
+      <div class="services-grid">
+        <article class="service-box">
+          <h3>صيانة الهاردوير المتقدمة</h3>
+          <p class="muted">تبديل شاشات أصلية، بطاريات، مداخل شحن، وإصلاح اللوحات الأم مع فحص جودة قبل التسليم وإرسال تسعيرة شفافة عبر واتساب قبل بدء العمل.</p>
+        </article>
+        <article class="service-box">
+          <h3>البرمجة والسوفتوير الموثّق</h3>
+          <p class="muted">تحديث الأنظمة، تفليش رسمي، ونقل البيانات وفق ضوابط صارمة تشمل إثبات الملكية وخيار النسخ الاحتياطي للحفاظ على خصوصية عملائنا.</p>
+        </article>
+        <article class="service-box">
+          <h3>مبيعات الجملة والتجزئة</h3>
+          <p class="muted">توريد الهواتف الجديدة والمستعملة المفحوصة بضمان مكتوب وإلكتروني وتسهيلات تقسيط معتمدة في فروع المنصورة والبساتين ودار سعد.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="branches-sec" class="card">
+      <h2>🏪 فروع محلات أبوتميم في عدن</h2>
       <div id="sf-branches-list" class="branches-grid"></div>
     </section>
   </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>© 2026 محلات أبوتميم للهواتف الذكية — جلاكسي فون (عدن)</span>
+      <a href="/erp">دخول الموظفين والإدارة (ERP)</a>
+    </div>
+  </footer>
+
   <script defer src="/store.js"></script>
 </body>
 </html>

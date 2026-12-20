@@ -63,23 +63,26 @@ async function computeShiftCashSummary(shift) {
   const cashIn = { SAR: Number(shift.opening_cash_sar) || 0, YER: Number(shift.opening_cash_yer) || 0, USD: Number(shift.opening_cash_usd) || 0 };
   const nonCashBase = {};
 
-  const salePays = await db.all('SELECT payment_method, currency, amount, base_amount FROM sales_payments WHERE shift_id=?', [shift.id]);
-  for (const p of salePays) {
-    if (p.payment_method === 'cash' && cashIn[p.currency] !== undefined) {
-      cashIn[p.currency] = roundMoney(cashIn[p.currency] + (Number(p.amount) || 0));
-    } else {
-      nonCashBase[p.payment_method] = roundMoney((nonCashBase[p.payment_method] || 0) + (Number(p.base_amount) || 0));
+  const applyPayments = (rows, sign = 1) => {
+    for (const p of rows) {
+      if (p.payment_method === 'cash' && cashIn[p.currency] !== undefined) {
+        cashIn[p.currency] = roundMoney(cashIn[p.currency] + sign * (Number(p.amount) || 0));
+      } else {
+        nonCashBase[p.payment_method] = roundMoney((nonCashBase[p.payment_method] || 0) + sign * (Number(p.base_amount) || 0));
+      }
     }
-  }
+  };
 
-  const instPays = await db.all('SELECT payment_method, currency, amount, base_amount FROM installment_payments WHERE shift_id=?', [shift.id]);
-  for (const p of instPays) {
-    if (p.payment_method === 'cash' && cashIn[p.currency] !== undefined) {
-      cashIn[p.currency] = roundMoney(cashIn[p.currency] + (Number(p.amount) || 0));
-    } else {
-      nonCashBase[p.payment_method] = roundMoney((nonCashBase[p.payment_method] || 0) + (Number(p.base_amount) || 0));
-    }
-  }
+  applyPayments(await db.all('SELECT payment_method, currency, amount, base_amount FROM sales_payments WHERE shift_id=?', [shift.id]), 1);
+  applyPayments(await db.all('SELECT payment_method, currency, amount, base_amount FROM installment_payments WHERE shift_id=?', [shift.id]), 1);
+  applyPayments(await db.all('SELECT payment_method, currency, amount, base_amount FROM repair_payments WHERE shift_id=?', [shift.id]), 1);
+  applyPayments(await db.all("SELECT payment_method, currency, amount, base_amount FROM expenses WHERE shift_id=? AND status='approved'", [shift.id]), -1);
+
+  const debtPays = await db.all(
+    'SELECT dp.payment_method, dp.currency, dp.amount, dp.base_amount, d.debt_type FROM debt_payments dp JOIN debt_accounts d ON d.id=dp.debt_id WHERE dp.shift_id=?',
+    [shift.id]
+  );
+  for (const p of debtPays) applyPayments([p], p.debt_type === 'receivable' ? 1 : -1);
 
   // Subtract cash change returned to customers (in base currency)
   const changeRow = await db.get("SELECT COALESCE(SUM(change_base_amount),0) AS chg, COUNT(*) AS cnt, COALESCE(SUM(base_total_amount),0) AS total_sales FROM sales_invoices WHERE shift_id=? AND status<>'voided'", [shift.id]);
