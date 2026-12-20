@@ -1,0 +1,57 @@
+'use strict';
+const express = require('express');
+const db = require('../../db/client');
+const { ah, txh } = require('../../shared/http');
+const { requireAuth, requireSuperAdmin } = require('../../middleware/auth');
+const { enforceBranchScope } = require('../../middleware/branch-scope');
+const { requirePerm } = require('../../middleware/rbac');
+const { writeAudit } = require('../../middleware/audit');
+const { resolveActiveBranch } = require('../inventory/stock.service');
+const { computeBranchReconciliation, saveBranchReconciliation, getBranchesComparison, getSmartDashboard } = require('./reports.service');
+
+function createReportsRouter() {
+  const router = express.Router();
+
+  router.get('/dashboard', requireAuth, enforceBranchScope, requirePerm('reports', 'read'), ah(async (req, res) => {
+    const data = await getSmartDashboard({ branchId: req.branchScope, days: req.query.days || 30 });
+    res.json({ ok: true, ...data });
+  }));
+
+  router.get('/pnl', requireAuth, enforceBranchScope, requirePerm('reports', 'read'), ah(async (req, res) => {
+    const snap = await computeBranchReconciliation({ branchId: req.branchScope, periodFrom: req.query.from || '', periodTo: req.query.to || '' });
+    res.json({ ok: true, pnl: snap });
+  }));
+
+  router.get('/reconciliation', requireAuth, enforceBranchScope, requirePerm('reports', 'read'), ah(async (req, res) => {
+    const conds = [], params = [];
+    if (req.branchScope) { conds.push('br.branch_id=?'); params.push(req.branchScope); }
+    const w = conds.length ? (' WHERE ' + conds.join(' AND ')) : '';
+    const rows = await db.all(`SELECT br.*, b.name AS branch_name FROM branch_reconciliations br JOIN branches b ON b.id=br.branch_id${w} ORDER BY br.reconciled_at DESC LIMIT 60`, params);
+    res.json({ ok: true, count: rows.length, reconciliations: rows });
+  }));
+
+  router.get('/reconciliation/preview', requireAuth, enforceBranchScope, requirePerm('reports', 'read'), ah(async (req, res) => {
+    const branch = await resolveActiveBranch(req, req.query.branch_id);
+    const snapshot = await computeBranchReconciliation({ branchId: branch.id, periodFrom: req.query.from || '', periodTo: req.query.to || '' });
+    res.json({ ok: true, snapshot });
+  }));
+
+  router.post('/reconciliation', requireAuth, enforceBranchScope, requirePerm('accounting', 'approve'), txh(async (req, res) => {
+    const b = req.body || {}, branch = await resolveActiveBranch(req, b.branch_id);
+    const result = await saveBranchReconciliation({ branchId: branch.id, periodFrom: b.period_from, periodTo: b.period_to, notes: b.notes || '', actor: req.user });
+    await writeAudit(req, {
+      action: 'approve', entityType: 'branch_reconciliation', entityId: result.reconciliation.id, branchId: branch.id,
+      summary: `مطابقة مالية للفرع (${branch.id}) رقم ${result.reconciliation.recon_no} — صافي الربح: ${result.reconciliation.net_profit_base} ${result.reconciliation.base_currency} — الحالة: ${result.reconciliation.status}`,
+    });
+    res.status(201).json({ ok: true, ...result });
+  }));
+
+  router.get('/branches-comparison', requireAuth, requireSuperAdmin, ah(async (req, res) => {
+    const data = await getBranchesComparison({ periodFrom: req.query.from || '', periodTo: req.query.to || '' });
+    res.json({ ok: true, ...data });
+  }));
+
+  return router;
+}
+
+module.exports = { createReportsRouter };

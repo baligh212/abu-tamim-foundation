@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { config } = require('../config/env');
-const { DEFAULT_BRANCHES, DEFAULT_CATEGORIES } = require('../config/constants');
+const { DEFAULT_BRANCHES, DEFAULT_CATEGORIES, DEFAULT_ACCOUNTS } = require('../config/constants');
 
 const RLS_TABLES = [
   'schema_migrations', 'branches', 'users', 'sessions', 'trusted_devices',
@@ -14,6 +14,8 @@ const RLS_TABLES = [
   'stocktake_sessions', 'stocktake_lines', 'stocktake_scans', 'service_jobs', 'service_job_events',
   'customers', 'pos_shifts', 'held_carts', 'sales_invoices', 'sales_items', 'sales_payments',
   'installment_plans', 'installment_schedules', 'installment_payments', 'warranties', 'sales_returns', 'sales_return_items',
+  'repair_tickets', 'repair_status_logs', 'repair_quotes', 'repair_parts_used', 'repair_custody_items', 'repair_payments', 'repair_abandonment_notices', 'customer_notes',
+  'accounts', 'journal_entries', 'journal_lines', 'expenses', 'debt_accounts', 'debt_payments', 'payroll_runs', 'payroll_items', 'branch_reconciliations',
 ];
 
 function nowIso() { return new Date().toISOString(); }
@@ -51,12 +53,21 @@ async function runMigrations(db) {
     );
   }
 
+  for (const a of DEFAULT_ACCOUNTS) {
+    await db.run(
+      'INSERT INTO accounts (code,name,account_type,normal_side,is_system,active,created_at) VALUES (?,?,?,?,1,1,?) ON CONFLICT (code) DO NOTHING',
+      [a.code, a.name, a.account_type, a.normal_side, t]
+    );
+  }
+
   const baseCur = ['SAR', 'YER', 'USD'].includes(config.defaultBaseCurrency) ? config.defaultBaseCurrency : 'SAR';
   for (const [k, v] of [
     ['base_currency', baseCur],
     ['fx_usd_to_sar', String(config.defaultFxUsdToSar)],
     ['fx_sar_to_yer', String(config.defaultFxSarToYer)],
     ['strict_branch_isolation', '1'],
+    ['abandoned_device_days', '60'],
+    ['expense_auto_approve_limit_base', '200'],
     ['company_name', 'محلات أبوتميم — جلاكسي فون (عدن)'],
   ]) {
     await db.run('INSERT INTO settings (key,value,updated_by,updated_at) VALUES (?,?,?,?) ON CONFLICT (key) DO NOTHING', [k, v, 'system', t]);

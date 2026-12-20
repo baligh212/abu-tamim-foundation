@@ -93,7 +93,7 @@ after(async () => {
 test('1) Repair Ticket Intake, Branch Repair Support Check, Custody Items & IMEI Linkage', async () => {
   const h = await req('GET', '/api/health');
   assert.equal(h.status, 200);
-  assert.equal(h.data.phase, 4);
+  assert.equal(h.data.phase, 5);
 
   // Trading branch (supports_repair = 0) MUST reject creating repair tickets (400)
   const trdTry = await req('POST', '/api/v1/repairs', {

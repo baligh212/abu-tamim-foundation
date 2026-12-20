@@ -22,7 +22,7 @@ function createApp() {
     res.setHeader('Cache-Control', 'no-store');
     let baseCurrency = config.defaultBaseCurrency;
     try { baseCurrency = (await getCurrencyConfig(db)).baseCurrency; } catch (e) {}
-    res.json({ ok: true, app: 'abu-tamim-erp', version: APP_VERSION, phase: 4, base_currency: baseCurrency });
+    res.json({ ok: true, app: 'abu-tamim-erp', version: APP_VERSION, phase: 5, base_currency: baseCurrency });
   });
 
   registerModules(app);

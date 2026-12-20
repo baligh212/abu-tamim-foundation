@@ -67,7 +67,7 @@ after(async () => {
 test('1) Catalog with 5 Phone Conditions, Specs & Barcode validation', async () => {
   const h = await req('GET', '/api/health');
   assert.equal(h.status, 200);
-  assert.equal(h.data.phase, 4);
+  assert.equal(h.data.phase, 5);
 
   const meta = await req('GET', '/api/v1/inventory/meta', undefined, abuMgrTok);
   assert.equal(meta.status, 200);

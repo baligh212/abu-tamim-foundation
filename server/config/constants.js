@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '4.1.0-phase4';
+const APP_VERSION = '5.1.0-phase5';
 
 const DEFAULT_BRANCHES = [
   {
@@ -107,6 +107,34 @@ const CUSTODY_ITEM_TYPES = ['sim_card','sd_card','case_cover','charger','box','b
 const CUSTODY_ITEM_LABELS = { sim_card:'شريحة اتصال (SIM)', sd_card:'بطاقة ذاكرة (SD)', case_cover:'كفر / حافظة', charger:'شاحن / كيبل', box:'كرتون الجهاز', battery:'بطارية', other:'ملحق / أمانة أخرى' };
 const ABANDONMENT_DISPOSITIONS = ['stored_archive','salvaged_parts','disposed','auctioned'];
 
+
+// Phase 5 — Accounting
+const DEFAULT_ACCOUNTS = [
+  { code: '1010', name: 'الصندوق النقدي (الخزينة)', account_type: 'asset', normal_side: 'debit' },
+  { code: '1020', name: 'الكريمي والبنوك والمحافظ', account_type: 'asset', normal_side: 'debit' },
+  { code: '1100', name: 'ذمم العملاء والديون المدينة', account_type: 'asset', normal_side: 'debit' },
+  { code: '1200', name: 'المخزون السلعي وقطع الغيار', account_type: 'asset', normal_side: 'debit' },
+  { code: '2010', name: 'ذمم الموردين والديون الدائنة', account_type: 'liability', normal_side: 'credit' },
+  { code: '2100', name: 'مستحقات الرواتب والعمولات', account_type: 'liability', normal_side: 'credit' },
+  { code: '3010', name: 'رأس المال والأرباح المحتجزة', account_type: 'equity', normal_side: 'credit' },
+  { code: '4010', name: 'إيرادات مبيعات الهواتف والإكسسوارات', account_type: 'revenue', normal_side: 'credit' },
+  { code: '4020', name: 'إيرادات الصيانة والبرمجة', account_type: 'revenue', normal_side: 'credit' },
+  { code: '4090', name: 'إيرادات أخرى وفروقات موجبة', account_type: 'revenue', normal_side: 'credit' },
+  { code: '5010', name: 'تكلفة البضاعة المباعة (COGS)', account_type: 'expense', normal_side: 'debit' },
+  { code: '5100', name: 'المصروفات التشغيلية والخرج اليومي', account_type: 'expense', normal_side: 'debit' },
+  { code: '5200', name: 'مصروفات الرواتب والبدلات والعمولات', account_type: 'expense', normal_side: 'debit' },
+  { code: '5300', name: 'فروقات الجرد والصندوق والخسائر', account_type: 'expense', normal_side: 'debit' },
+];
+const EXPENSE_CATEGORIES = [
+  'rent', 'electricity_gen', 'internet', 'maintenance_shop', 'transport',
+  'hospitality', 'marketing', 'supplies', 'government_fees', 'other',
+];
+const EXPENSE_CATEGORY_LABELS = {
+  rent: 'إيجار المحل', electricity_gen: 'كهرباء ومولدات وديزل', internet: 'إنترنت واتصالات',
+  maintenance_shop: 'صيانة وديكور المحل', transport: 'مواصلات ونقل بضاعة', hospitality: 'ضيافة ومياه وشاي',
+  marketing: 'إعلانات وتسويق', supplies: 'قرطاسية وأكياس ومستلزمات', government_fees: 'ضرائب وتراخيص وبلدية', other: 'مصروفات نثرية أخرى',
+};
+
 const MODULES = [
   'branches', 'staff', 'inventory', 'imei', 'purchases',
   'pos', 'repairs', 'service_desk', 'accounting', 'crm', 'reports',
@@ -134,8 +162,8 @@ const ROLE_PRESETS = {
       branches: ['read'], staff: ['read', 'update'], inventory: ['read', 'create', 'update', 'approve'],
       imei: ['read', 'create', 'update'], purchases: ['read', 'create', 'update', 'approve'],
       pos: ['read', 'create', 'update', 'approve'], repairs: ['read', 'create', 'update', 'approve'], service_desk: ['read', 'create', 'update', 'approve'],
-      accounting: ['read', 'create', 'approve'], crm: ['read', 'create', 'update'],
-      reports: ['read'], audit: ['read'], sync: ['read', 'create'], ai: ['read', 'create'],
+      accounting: ['read', 'create', 'update', 'approve'], crm: ['read', 'create', 'update'],
+      reports: ['read', 'create'], audit: ['read'], sync: ['read', 'create'], ai: ['read', 'create'],
     }),
   },
   sales: {
@@ -161,11 +189,12 @@ const ROLE_PRESETS = {
 };
 
 module.exports = {
-  APP_VERSION, DEFAULT_BRANCHES, DEFAULT_CATEGORIES, CURRENCY_LABELS,
+  APP_VERSION, DEFAULT_BRANCHES, DEFAULT_CATEGORIES, DEFAULT_ACCOUNTS, CURRENCY_LABELS,
   PRODUCT_TYPES, PHONE_CONDITIONS, PHONE_CONDITION_LABELS,
   IMEI_STATUSES, IMEI_STATUS_LABELS,
   PAYMENT_METHODS, PAYMENT_METHOD_LABELS, SALE_TYPES, WARRANTY_STATUSES,
   REPAIR_SERVICE_TYPES, REPAIR_SERVICE_LABELS, REPAIR_STATUSES, REPAIR_STATUS_LABELS,
   CUSTODY_ITEM_TYPES, CUSTODY_ITEM_LABELS, ABANDONMENT_DISPOSITIONS,
+  EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS,
   MODULES, ACTIONS, ROLE_PRESETS, buildPermMap,
 };

@@ -16,6 +16,8 @@ const { createInstallmentsRouter } = require('./installments/installments.routes
 const { createReturnsRouter } = require('./returns/returns.routes');
 const { createWarrantiesRouter } = require('./warranties/warranties.routes');
 const { createCustomersRouter } = require('./customers/customers.routes');
+const { createAccountingRouter } = require('./accounting/accounting.routes');
+const { createReportsRouter } = require('./reports/reports.routes');
 const { createRepairsRouter } = require('./repairs/repairs.routes');
 const { createCrmRouter } = require('./crm/crm.routes');
 
@@ -42,6 +44,9 @@ function registerModules(app) {
   // Phase 4 (imported) — Repairs tickets, WhatsApp quotes, CRM 360
   app.use('/api/v1/repairs', createRepairsRouter());
   app.use('/api/v1/crm', createCrmRouter());
+  // Phase 5 — Accounting ledger, expenses, debts, payroll, reports
+  app.use('/api/v1/accounting', createAccountingRouter());
+  app.use('/api/v1/reports', createReportsRouter());
 }
 
 module.exports = { registerModules };

@@ -87,7 +87,7 @@ after(async () => {
 test('1) Open Shift, Held Cart Park/Resume, Discount Cap Enforcement & Split Multi-Currency Payment (SAR + USD + YER)', async () => {
   const h = await req('GET', '/api/health');
   assert.equal(h.status, 200);
-  assert.equal(h.data.phase, 4);
+  assert.equal(h.data.phase, 5);
 
   // Cannot checkout without an open shift
   assert.equal((await req('POST', '/api/v1/pos/sales', { items: [{ product_id: accProdId, qty: 1 }], payments: [{ payment_method: 'cash', currency: 'SAR', amount: 100 }] }, abuCashTok)).status, 400);
