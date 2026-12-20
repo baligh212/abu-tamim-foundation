@@ -4,20 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0A2540" />
-  <title>منظومة متجر أبوتميم — ERP (المراحل 1–6 · متجر ومزامنة وذكاء ومحاسبة وPOS وصيانة</title>
+  <title>منظومة متجر أبوتميم — ERP الموحّد (الإصدار 6.1.1)</title>
   <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <strong>منظومة أبوتميم ERP</strong>
-      <small>المراحل 1–6 · متجر ومزامنة وذكاء ومحاسبة وPOS وصيانة<span id="hdr-cur">SAR</span></small>
+      <strong>منظومة أبوتميم ERP (v6.1.1)</strong>
+      <small>المراحل 1–6 الموحّدة · العملة الأساسية: <span id="hdr-cur">SAR</span></small>
     </div>
     <div class="top-actions">
+      <a href="/store" class="btn-ghost" target="_blank" rel="noopener">المتجر العام RTL ↗</a>
       <span id="hdr-user" class="badge hidden"></span>
       <button type="button" id="btn-logout" class="btn-ghost hidden">تسجيل خروج</button>
     </div>
-  <a href="/store" class="btn-ghost" target="_blank" rel="noopener">المتجر العام RTL ↗</a></header>
+  </header>
   <main class="wrap">
     <div id="toast" class="toast hidden" role="status"></div>
     <section id="view-setup" class="card hidden">
@@ -43,9 +44,8 @@
         <button type="button" class="tab active" data-tab="core">النواة والفروع</button>
         <button type="button" class="tab" data-tab="inventory">المخزون وIMEI</button>
         <button type="button" class="tab" data-tab="pos">نقطة البيع POS</button>
-        <button type="button" class="tab" data-tab="repairs">الصيانة وCRM 360°</button>
-        <button type="button" class="tab" data-tab="accounting">المحاسبة واللوحة الذكية</button>
-              <button type="button" class="tab" data-tab="service">مركز الصيانة والبرمجة</button>
+        <button type="button" class="tab" data-tab="repairs">الصيانة والبرمجة وCRM</button>
+        <button type="button" class="tab" data-tab="accounting">المحاسبة واللوحة</button>
         <button type="button" class="tab" data-tab="growth">المتجر والذكاء والمزامنة</button>
       </nav>
       <div id="tab-core">
@@ -66,7 +66,7 @@
               <label>الاسم<input type="text" id="st-name" required /></label>
               <label>اسم المستخدم<input type="text" id="st-user" required /></label>
               <label>كلمة المرور<input type="password" id="st-pass" minlength="8" required /></label>
-              <label>رمز PIN للورديات (4-6 أرقام)<input type="password" id="st-pin" placeholder="1234" /></label>
+              <label>رمز PIN للورديات<input type="password" id="st-pin" placeholder="1234" /></label>
               <label>الفرع (إلزامي)<select id="st-branch" required></select></label>
               <label>الدور الوظيفي<select id="st-role"><option value="sales">بائع / مبيعات</option><option value="cashier">كاشير</option><option value="technician">فني صيانة وبرمجة</option><option value="warehouse">أمين مخزن</option><option value="branch_manager">مشرف فرع</option></select></label>
               <label>سقف الخصم %<input type="number" id="st-disc" min="0" max="100" value="10" /></label>
@@ -76,28 +76,28 @@
         </div>
         <div class="grid-2">
           <div class="card"><h3>👤 موظفو النطاق</h3><div id="list-staff"></div></div>
-          <div class="card"><h3>🧾 سجل العمليات والتدقيق (Audit Log)</h3><div id="list-audit"></div></div>
+          <div class="card"><h3>🧾 سجل التدقيق (Audit Log)</h3><div id="list-audit"></div></div>
         </div>
       </div>
       <div id="tab-inventory" class="hidden">
         <div class="grid-2">
           <div class="card">
-            <h3>📱 إضافة صنف للكتالوج (حالات الهاتف الـ 5)</h3>
+            <h3>📱 إضافة صنف للكتالوج</h3>
             <form id="form-product" class="form-grid">
               <label>التصنيف<select id="pr-cat" required></select></label>
-              <label>رمز SKU<input type="text" id="pr-sku" placeholder="SAM-S24U-256" required /></label>
-              <label>الباركود<input type="text" id="pr-barcode" placeholder="8806095300011" /></label>
+              <label>رمز SKU<input type="text" id="pr-sku" required /></label>
+              <label>الباركود<input type="text" id="pr-barcode" /></label>
               <label>اسم الصنف<input type="text" id="pr-name" required /></label>
-              <label>حالة الهاتف الافتراضية<select id="pr-cond"><option value="new_sealed">جديد مختوم (بكرتونه)</option><option value="new_open_box">جديد مفتوح كرتون</option><option value="used_excellent">مستعمل ممتاز</option><option value="used_good">مستعمل جيد</option><option value="refurbished">مجدّد (Refurbished)</option></select></label>
-              <label>سعر التكلفة (SAR)<input type="number" id="pr-cost" min="0" step="0.01" value="0" /></label>
+              <label>حالة الهاتف<select id="pr-cond"><option value="new_sealed">جديد مختوم</option><option value="new_open_box">جديد مفتوح كرتون</option><option value="used_excellent">مستعمل ممتاز</option><option value="used_good">مستعمل جيد</option><option value="refurbished">مجدّد</option></select></label>
+              <label>التكلفة (SAR)<input type="number" id="pr-cost" min="0" step="0.01" value="0" /></label>
               <label>سعر البيع (SAR)<input type="number" id="pr-retail" min="0" step="0.01" value="0" /></label>
               <button type="submit" class="btn-primary">إضافة الصنف</button>
             </form>
           </div>
           <div class="card">
-            <h3>🔍 البحث الفوري بالـ IMEI والخط الزمني للجهاز</h3>
+            <h3>🔍 البحث الفوري بالـ IMEI</h3>
             <form id="form-imei-lookup" class="form-grid">
-              <label>أدخل رقم IMEI (15 رقماً) أو الرقم التسلسلي<input type="text" id="imei-q" placeholder="358240051000019" required /></label>
+              <label>رقم IMEI أو السيريال<input type="text" id="imei-q" required /></label>
               <button type="submit" class="btn-primary">تتبع الجهاز</button>
             </form>
             <div id="imei-result" class="mt-12"></div>
@@ -105,7 +105,7 @@
         </div>
         <div class="grid-2">
           <div class="card"><h3>📦 الكتالوج الحالي</h3><div id="list-products"></div></div>
-          <div class="card"><h3>📊 أرصدة المخزون (حسب الفرع)</h3><div id="list-stock"></div></div>
+          <div class="card"><h3>📊 أرصدة المخزون</h3><div id="list-stock"></div></div>
         </div>
       </div>
       <div id="tab-pos" class="hidden">
@@ -113,84 +113,69 @@
           <div class="card">
             <h3>⏱️ فتح وردية POS</h3>
             <form id="form-shift-open" class="form-grid">
-              <label>العهدة الافتتاحية (SAR)<input type="number" id="sh-sar" min="0" step="0.01" value="0" /></label>
-              <label>العهدة الافتتاحية (YER)<input type="number" id="sh-yer" min="0" step="1" value="0" /></label>
-              <label>العهدة الافتتاحية (USD)<input type="number" id="sh-usd" min="0" step="0.01" value="0" /></label>
-              <button type="submit" class="btn-primary">فتح وردية جديدة</button>
+              <label>افتتاحي (SAR)<input type="number" id="sh-sar" min="0" step="0.01" value="0" /></label>
+              <label>افتتاحي (YER)<input type="number" id="sh-yer" min="0" step="1" value="0" /></label>
+              <label>افتتاحي (USD)<input type="number" id="sh-usd" min="0" step="0.01" value="0" /></label>
+              <button type="submit" class="btn-primary">فتح وردية</button>
             </form>
             <div id="shift-status" class="mt-12"></div>
           </div>
           <div class="card">
-            <h3>🛡️ التحقق من شهادة الضمان</h3>
+            <h3>🛡️ التحقق من الضمان</h3>
             <form id="form-warranty-verify" class="form-grid">
-              <label>رقم الضمان أو كود التحقق أو IMEI<input type="text" id="wr-q" placeholder="WR-..." required /></label>
-              <button type="submit" class="btn-primary">تحقق من الضمان</button>
+              <label>رقم الضمان أو IMEI<input type="text" id="wr-q" required /></label>
+              <button type="submit" class="btn-primary">تحقق</button>
             </form>
             <div id="warranty-result" class="mt-12"></div>
           </div>
-          <div class="card"><h3>📅 خطط التقسيط والآجل النشطة</h3><div id="list-installments"></div></div>
+          <div class="card"><h3>📅 خطط التقسيط</h3><div id="list-installments"></div></div>
         </div>
         <div class="grid-2">
-          <div class="card"><h3>🧾 آخر فواتير المبيعات (POS)</h3><div id="list-sales"></div></div>
-          <div class="card"><h3>⏸️ السلات المعلّقة (Held Carts)</h3><div id="list-held"></div></div>
+          <div class="card"><h3>🧾 آخر المبيعات</h3><div id="list-sales"></div></div>
+          <div class="card"><h3>⏸️ السلات المعلّقة</h3><div id="list-held"></div></div>
         </div>
       </div>
       <div id="tab-repairs" class="hidden">
         <div class="grid-2">
           <div class="card">
-            <h3>🔧 فتح تذكرة صيانة أو برمجة</h3>
+            <h3>🔧 فتح تذكرة صيانة أو برمجة (موحدة)</h3>
             <form id="form-repair" class="form-grid">
               <label>اسم العميل<input type="text" id="rp-cname" required /></label>
-              <label>رقم الواتساب / الهاتف<input type="text" id="rp-cphone" placeholder="777000000" /></label>
+              <label>الواتساب / الهاتف<input type="text" id="rp-cphone" /></label>
               <label>نوع الخدمة<select id="rp-stype"><option value="hardware">صيانة هاردوير</option><option value="software">برمجة وسوفتوير</option><option value="both">صيانة وبرمجة شاملة</option></select></label>
-              <label>الماركة والموديل<input type="text" id="rp-model" placeholder="Samsung A55 / iPhone 15" /></label>
-              <label>وصف العطل أو البرمجة<input type="text" id="rp-issue" required /></label>
+              <label>الموديل<input type="text" id="rp-model" /></label>
+              <label>العطل / الخدمة<input type="text" id="rp-issue" required /></label>
+              <label>خيار النسخ الاحتياطي (إلزامي للبرمجة)<select id="rp-backup"><option value="">— غير مطلوب للهاردوير —</option><option value="backup">نعم — عمل نسخة احتياطية</option><option value="no_backup">لا — بدون نسخة احتياطية</option></select></label>
+              <label class="chk-row"><input type="checkbox" id="rp-own" /> تم التحقق من إثبات ملكية الجهاز</label>
+              <label class="chk-row"><input type="checkbox" id="rp-consent" /> موافقة العميل على الفحص / البرمجة</label>
+              <label class="chk-row"><input type="checkbox" id="rp-dataloss" /> إقرار العميل بمخاطر فقدان البيانات أثناء البرمجة</label>
               <button type="submit" class="btn-primary">فتح التذكرة</button>
             </form>
           </div>
           <div class="card"><h3>👤 عملاء النطاق (CRM 360°)</h3><div id="list-customers"></div></div>
         </div>
         <div class="grid-2">
-          <div class="card"><h3>🛠️ تذاكر الصيانة والبرمجة</h3><div id="list-repairs"></div></div>
-          <div class="card"><h3>⏳ الأجهزة المرشحة لسجل المهجورة</h3><div id="list-abandoned"></div></div>
+          <div class="card"><h3>🛠️ التذاكر</h3><div id="list-repairs"></div></div>
+          <div class="card"><h3>⏳ الأجهزة المهجورة المرشحة</h3><div id="list-abandoned"></div></div>
         </div>
       </div>
       <div id="tab-accounting" class="hidden">
         <div class="grid-2">
-          <div class="card"><h3>📈 اللوحة الذكية ومؤشرات الأداء (آخر 30 يوماً — SAR)</h3><div id="smart-kpis"></div></div>
+          <div class="card"><h3>📈 اللوحة الذكية (SAR)</h3><div id="smart-kpis"></div></div>
           <div class="card"><h3>🔔 التنبيهات الذكية</h3><div id="smart-alerts"></div></div>
         </div>
         <div class="grid-2">
           <div class="card">
-            <h3>💸 تسجيل مصروف / خرج يومي</h3>
+            <h3>💸 تسجيل مصروف</h3>
             <form id="form-expense" class="form-grid">
-              <label>التصنيف<select id="ex-cat"><option value="hospitality">ضيافة ومياه وشاي</option><option value="electricity_gen">كهرباء ومولدات وديزل</option><option value="rent">إيجار المحل</option><option value="internet">إنترنت واتصالات</option><option value="transport">مواصلات ونقل بضاعة</option><option value="supplies">قرطاسية ومستلزمات</option><option value="other">مصروفات أخرى</option></select></label>
-              <label>العملة<select id="ex-cur"><option value="SAR">ريال سعودي (SAR)</option><option value="YER">ريال يمني (YER)</option><option value="USD">دولار أمريكي (USD)</option></select></label>
+              <label>التصنيف<select id="ex-cat"><option value="hospitality">ضيافة</option><option value="electricity_gen">كهرباء ومولدات</option><option value="rent">إيجار</option><option value="internet">إنترنت</option><option value="transport">مواصلات</option><option value="other">أخرى</option></select></label>
+              <label>العملة<select id="ex-cur"><option value="SAR">SAR</option><option value="YER">YER</option><option value="USD">USD</option></select></label>
               <label>المبلغ<input type="number" id="ex-amt" min="0.01" step="0.01" required /></label>
               <label>البيان<input type="text" id="ex-desc" required /></label>
               <button type="submit" class="btn-primary">حفظ المصروف</button>
             </form>
           </div>
-          <div class="card"><h3>⚖️ ميزان المراجعة الموحّد (SAR)</h3><div id="trial-balance"></div></div>
-        </div>
-      </div>
-      <div id="tab-service" class="hidden">
-        <div class="grid-2">
-          <div class="card"><h3>🛠️ استلام جهاز (صيانة / برمجة)</h3>
-            <form id="form-service" class="form-grid">
-              <label>الفرع<select id="sv-branch" required></select></label>
-              <label>النوع<select id="sv-kind"><option value="hardware">صيانة مادية</option><option value="software">برمجة</option></select></label>
-              <label>اسم العميل<input id="sv-customer" required /></label>
-              <label>هاتف العميل<input id="sv-phone" /></label>
-              <label>الجهاز<input id="sv-device" placeholder="الشركة والموديل" /></label>
-              <label>وصف العطل<textarea id="sv-issue" required></textarea></label>
-              <label><input type="checkbox" id="sv-owner" /> إثبات ملكية (للبرمجة)</label>
-              <label><input type="checkbox" id="sv-consent" /> موافقة العميل</label>
-              <label>النسخ الاحتياطي<select id="sv-backup"><option value="">—</option><option value="backup">نسخ احتياطي</option><option value="no_backup">بدون نسخ</option></select></label>
-              <label><input type="checkbox" id="sv-ack" /> إقرار مخاطر فقد البيانات</label>
-              <button type="submit" class="btn-primary">استلام وإنشاء أمر خدمة</button>
-            </form></div>
-          <div class="card"><h3>📋 أوامر الخدمة في نطاقك</h3><div id="list-service"></div></div>
+          <div class="card"><h3>⚖️ ميزان المراجعة</h3><div id="trial-balance"></div></div>
         </div>
       </div>
       <div id="tab-growth" class="hidden">
@@ -215,8 +200,7 @@
         </div>
       </div>
     </section>
-  
-    </main>
+  </main>
   <script defer src="/app.js"></script>
 </body>
 </html>

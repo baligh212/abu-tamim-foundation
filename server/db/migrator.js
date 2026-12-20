@@ -11,7 +11,7 @@ const RLS_TABLES = [
   'categories', 'products', 'branch_stock', 'suppliers',
   'purchase_invoices', 'purchase_items', 'imei_units', 'imei_timeline',
   'stock_movements', 'stock_transfers', 'stock_transfer_items', 'stock_transfer_scans',
-  'stocktake_sessions', 'stocktake_lines', 'stocktake_scans', 'service_jobs', 'service_job_events',
+  'stocktake_sessions', 'stocktake_lines', 'stocktake_scans',
   'customers', 'pos_shifts', 'held_carts', 'sales_invoices', 'sales_items', 'sales_payments',
   'installment_plans', 'installment_schedules', 'installment_payments', 'warranties', 'sales_returns', 'sales_return_items',
   'repair_tickets', 'repair_status_logs', 'repair_quotes', 'repair_parts_used', 'repair_custody_items', 'repair_payments', 'repair_abandonment_notices', 'customer_notes',
@@ -86,7 +86,7 @@ async function runMigrations(db) {
   const relCount = await db.get('SELECT COUNT(*) AS c FROM android_app_releases');
   if (Number(relCount && relCount.c) === 0) {
     await db.run(
-      "INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,'com.abutamim.erp',100,'6.1.0',100,0,'','','الإصدار الرسمي لتطبيق أبوتميم ERP (المراحل 1–6)',1,'system',?)",
+      "INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,'com.abutamim.erp',101,'6.1.1',101,0,'','','الإصدار الموحّد الرسمي لتطبيق أبوتميم ERP v6.1.1 (المراحل 1–6)',1,'system',?)",
       [crypto.randomUUID(), t]
     );
   }

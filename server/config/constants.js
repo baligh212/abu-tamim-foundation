@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '6.1.0-phase6';
+const APP_VERSION = '6.1.1';
 
 const DEFAULT_BRANCHES = [
   {
@@ -101,8 +101,8 @@ const WARRANTY_STATUSES = ['active', 'expired', 'voided', 'claimed', 'replaced']
 // Phase 4 — Repairs, Programming, Custody & Abandonment Constants
 const REPAIR_SERVICE_TYPES = ['hardware', 'software', 'both'];
 const REPAIR_SERVICE_LABELS = { hardware: 'صيانة هاردوير', software: 'برمجة وسوفتوير', both: 'صيانة وبرمجة شاملة' };
-const REPAIR_STATUSES = ['received','diagnosing','awaiting_quote_approval','approved','in_progress','waiting_parts','ready','delivered','rejected','unrepairable','abandoned','cancelled'];
-const REPAIR_STATUS_LABELS = { received:'تم الاستلام', diagnosing:'قيد الفحص والتشخيص', awaiting_quote_approval:'بانتظار موافقة العميل على التسعيرة', approved:'تمت الموافقة على التسعيرة', in_progress:'قيد الإصلاح / البرمجة', waiting_parts:'بانتظار قطع غيار', ready:'جاهز للتسليم', delivered:'تم التسليم للعميل', rejected:'مرفوض من العميل', unrepairable:'غير قابل للإصلاح', abandoned:'جهاز مهجور', cancelled:'ملغى' };
+const REPAIR_STATUSES = ['received','diagnosing','awaiting_quote_approval','approved','in_progress','waiting_parts','quality_check','ready','delivered','rejected','unrepairable','abandoned','cancelled'];
+const REPAIR_STATUS_LABELS = { received:'تم الاستلام', diagnosing:'قيد الفحص والتشخيص', awaiting_quote_approval:'بانتظار موافقة العميل على التسعيرة', approved:'تمت الموافقة على التسعيرة', in_progress:'قيد الإصلاح / البرمجة', waiting_parts:'بانتظار قطع غيار', quality_check:'فحص الجودة', ready:'جاهز للتسليم', delivered:'تم التسليم للعميل', rejected:'مرفوض من العميل', unrepairable:'غير قابل للإصلاح', abandoned:'جهاز مهجور', cancelled:'ملغى' };
 const CUSTODY_ITEM_TYPES = ['sim_card','sd_card','case_cover','charger','box','battery','other'];
 const CUSTODY_ITEM_LABELS = { sim_card:'شريحة اتصال (SIM)', sd_card:'بطاقة ذاكرة (SD)', case_cover:'كفر / حافظة', charger:'شاحن / كيبل', box:'كرتون الجهاز', battery:'بطارية', other:'ملحق / أمانة أخرى' };
 const ABANDONMENT_DISPOSITIONS = ['stored_archive','salvaged_parts','disposed','auctioned'];
@@ -144,7 +144,7 @@ const STOREFRONT_ORDER_LABELS = {
 
 const MODULES = [
   'branches', 'staff', 'inventory', 'imei', 'purchases',
-  'pos', 'repairs', 'service_desk', 'accounting', 'crm', 'reports',
+  'pos', 'repairs', 'accounting', 'crm', 'reports',
   'settings', 'audit', 'sync', 'ai',
 ];
 const ACTIONS = ['read', 'create', 'update', 'delete', 'approve'];
@@ -168,7 +168,7 @@ const ROLE_PRESETS = {
     perms: buildPermMap({
       branches: ['read'], staff: ['read', 'update'], inventory: ['read', 'create', 'update', 'approve'],
       imei: ['read', 'create', 'update'], purchases: ['read', 'create', 'update', 'approve'],
-      pos: ['read', 'create', 'update', 'approve'], repairs: ['read', 'create', 'update', 'approve'], service_desk: ['read', 'create', 'update', 'approve'],
+      pos: ['read', 'create', 'update', 'approve'], repairs: ['read', 'create', 'update', 'approve'],
       accounting: ['read', 'create', 'update', 'approve'], crm: ['read', 'create', 'update'],
       reports: ['read', 'create'], audit: ['read'], sync: ['read', 'create', 'approve'], ai: ['read', 'create'],
     }),
@@ -186,7 +186,7 @@ const ROLE_PRESETS = {
   technician: {
     label: 'فني صيانة وبرمجة',
     all_branches: false,
-    perms: buildPermMap({ branches: ['read'], inventory: ['read'], imei: ['read', 'update'], repairs: ['read', 'create', 'update'], service_desk: ['read', 'create', 'update'], crm: ['read'], sync: ['read', 'create'], ai: ['read', 'create'] }),
+    perms: buildPermMap({ branches: ['read'], inventory: ['read'], imei: ['read', 'update'], repairs: ['read', 'create', 'update'], crm: ['read'], sync: ['read', 'create'], ai: ['read', 'create'] }),
   },
   warehouse: {
     label: 'أمين مخزن',

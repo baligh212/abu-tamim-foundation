@@ -36,6 +36,12 @@ async function buildCustomerProfile360(customerId) {
   const activeRepairsCount = repairs.filter((r) => !['delivered', 'abandoned', 'cancelled'].includes(r.status)).length;
   const activeInstallmentsBase = roundMoney(installments.filter((p) => p.status === 'active').reduce((a, p) => a + (Number(p.remaining_base) || 0), 0));
 
+  const totalsByCurrency = {};
+  for (const s of sales) {
+    if (s.status === 'voided') continue;
+    const c = s.currency || 'SAR';
+    totalsByCurrency[c] = roundMoney((totalsByCurrency[c] || 0) + (Number(s.total_amount) || 0));
+  }
   const tier = computeCustomerTier({
     lifetimeSpendBase,
     balanceBase: Number(customer.balance_base) || 0,
@@ -64,6 +70,7 @@ async function buildCustomerProfile360(customerId) {
       returns_count: returns.length,
       held_custody_count: openCustody.length,
     },
+    totals_by_currency: totalsByCurrency,
     sales,
     installments,
     warranties: warranties.map((w) => ({ ...w, is_valid: w.status === 'active' && w.end_date >= today })),

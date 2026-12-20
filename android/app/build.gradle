@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'net.abutamim.foundation'
     compileSdk 34
-    defaultConfig { applicationId "net.abutamim.foundation"; minSdk 24; targetSdk 34; versionCode 7; versionName "6.1.0" }
+    defaultConfig { applicationId "net.abutamim.foundation"; minSdk 24; targetSdk 34; versionCode 8; versionName "6.1.1" }
     buildTypes {
  debug { debuggable true }
  release { minifyEnabled false }

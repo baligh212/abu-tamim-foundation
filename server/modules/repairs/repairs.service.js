@@ -72,6 +72,9 @@ async function getTicketDetails(ticketId) {
       due_base: Number(ticket.due_base),
       service_type_label: REPAIR_SERVICE_LABELS[ticket.service_type] || ticket.service_type,
       status_label: REPAIR_STATUS_LABELS[ticket.status] || ticket.status,
+      ownership_proof: Boolean(ticket.ownership_proof),
+      customer_consent: Boolean(ticket.customer_consent),
+      data_loss_ack: Boolean(ticket.data_loss_ack),
       held_custody_count: heldCustodyCount,
     },
     status_logs: statusLogs,
@@ -109,6 +112,13 @@ async function createRepairTicket({ branchId, body, actor }) {
 
   const reportedIssue = String(b.reported_issue || '').trim().slice(0, 500);
   if (!reportedIssue) throw httpError(400, 'أدخل وصف العطل أو خدمة البرمجة المطلوبة');
+  const ownershipProof = b.ownership_proof ? 1 : 0;
+  const customerConsent = b.customer_consent ? 1 : 0;
+  const backupChoice = ['backup', 'no_backup'].includes(String(b.backup_choice || '').trim()) ? String(b.backup_choice).trim() : '';
+  const dataLossAck = b.data_loss_ack ? 1 : 0;
+  if ((serviceType === 'software' || serviceType === 'both') && !(ownershipProof && customerConsent && backupChoice && dataLossAck)) {
+    throw httpError(400, 'خدمات البرمجة والسوفتوير تتطلب إثبات ملكية وموافقة العميل وخيار النسخ الاحتياطي وإقرار مخاطر فقد البيانات');
+  }
 
   let customer = null;
   if (b.customer_id) {
@@ -165,12 +175,12 @@ async function createRepairTicket({ branchId, body, actor }) {
     `INSERT INTO repair_tickets (
       id,ticket_no,branch_id,customer_id,customer_name,customer_phone,customer_whatsapp,source_ref,
       service_type,programming_service,priority,status,device_brand,device_model,device_color,
-      imei_or_serial,imei_unit_id,warranty_id,passcode_or_pattern,intake_condition_notes,
+      imei_or_serial,imei_unit_id,warranty_id,passcode_or_pattern,ownership_proof,customer_consent,backup_choice,data_loss_ack,intake_condition_notes,
       reported_issue,diagnosis_notes,assigned_tech_id,assigned_tech_name,
       currency,fx_rate_at_txn,base_currency,labor_fee_base,parts_total_base,discount_base,
       total_base,paid_base,due_base,repair_warranty_days,estimated_ready_at,ready_at,delivered_at,
       abandoned_at,abandonment_disposition,reminder_count,last_reminder_at,received_by,received_by_name,created_at,updated_at
-    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,'received',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?,0,?,?,?,'','','','',0,'',?,?,?,?)`,
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,'received',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?,0,?,?,?,'','','','',0,'',?,?,?,?)`,
     [
       id, ticketNo, branchId, customer ? customer.id : null, customerName, customerPhone, customerWhatsapp, sourceRef,
       serviceType, String(b.programming_service || '').trim().slice(0, 120), priority,
@@ -178,6 +188,7 @@ async function createRepairTicket({ branchId, body, actor }) {
       String(b.device_color || '').trim().slice(0, 60), rawImei.slice(0, 64),
       imeiUnit ? imeiUnit.id : null, warrantyId,
       String(b.passcode_or_pattern || '').trim().slice(0, 80),
+      ownershipProof, customerConsent, backupChoice, dataLossAck,
       String(b.intake_condition_notes || '').trim().slice(0, 400),
       reportedIssue, String(b.diagnosis_notes || '').trim().slice(0, 500),
       techId, techName, currency, fxRate, cfg.baseCurrency, laborBase, laborBase, laborBase,

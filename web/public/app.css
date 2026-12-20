@@ -20,3 +20,7 @@ body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif;backgroun
 .mt-12{margin-top:12px}
 .toast{padding:11px 16px;border-radius:12px;margin-bottom:14px;font-weight:700;background:#DCFCE7;color:#14532D;border:1px solid #86EFAC}
 .toast.err{background:#FEE2E2;color:#991B1B;border-color:#FCA5A5}.hidden{display:none!important}
+.ai-pre{white-space:pre-wrap;font-family:inherit;margin:6px 0 0}
+.btn-ghost{text-decoration:none}
+.chk-row{display:flex;align-items:center;gap:8px;font-size:.86rem;font-weight:600;color:#0A2540}
+.chk-row input{width:auto}

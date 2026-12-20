@@ -1,0 +1,144 @@
+{
+  "_instructions": "قالب ترحيل بيانات محلات أبوتميم إلى abu-tamim-erp v6.1.1 — شغّل الفحص التجريبي أولاً ثم --commit",
+  "suppliers": [
+    {
+      "code": "SUP-001",
+      "name": "مؤسسة الخليج لتجارة الهواتف — دبي",
+      "contact_person": "أبو محمد",
+      "phone": "777100200",
+      "whatsapp": "967777100200",
+      "city": "دبي",
+      "address": "سوق نايف",
+      "default_currency": "USD",
+      "payment_terms_days": 15
+    },
+    {
+      "code": "SUP-002",
+      "name": "شركة السعيد للإكسسوارات وقطع الغيار — عدن",
+      "contact_person": "صالح",
+      "phone": "771200300",
+      "whatsapp": "967771200300",
+      "city": "عدن",
+      "address": "الشيخ عثمان",
+      "default_currency": "SAR",
+      "payment_terms_days": 7
+    }
+  ],
+  "products": [
+    {
+      "sku": "SAM-S24U-256-BLK",
+      "barcode": "8806095300011",
+      "category_id": "phones",
+      "name": "Samsung Galaxy S24 Ultra 256GB",
+      "product_type": "phone",
+      "is_serialized": true,
+      "brand": "Samsung",
+      "model": "Galaxy S24 Ultra",
+      "storage": "256GB",
+      "ram": "12GB",
+      "color": "Titanium Black",
+      "network_spec": "5G Dual SIM + eSIM",
+      "default_condition": "new_sealed",
+      "price_currency": "SAR",
+      "cost_price": 3750,
+      "retail_price": 4150,
+      "wholesale_price": 3950,
+      "min_sell_price": 3900,
+      "warranty_days": 365,
+      "min_stock_alert": 2
+    },
+    {
+      "sku": "ANK-45W-GAN",
+      "barcode": "194644099881",
+      "category_id": "chargers",
+      "name": "شاحن Anker 45W GaN أصلي",
+      "product_type": "accessory",
+      "is_serialized": false,
+      "brand": "Anker",
+      "model": "Nano 45W",
+      "default_condition": "new_sealed",
+      "price_currency": "SAR",
+      "cost_price": 55,
+      "retail_price": 85,
+      "wholesale_price": 70,
+      "min_sell_price": 75,
+      "warranty_days": 90,
+      "min_stock_alert": 5
+    }
+  ],
+  "customers": [
+    {
+      "branch_id": "abutamim",
+      "code": "CUS-ABU-001",
+      "name": "خالد العولقي",
+      "phone": "777456789",
+      "whatsapp": "777456789",
+      "address": "عدن — المنصورة",
+      "credit_limit_base": 3000,
+      "balance_base": 0
+    },
+    {
+      "branch_id": "galaxy",
+      "code": "CUS-GAL-001",
+      "name": "سالم بن حفيظ",
+      "phone": "777123456",
+      "whatsapp": "777123456",
+      "address": "عدن — البساتين",
+      "credit_limit_base": 2000,
+      "balance_base": 0
+    },
+    {
+      "branch_id": "trading",
+      "code": "CUS-TRD-001",
+      "name": "محل النجم للجوالات (جملة)",
+      "phone": "771998877",
+      "whatsapp": "771998877",
+      "address": "عدن — دار سعد",
+      "credit_limit_base": 15000,
+      "balance_base": 0
+    }
+  ],
+  "opening_stock": [
+    {
+      "branch_id": "abutamim",
+      "sku": "ANK-45W-GAN",
+      "qty": 25,
+      "unit_cost": 55,
+      "currency": "SAR"
+    },
+    {
+      "branch_id": "galaxy",
+      "sku": "ANK-45W-GAN",
+      "qty": 15,
+      "unit_cost": 55,
+      "currency": "SAR"
+    },
+    {
+      "branch_id": "trading",
+      "sku": "ANK-45W-GAN",
+      "qty": 60,
+      "unit_cost": 52,
+      "currency": "SAR"
+    }
+  ],
+  "imei_units": [
+    {
+      "branch_id": "abutamim",
+      "sku": "SAM-S24U-256-BLK",
+      "imei1": "358240057000010",
+      "serial_no": "SN-S24U-ABU-01",
+      "condition": "new_sealed",
+      "cost_amount": 3750,
+      "cost_currency": "SAR"
+    },
+    {
+      "branch_id": "galaxy",
+      "sku": "SAM-S24U-256-BLK",
+      "imei1": "358240057000028",
+      "serial_no": "SN-S24U-GAL-01",
+      "condition": "used_excellent",
+      "cost_amount": 3100,
+      "cost_currency": "SAR"
+    }
+  ]
+}

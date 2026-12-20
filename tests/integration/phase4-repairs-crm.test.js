@@ -105,7 +105,7 @@ test('1) Repair Ticket Intake, Branch Repair Support Check, Custody Items & IMEI
   const tk = await req('POST', '/api/v1/repairs', {
     customer_id: customerId,
     source_ref: 'rep-001',
-    service_type: 'both',
+    service_type: 'both', ownership_proof: true, customer_consent: true, backup_choice: 'backup', data_loss_ack: true,
     programming_service: 'تحديث نظام + نسخ احتياطي',
     device_brand: 'Samsung',
     device_model: 'Galaxy A55',
@@ -213,7 +213,7 @@ test('3) Final Multi-Currency Payment, Delivery with Custody Return & Abandoned 
   // Abandoned device workflow on a second software ticket
   const tk2 = (await req('POST', '/api/v1/repairs', {
     customer_id: customerId, service_type: 'software', programming_service: 'تخطي FRP',
-    device_brand: 'Xiaomi', device_model: 'Redmi Note 13', reported_issue: 'نسيان حساب جوجل',
+    device_brand: 'Xiaomi', device_model: 'Redmi Note 13', reported_issue: 'نسيان حساب جوجل', ownership_proof: true, customer_consent: true, backup_choice: 'backup', data_loss_ack: true,
   }, abuTechTok)).data.ticket;
   assert.equal((await req('PATCH', `/api/v1/repairs/${tk2.id}`, { status: 'ready' }, abuTechTok)).status, 200);
 
@@ -255,4 +255,23 @@ test('4) Customer 360° CRM Profile, Follow-up Notes & Cross-Branch Isolation', 
   if (!db.usePg && db.sqliteDb) {
     assert.deepEqual(db.sqliteDb.prepare('PRAGMA foreign_key_check').all(), []);
   }
+});
+
+test('5) Programming/Software tickets require ownership proof, consent, backup choice & data-loss ack', async () => {
+  const denied = await req('POST', '/api/v1/repairs', {
+    customer_id: customerId, service_type: 'software', reported_issue: 'تخطي حساب وتحديث نظام',
+  }, abuTechTok);
+  assert.equal(denied.status, 400);
+
+  const ok = await req('POST', '/api/v1/repairs', {
+    customer_id: customerId, service_type: 'software', reported_issue: 'تحديث نظام رسمي',
+    ownership_proof: true, customer_consent: true, backup_choice: 'no_backup', data_loss_ack: true,
+  }, abuTechTok);
+  assert.equal(ok.status, 201);
+  assert.equal(ok.data.ticket.ownership_proof, true);
+  assert.equal(ok.data.ticket.backup_choice, 'no_backup');
+
+  const qc = await req('PATCH', `/api/v1/repairs/${ok.data.ticket.id}`, { status: 'quality_check' }, abuTechTok);
+  assert.equal(qc.status, 200);
+  assert.equal(qc.data.ticket.status, 'quality_check');
 });
