@@ -66,3 +66,29 @@ body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif;backgroun
 .footer-brand{display:flex;align-items:center;gap:10px}
 .footer-brand img{width:34px;height:34px;border-radius:50%;background:#fff;padding:2px}
 .footer a{color:#93C5FD;text-decoration:none;font-weight:700}
+
+/* Mobile-First Storefront Optimization (v6.4.0) */
+html,body{overflow-x:hidden}
+@media(max-width:640px){
+  .nav-inner{padding:8px 12px;gap:8px}
+  .brand-logo{width:36px;height:36px}
+  .brand strong{font-size:.92rem}
+  .brand small{display:none}
+  .nav-links{width:100%;overflow-x:auto;flex-wrap:nowrap;gap:10px;padding-bottom:2px;scrollbar-width:none}
+  .nav-links::-webkit-scrollbar{display:none}
+  .nav-links a{white-space:nowrap;font-size:.82rem}
+  .nav-controls{width:100%;justify-content:space-between}
+  .hero{padding:22px 12px 26px}
+  .hero h1{font-size:1.3rem}
+  .hero p{font-size:.88rem;margin-bottom:14px}
+  .hero-emblem img{width:96px;height:96px}
+  .container{margin:14px auto;padding:0 10px}
+  .card{padding:14px;border-radius:14px}
+  .filter-bar{width:100%}
+  .filter-bar input,.filter-bar select{width:100%;min-width:0;max-width:none;font-size:16px}
+  .cat-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .cat-chips::-webkit-scrollbar{display:none}
+  .chip{white-space:nowrap;flex-shrink:0}
+  .catalog-grid,.two-col,.services-grid,.branches-grid{grid-template-columns:1fr}
+  .form-grid input,.form-grid select{font-size:16px}
+}

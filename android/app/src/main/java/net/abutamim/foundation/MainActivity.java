@@ -60,40 +60,46 @@ public class MainActivity extends Activity {
         }
     }
 
+    private Button makeNavBtn(String label, android.view.View.OnClickListener listener) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextSize(12);
+        b.setTextColor(Color.WHITE);
+        b.setBackgroundColor(Color.argb(46, 255, 255, 255));
+        b.setPadding(18, 6, 18, 6);
+        b.setMinimumHeight(0);
+        b.setMinimumWidth(0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMarginStart(10);
+        b.setLayoutParams(lp);
+        b.setOnClickListener(listener);
+        return b;
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private void buildWebShell() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
-        root.setBackgroundColor(Color.rgb(242, 247, 253));
+        root.setBackgroundColor(Color.rgb(238, 244, 252));
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(24, 16, 24, 16);
-        bar.setBackgroundColor(Color.rgb(21, 68, 152));
+        bar.setPadding(20, 10, 20, 10);
+        bar.setBackgroundColor(Color.rgb(10, 37, 64));
 
         TextView title = new TextView(this);
-        title.setText("أبوتميم ERP v" + BuildConfig.VERSION_NAME);
+        title.setText("أبوتميم v" + BuildConfig.VERSION_NAME);
         title.setTextColor(Color.WHITE);
-        title.setTextSize(15);
+        title.setTextSize(13);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         bar.addView(title);
 
-        Button btnErp = new Button(this);
-        btnErp.setText("الإدارة");
-        btnErp.setOnClickListener(v -> webView.loadUrl(getServerUrl().replaceAll("/+$", "") + "/erp"));
-        bar.addView(btnErp);
-
-        Button btnStore = new Button(this);
-        btnStore.setText("المتجر");
-        btnStore.setOnClickListener(v -> webView.loadUrl(getServerUrl().replaceAll("/+$", "") + "/store"));
-        bar.addView(btnStore);
-
-        Button btnCfg = new Button(this);
-        btnCfg.setText("الخادم");
-        btnCfg.setOnClickListener(v -> promptServerUrl());
-        bar.addView(btnCfg);
+        bar.addView(makeNavBtn("الإدارة", v -> webView.loadUrl(getServerUrl().replaceAll("/+$", "") + "/erp")));
+        bar.addView(makeNavBtn("المتجر", v -> webView.loadUrl(getServerUrl().replaceAll("/+$", "") + "/store")));
+        bar.addView(makeNavBtn("الخادم", v -> promptServerUrl()));
 
         webView = new WebView(this);
         webView.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -103,10 +109,12 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        webView.clearCache(false);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setUserAgentString(s.getUserAgentString() + " AbuTamimFoundation/" + BuildConfig.VERSION_CODE);
+        webView.clearCache(false);
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -159,8 +167,7 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    @Override
-    public void onBackPressed() {
+    private void handleExitDoublePress() {
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
             return;
@@ -172,5 +179,21 @@ public class MainActivity extends Activity {
             lastBackPressMs = now;
             Toast.makeText(this, "اضغط رجوع مرة أخرى للخروج", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null) {
+            webView.evaluateJavascript(
+                    "(function(){return window.AtErp && window.AtErp.handleBack ? window.AtErp.handleBack() : false;})()",
+                    res -> {
+                        if (!"true".equals(res)) {
+                            handleExitDoublePress();
+                        }
+                    }
+            );
+            return;
+        }
+        handleExitDoublePress();
     }
 }

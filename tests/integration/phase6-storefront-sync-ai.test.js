@@ -165,9 +165,9 @@ test('3) Smart AI Assistant, Official Android App Bridge & Legacy Data Migration
   const ver = await req('GET', '/api/v1/mobile/version?app_id=net.abutamim.foundation&version_code=11');
   assert.equal(ver.status, 200);
   assert.equal(ver.data.update_available, true);
-  assert.equal(ver.data.force_update, true); // 11 < min_supported 17
+  assert.equal(ver.data.force_update, true); // 11 < min_supported 18
   assert.equal(ver.data.latest.app_id, 'net.abutamim.foundation');
-  assert.equal(ver.data.latest.version_code, 17);
+  assert.equal(ver.data.latest.version_code, 18);
 
   const boot = await req('GET', '/api/v1/mobile/bootstrap', undefined, abuMgrTok);
   assert.equal(boot.status, 200);
@@ -206,7 +206,7 @@ test('3) Smart AI Assistant, Official Android App Bridge & Legacy Data Migration
   }
 });
 
-test('4) Public Warranty, Branded Print Templates (80mm/A4), Logo Assets & Full ERP Console UI (v6.3.1)', async () => {
+test('4) Public Warranty, Branded Print Templates (80mm/A4), Logo Assets & Full ERP Console UI (v6.4.0)', async () => {
   const sh = await req('POST', '/api/v1/shifts/open', { opening_cash_sar: 100 }, abuMgrTok);
   assert.equal(sh.status, 201);
   const sale = await req('POST', '/api/v1/pos/sales', {

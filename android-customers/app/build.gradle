@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'net.abutamim.foundation'
+    compileSdk 34
+    defaultConfig {
+        applicationId "net.abutamim.foundation.customers"
+        minSdk 24
+        targetSdk 34
+        versionCode 18
+        versionName "6.4.0"
+        buildConfigField "String", "ERP_BASE_URL", "\"https://abu-tamim-foundation.fly.dev\""
+    }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        debug { debuggable true }
+        release { minifyEnabled false }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
