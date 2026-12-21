@@ -7,19 +7,19 @@
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <title>منظومة أبوتميم للهواتف الذكية — ERP الموحّد (v6.3.0)</title>
-  <link rel="stylesheet" href="/app.css" />
+  <title>منظومة أبوتميم للهواتف الذكية — ERP الموحّد (v6.3.1)</title>
+  <link rel="stylesheet" href="/app.css?v=6.3.1" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <img src="/assets/logo.png" alt="شعار أبوتميم للهواتف الذكية" class="brand-logo" width="46" height="46" />
-      <div><strong>منظومة أبوتميم ERP (v6.3.0)</strong><small>واجهة الأيقونات الشبكية الموحّدة · العملة الأساسية: <span id="hdr-cur">SAR</span></small></div>
+      <img src="/assets/logo.png" alt="شعار أبوتميم للهواتف الذكية" class="brand-logo" width="42" height="42" />
+      <div><strong>أبوتميم ERP (v6.3.1)</strong><small>واجهة الأيقونات الشبكية · العملة: <span id="hdr-cur">SAR</span></small></div>
     </div>
     <div class="top-actions">
       <button type="button" id="btn-home-top" class="btn-ghost hidden">⊞ الأقسام</button>
       <a href="/print?demo=1" class="btn-ghost" target="_blank" rel="noopener">🖨️ الطباعة</a>
-      <a href="/store" class="btn-ghost" target="_blank" rel="noopener">المتجر RTL ↗</a>
+      <a href="/store" class="btn-ghost" target="_blank" rel="noopener">المتجر ↗</a>
       <span id="hdr-user" class="badge hidden"></span>
       <button type="button" id="btn-logout" class="btn-ghost hidden">خروج</button>
     </div>
@@ -29,7 +29,7 @@
     <div id="toast" class="toast hidden" role="status"></div>
 
     <section id="view-setup" class="card auth-card hidden">
-      <div class="auth-brand"><img src="/assets/logo.png" alt="شعار أبوتميم" width="96" height="96" /><h2>التهيئة الأولى — حساب المدير العام</h2><p class="muted">يُنفّذ مرة واحدة فقط لإنشاء حساب المالك لكل الفروع الثلاثة في عدن.</p></div>
+      <div class="auth-brand"><img src="/assets/logo.png" alt="شعار أبوتميم" width="92" height="92" /><h2>التهيئة الأولى — حساب المدير العام</h2><p class="muted">يُنفّذ مرة واحدة فقط لإنشاء حساب المالك لكل الفروع الثلاثة في عدن.</p></div>
       <form id="form-setup" class="form-grid">
         <label>الاسم الكامل<input type="text" id="su-name" value="أبوتميم — المدير العام" required /></label>
         <label>اسم المستخدم<input type="text" id="su-user" value="admin" required /></label>
@@ -39,7 +39,7 @@
     </section>
 
     <section id="view-login" class="card auth-card hidden">
-      <div class="auth-brand"><img src="/assets/logo.png" alt="شعار أبوتميم" width="96" height="96" /><h2>تسجيل الدخول — أبوتميم ERP</h2><p class="muted">أبوتميم للهواتف الذكية · جلاكسي فون · أبوتميم للتجارة — عدن</p></div>
+      <div class="auth-brand"><img src="/assets/logo.png" alt="شعار أبوتميم" width="92" height="92" /><h2>تسجيل الدخول — أبوتميم ERP</h2><p class="muted">أبوتميم للهواتف الذكية · جلاكسي فون · أبوتميم للتجارة — عدن</p></div>
       <form id="form-login" class="form-grid">
         <label>اسم المستخدم<input type="text" id="li-user" autocomplete="username" required /></label>
         <label>كلمة المرور<input type="password" id="li-pass" autocomplete="current-password" required /></label>
@@ -52,10 +52,10 @@
       <!-- HOME ICON GRID LAUNCHER -->
       <div id="view-home">
         <div class="kpi-strip">
-          <div class="kpi-tile"><span class="kpi-label">إيرادات آخر 30 يوماً</span><strong class="kpi-val" id="kpi-rev">0 SAR</strong><span class="kpi-sub">المبيعات + الصيانة والبرمجة</span></div>
-          <div class="kpi-tile ok"><span class="kpi-label">صافي الربح</span><strong class="kpi-val" id="kpi-profit">0 SAR</strong><span class="kpi-sub">بعد التكلفة والمصروفات والرواتب</span></div>
-          <div class="kpi-tile sky"><span class="kpi-label">قيمة المخزون الحالي</span><strong class="kpi-val" id="kpi-stock">0 SAR</strong><span class="kpi-sub" id="kpi-stock-sub">موزّعة على فروع النطاق</span></div>
-          <div class="kpi-tile warn"><span class="kpi-label">الوردية النشطة والتنبيهات</span><strong class="kpi-val" id="kpi-shift">لا توجد وردية</strong><span class="kpi-sub" id="kpi-alerts-sub">0 تنبيهات نشطة</span></div>
+          <div class="kpi-tile"><span class="kpi-label">إيرادات 30 يوماً</span><strong class="kpi-val" id="kpi-rev">0 SAR</strong><span class="kpi-sub">المبيعات + الصيانة</span></div>
+          <div class="kpi-tile ok"><span class="kpi-label">صافي الربح</span><strong class="kpi-val" id="kpi-profit">0 SAR</strong><span class="kpi-sub">بعد المصروفات والرواتب</span></div>
+          <div class="kpi-tile sky"><span class="kpi-label">قيمة المخزون</span><strong class="kpi-val" id="kpi-stock">0 SAR</strong><span class="kpi-sub" id="kpi-stock-sub">على فروع النطاق</span></div>
+          <div class="kpi-tile warn"><span class="kpi-label">الوردية النشطة</span><strong class="kpi-val" id="kpi-shift">لا توجد وردية</strong><span class="kpi-sub" id="kpi-alerts-sub">0 تنبيهات نشطة</span></div>
         </div>
         <div class="launcher-head">
           <h2>أقسام المنظومة</h2>
@@ -64,70 +64,70 @@
         <div class="icon-grid" id="launcher-grid">
           <button type="button" class="app-tile" data-open="pos" data-keys="بيع كاشير نقطة البيع وردية ضمان تقسيط مرتجع pos">
             <span class="tile-badge" id="bdg-pos">0</span>
-            <span class="tile-icon tone-blue"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4M7 9h4M15 9h2"/></svg></span>
+            <span class="tile-icon tone-blue"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4M7 9h4M15 9h2"/></svg></span>
             <span class="tile-title">نقطة البيع والورديات</span>
-            <p class="tile-desc">فواتير البيع السريعة، فتح وإغلاق الورديات بـ PIN مزدوج، الضمان والتقسيط</p>
+            <p class="tile-desc">فواتير البيع، الورديات بـ PIN مزدوج، الضمان والتقسيط</p>
           </button>
           <button type="button" class="app-tile" data-open="inventory" data-keys="مخزون كتالوج اصناف هواتف اكسسوارات imei باركود رصيد افتتاحي">
             <span class="tile-badge" id="bdg-inv">0</span>
-            <span class="tile-icon tone-indigo"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></span>
-            <span class="tile-title">المخزون والكتالوج وIMEI</span>
-            <p class="tile-desc">إضافة الأصناف، إدخال أجهزة IMEI مباشرة، الأرصدة الافتتاحية والتتبع</p>
+            <span class="tile-icon tone-indigo"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></span>
+            <span class="tile-title">المخزون وIMEI</span>
+            <p class="tile-desc">الأصناف، إدخال IMEI المباشر، الأرصدة الافتتاحية والتتبع</p>
           </button>
           <button type="button" class="app-tile" data-open="purchases" data-keys="مشتريات موردين فواتير شراء توريد">
             <span class="tile-badge" id="bdg-po">0</span>
-            <span class="tile-icon tone-teal"><svg viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></span>
+            <span class="tile-icon tone-teal"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></span>
             <span class="tile-title">المشتريات والموردون</span>
-            <p class="tile-desc">سجل الموردين وفواتير المشتريات بـ SAR/USD/YER والترحيل الذري</p>
+            <p class="tile-desc">الموردون وفواتير الشراء بـ SAR/USD/YER والترحيل الذري</p>
           </button>
           <button type="button" class="app-tile" data-open="transfers" data-keys="تحويلات فروع شحن استلام مسح نقل بضاعة">
             <span class="tile-badge" id="bdg-tr">0</span>
-            <span class="tile-icon tone-cyan"><svg viewBox="0 0 24 24"><path d="M17 3l4 4-4 4M3 7h18M7 21l-4-4 4-4M21 17H3"/></svg></span>
-            <span class="tile-title">التحويلات بين الفروع</span>
-            <p class="tile-desc">إرسال بضاعة بين الفروع وتأكيد الاستلام بمسح الباركود والـ IMEI</p>
+            <span class="tile-icon tone-cyan"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17 3l4 4-4 4M3 7h18M7 21l-4-4 4-4M21 17H3"/></svg></span>
+            <span class="tile-title">تحويلات الفروع</span>
+            <p class="tile-desc">شحن البضاعة وتأكيد الاستلام بمسح الباركود وIMEI</p>
           </button>
           <button type="button" class="app-tile" data-open="stocktakes" data-keys="جرد باركود مطابقة عجز فائض مفقود">
             <span class="tile-badge" id="bdg-st">0</span>
-            <span class="tile-icon tone-purple"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12l2 2 4-4M9 16h6"/></svg></span>
-            <span class="tile-title">الجرد بالباركود وIMEI</span>
-            <p class="tile-desc">فتح جلسات الجرد، المسح الفعلي، كشف الفروقات واعتماد التسويات</p>
+            <span class="tile-icon tone-purple"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12l2 2 4-4M9 16h6"/></svg></span>
+            <span class="tile-title">الجرد بالباركود</span>
+            <p class="tile-desc">جلسات الجرد، المسح الفعلي، كشف الفروقات والتسوية</p>
           </button>
           <button type="button" class="app-tile" data-open="repairs" data-keys="صيانة برمجة سوفتوير تذاكر عملاء crm تسعيرة واتساب امانات">
             <span class="tile-badge" id="bdg-rep">0</span>
-            <span class="tile-icon tone-amber"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.2-2.2 2.3-2.3z"/></svg></span>
-            <span class="tile-title">الصيانة والبرمجة وCRM</span>
-            <p class="tile-desc">تذاكر الهاردوير والبرمجة، تسعيرات واتساب، وملف العميل 360°</p>
+            <span class="tile-icon tone-amber"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.2-2.2 2.3-2.3z"/></svg></span>
+            <span class="tile-title">الصيانة والبرمجة</span>
+            <p class="tile-desc">تذاكر الهاردوير والبرمجة، تسعيرة واتساب، وملف CRM 360°</p>
           </button>
           <button type="button" class="app-tile" data-open="accounting" data-keys="محاسبة مصروفات خرج ديون رواتب ميزان مراجعة ارباح مطابقة">
             <span class="tile-badge" id="bdg-acc">SAR</span>
-            <span class="tile-icon tone-emerald"><svg viewBox="0 0 24 24"><path d="M3 18h18M5 14l4-4 4 3 6-7"/><path d="M15 6h4v4"/></svg></span>
-            <span class="tile-title">المحاسبة والديون والتقارير</span>
-            <p class="tile-desc">الخرج اليومي، الديون وتحصيلها، ميزان المراجعة ومطابقة الفروع</p>
+            <span class="tile-icon tone-emerald"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 18h18M5 14l4-4 4 3 6-7"/><path d="M15 6h4v4"/></svg></span>
+            <span class="tile-title">المحاسبة والديون</span>
+            <p class="tile-desc">الخرج اليومي، الديون، ميزان المراجعة ومطابقة الفروع</p>
           </button>
           <button type="button" class="app-tile" data-open="storefront" data-keys="متجر الكتروني طلبات نشر منتجات rtl">
             <span class="tile-badge" id="bdg-sf">0</span>
-            <span class="tile-icon tone-rose"><svg viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5M4 9h16v11H4z"/><path d="M9 20v-6h6v6"/></svg></span>
-            <span class="tile-title">المتجر الإلكتروني RTL</span>
-            <p class="tile-desc">نشر الأصناف للجمهور ومتابعة وتحديث حالات طلبات المتجر</p>
+            <span class="tile-icon tone-rose"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5M4 9h16v11H4z"/><path d="M9 20v-6h6v6"/></svg></span>
+            <span class="tile-title">المتجر الإلكتروني</span>
+            <p class="tile-desc">نشر الأصناف للجمهور ومتابعة حالات طلبات المتجر RTL</p>
           </button>
           <button type="button" class="app-tile" data-open="core" data-keys="فروع موظفين صلاحيات امان 2fa صرف عملة تدقيق اعدادات">
             <span class="tile-badge" id="bdg-core">3</span>
-            <span class="tile-icon tone-navy"><svg viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/><path d="M9 12l2 2 4-4"/></svg></span>
-            <span class="tile-title">الفروع والموظفون والأمان</span>
-            <p class="tile-desc">الفروع، أسعار الصرف، الموظفون، تفعيل 2FA بـ QR، وسجل التدقيق</p>
+            <span class="tile-icon tone-navy"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/><path d="M9 12l2 2 4-4"/></svg></span>
+            <span class="tile-title">الفروع والأمان</span>
+            <p class="tile-desc">الفروع، الصرف، الموظفون، تفعيل 2FA وسجل التدقيق</p>
           </button>
           <button type="button" class="app-tile" data-open="growth" data-keys="ذكاء اصطناعي ai مزامنة ترحيل json android apk طباعة">
             <span class="tile-badge" id="bdg-ai">AI</span>
-            <span class="tile-icon tone-slate"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2M9 7h6M9 11h6"/></svg></span>
-            <span class="tile-title">الذكاء والترحيل وAndroid</span>
-            <p class="tile-desc">المساعد الذكي، تعارضات المزامنة، استيراد JSON، وإصدارات Android</p>
+            <span class="tile-icon tone-slate"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2M9 7h6M9 11h6"/></svg></span>
+            <span class="tile-title">الذكاء وAndroid</span>
+            <p class="tile-desc">المساعد الذكي AI، المزامنة، استيراد JSON وAndroid</p>
           </button>
         </div>
       </div>
 
       <div id="ws-bar" class="ws-bar hidden">
-        <div class="ws-title-group"><button type="button" id="btn-back-home" class="btn-back">← العودة لشبكة الأقسام</button><h2 id="ws-title">القسم</h2></div>
-        <div class="ws-actions"><button type="button" id="btn-ws-refresh" class="btn-soft">↻ تحديث البيانات</button></div>
+        <div class="ws-title-group"><button type="button" id="btn-back-home" class="btn-back">← شبكة الأقسام</button><h2 id="ws-title">القسم</h2></div>
+        <div class="ws-actions"><button type="button" id="btn-ws-refresh" class="btn-soft">↻ تحديث</button></div>
       </div>
 
       <!-- MODULE 1: POS & SHIFTS -->
@@ -421,9 +421,9 @@
           <div class="card">
             <h3>نشر إصدار جديد لتطبيق Android</h3>
             <form id="form-android-rel" class="form-grid">
-              <div class="form-row-2"><label>version_code<input type="number" id="ar-code" min="1" value="16" required /></label><label>version_name<input type="text" id="ar-name" value="6.3.0" required /></label></div>
+              <div class="form-row-2"><label>version_code<input type="number" id="ar-code" min="1" value="17" required /></label><label>version_name<input type="text" id="ar-name" value="6.3.1" required /></label></div>
               <label>الحد الأدنى المدعوم<input type="number" id="ar-min" min="1" value="12" required /></label>
-              <label>رابط تنزيل APK المباشر<input type="url" id="ar-url" placeholder="https://.../abu-tamim-v6.3.0.apk" /></label>
+              <label>رابط تنزيل APK المباشر<input type="url" id="ar-url" placeholder="https://.../abu-tamim-v6.3.1.apk" /></label>
               <label>بصمة SHA-256<input type="text" id="ar-sha" /></label>
               <label>ملاحظات الإصدار<input type="text" id="ar-notes" /></label>
               <label class="chk-row"><input type="checkbox" id="ar-force" /> فرض التحديث الإجباري</label>
@@ -443,10 +443,10 @@
     </div>
   </div>
 
-  <script defer src="/qr-svg.js"></script>
-  <script defer src="/app.js"></script>
-  <script defer src="/app-ops.js"></script>
-  <script defer src="/app-inv.js"></script>
-  <script defer src="/app-flow.js"></script>
+  <script defer src="/qr-svg.js?v=6.3.1"></script>
+  <script defer src="/app.js?v=6.3.1"></script>
+  <script defer src="/app-ops.js?v=6.3.1"></script>
+  <script defer src="/app-inv.js?v=6.3.1"></script>
+  <script defer src="/app-flow.js?v=6.3.1"></script>
 </body>
 </html>

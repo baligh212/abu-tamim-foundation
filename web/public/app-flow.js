@@ -10,7 +10,6 @@
       await Promise.all([loadTransfers(), loadStocktakes(), loadDebts()]);
     }
 
-    // --- 1. INTER-BRANCH TRANSFERS ---
     async function loadTransfers() {
       try {
         const d = await api('/api/v1/transfers');
@@ -73,7 +72,6 @@
     }
     $('list-transfers').addEventListener('click', (e) => { const b = e.target.closest('.btn-tr-open'); if (b) openTransferModal(b.getAttribute('data-tr-id')); });
 
-    // --- 2. BARCODE / IMEI STOCKTAKES ---
     async function loadStocktakes() {
       try {
         const d = await api('/api/v1/stocktakes');
@@ -134,7 +132,6 @@
     }
     $('list-stocktakes').addEventListener('click', (e) => { const b = e.target.closest('.btn-stk-open'); if (b) openStocktakeModal(b.getAttribute('data-stk-id')); });
 
-    // --- 3. DEBTS, PAY MODAL & BRANCH RECONCILIATION ---
     async function loadDebts() {
       try {
         const d = await api('/api/v1/accounting/debts');
@@ -199,7 +196,6 @@
       } catch (err) { toast(err.message, true); }
     });
 
-    // --- 4. REPAIR MANAGEMENT & WHATSAPP QUOTE MODAL + CUSTOMER 360 MODAL ---
     $('list-repairs').addEventListener('click', async (e) => {
       const btn = e.target.closest('.btn-manage-rep'); if (!btn) return;
       const rid = btn.getAttribute('data-rep-id');

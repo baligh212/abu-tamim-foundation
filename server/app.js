@@ -17,6 +17,11 @@ for (const [routePath, asset] of Object.entries(rawLogoAssets)) {
 }
 const logoRoutes = Object.keys(logoBuffers);
 
+function sendFreshHtml(res, filePath) {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.sendFile(filePath);
+}
+
 function createApp() {
   const app = express();
   app.disable('x-powered-by');
@@ -48,11 +53,20 @@ function createApp() {
     });
   }
 
-  app.get('/', (req, res) => res.sendFile(path.join(webDir, landingIsStore ? 'store.html' : 'index.html')));
-  app.get('/erp', (req, res) => res.sendFile(path.join(webDir, 'index.html')));
-  app.get('/store', (req, res) => res.sendFile(path.join(webDir, 'store.html')));
-  app.get('/print', (req, res) => res.sendFile(path.join(webDir, 'print.html')));
-  app.use(express.static(webDir, { maxAge: '1h' }));
+  app.get('/', (req, res) => sendFreshHtml(res, path.join(webDir, landingIsStore ? 'store.html' : 'index.html')));
+  app.get('/erp', (req, res) => sendFreshHtml(res, path.join(webDir, 'index.html')));
+  app.get('/store', (req, res) => sendFreshHtml(res, path.join(webDir, 'store.html')));
+  app.get('/print', (req, res) => sendFreshHtml(res, path.join(webDir, 'print.html')));
+  app.use(express.static(webDir, {
+    etag: true,
+    setHeaders(res, filePath) {
+      if (/\.(?:html|css|js|webmanifest)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+      }
+    },
+  }));
 
   app.use((err, req, res, _next) => {
     const status = err && Number(err.status) >= 400 ? Number(err.status) : 500;

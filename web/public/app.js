@@ -47,7 +47,6 @@
     return '<div class="row-actions"><a class="btn-print" href="/print?type=' + type + '&' + paramKey + '=' + q + '&size=80mm" target="_blank" rel="noopener">🖨️ حراري 80mm</a><a class="btn-print" href="/print?type=' + type + '&' + paramKey + '=' + q + '&size=a4" target="_blank" rel="noopener">📄 طباعة A4</a></div>';
   }
 
-  // Modal Controller
   function openModal(title, html) {
     $('modal-title').textContent = title || 'نافذة';
     $('modal-body').innerHTML = html || '';
@@ -61,7 +60,6 @@
   $('erp-modal').addEventListener('click', (e) => { if (e.target === $('erp-modal')) closeModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('erp-modal').classList.contains('hidden')) closeModal(); });
 
-  // Grid Launcher Navigation
   function goHome() {
     activeMod = '';
     $('view-home').classList.remove('hidden');
