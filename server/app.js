@@ -30,6 +30,14 @@ function createApp() {
   const webDir = path.resolve(__dirname, '..', 'web', 'public');
   const landingIsStore = String(process.env.LANDING_MODE || '').trim().toLowerCase() === 'store';
 
+  const logoAssets = require('./logo-assets');
+  app.get(Object.keys(logoAssets), (req, res) => {
+    const asset = logoAssets[req.path];
+    res.setHeader('Content-Type', asset.type);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.send(Buffer.from(asset.data, 'base64'));
+  });
+
   app.get('/', (req, res) => res.sendFile(path.join(webDir, landingIsStore ? 'store.html' : 'index.html')));
   app.get('/erp', (req, res) => res.sendFile(path.join(webDir, 'index.html')));
   app.get('/store', (req, res) => res.sendFile(path.join(webDir, 'store.html')));
