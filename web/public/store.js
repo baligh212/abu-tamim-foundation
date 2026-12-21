@@ -76,7 +76,7 @@
     try {
       const d = await api('/api/v1/storefront/public/orders', { method: 'POST', body: JSON.stringify({ branch_id: $('ord-branch').value, currency: $('sf-cur').value, customer_name: $('ord-name').value, customer_phone: $('ord-phone').value, delivery_type: $('ord-deliv').value, delivery_address: $('ord-addr').value, notes: $('ord-notes').value, items }) });
       const o = d.order; cart.clear(); renderCart(); $('sf-order-form').reset();
-      $('ord-result').innerHTML = '<div class="branch-box"><b>تم تسجيل الطلب بنجاح: ' + esc(o.order_no) + '</b><div class="muted">الفرع: ' + esc(o.branch_name) + ' · الإجمالي: <b>' + o.total_amount + ' ' + esc(o.currency) + '</b></div><div class="branch-actions"><a class="wa-link" href="' + esc(o.whatsapp_url) + '" target="_blank" rel="noopener">إرسال وتأكيد الطلب عبر واتساب الفرع ↗</a></div></div>';
+      $('ord-result').innerHTML = '<div class="branch-box"><b>تم تسجيل الطلب بنجاح: ' + esc(o.order_no) + '</b><div class="muted">رمز التتبع السري (احفظه): <b>' + esc(o.tracking_token || '') + '</b></div><div class="muted">الفرع: ' + esc(o.branch_name) + ' · الإجمالي: <b>' + o.total_amount + ' ' + esc(o.currency) + '</b></div><div class="branch-actions"><a class="wa-link" href="' + esc(o.whatsapp_url) + '" target="_blank" rel="noopener">إرسال وتأكيد الطلب عبر واتساب الفرع ↗</a></div></div>';
       toast('تم تسجيل طلبك رقم ' + o.order_no + ' ✓');
     } catch (err) { toast(err.message, true); }
   });
