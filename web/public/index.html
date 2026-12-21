@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <title>منظومة أبوتميم للهواتف الذكية — ERP الموحّد (v6.2.1)</title>
+  <title>منظومة أبوتميم للهواتف الذكية — ERP الموحّد (v6.2.2)</title>
   <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
@@ -15,7 +15,7 @@
     <div class="brand">
       <img src="/assets/logo.png" alt="شعار أبوتميم للهواتف الذكية" class="brand-logo" width="46" height="46" />
       <div>
-        <strong>منظومة أبوتميم ERP (v6.2.1)</strong>
+        <strong>منظومة أبوتميم ERP (v6.2.2)</strong>
         <small>لوحة تشغيل كاملة (بدون أوامر طرفية) · العملة: <span id="hdr-cur">SAR</span></small>
       </div>
     </div>
@@ -120,34 +120,103 @@
         </div>
       </div>
 
-      <!-- TAB 2: INVENTORY & IMEI -->
+      <!-- TAB 2: INVENTORY, DIRECT IMEI, OPENING STOCK, SUPPLIERS & PURCHASES -->
       <div id="tab-inventory" class="hidden">
-        <div class="grid-2">
+        <div class="grid-3">
           <div class="card">
             <h3>📱 إضافة صنف للكتالوج</h3>
             <form id="form-product" class="form-grid">
               <label>التصنيف<select id="pr-cat" required></select></label>
-              <label>رمز SKU<input type="text" id="pr-sku" required /></label>
-              <label>الباركود<input type="text" id="pr-barcode" /></label>
+              <label>نوع الصنف<select id="pr-type"><option value="phone">هاتف ذكي (متتبَّع بـ IMEI)</option><option value="accessory">إكسسوار / شاحن / سماعة</option><option value="spare_part">قطعة غيار / شاشة</option><option value="service_item">خدمة</option></select></label>
+              <label class="chk-row"><input type="checkbox" id="pr-serial" checked /> يتطلب تتبّع برقم IMEI لكل قطعة</label>
+              <label>رمز SKU<input type="text" id="pr-sku" placeholder="مثال: SAM-S24U-256" required /></label>
+              <label>الباركود<input type="text" id="pr-barcode" placeholder="اختياري" /></label>
               <label>اسم الصنف<input type="text" id="pr-name" required /></label>
               <label>حالة الهاتف<select id="pr-cond"><option value="new_sealed">جديد مختوم</option><option value="new_open_box">جديد مفتوح كرتون</option><option value="used_excellent">مستعمل ممتاز</option><option value="used_good">مستعمل جيد</option><option value="refurbished">مجدّد</option></select></label>
               <label>التكلفة (SAR)<input type="number" id="pr-cost" min="0" step="0.01" value="0" /></label>
               <label>سعر البيع (SAR)<input type="number" id="pr-retail" min="0" step="0.01" value="0" /></label>
-              <button type="submit" class="btn-primary">إضافة الصنف</button>
+              <label>مدة الضمان (بالأيام)<input type="number" id="pr-warranty" min="0" step="1" value="0" /></label>
+              <button type="submit" class="btn-primary">إضافة الصنف للكتالوج</button>
             </form>
           </div>
+
           <div class="card">
-            <h3>🔍 البحث الفوري بالـ IMEI</h3>
+            <h3>📲 إدخال جهاز IMEI مباشر (افتتاحي / توريد)</h3>
+            <form id="form-imei-add" class="form-grid">
+              <label>الفرع<select id="im-branch"></select></label>
+              <label>الهاتف (الأصناف المسلسلة فقط)<select id="im-product" required></select></label>
+              <label>رقم IMEI الأساسي (15 رقماً — Luhn)<input type="text" id="im-imei1" inputmode="numeric" placeholder="358240057000010" required /></label>
+              <label>الرقم التسلسلي Serial (اختياري)<input type="text" id="im-serial" /></label>
+              <label>حالة الجهاز<select id="im-cond"><option value="new_sealed">جديد مختوم</option><option value="new_open_box">جديد مفتوح كرتون</option><option value="used_excellent">مستعمل ممتاز</option><option value="used_good">مستعمل جيد</option><option value="refurbished">مجدّد</option></select></label>
+              <label>نسبة البطارية %<input type="number" id="im-bat" min="0" max="100" value="100" /></label>
+              <label>التكلفة<input type="number" id="im-cost" min="0" step="0.01" value="0" required /></label>
+              <label>عملة التكلفة<select id="im-cur"><option value="SAR">SAR</option><option value="USD">USD</option><option value="YER">YER</option></select></label>
+              <label>الضمان (أيام)<input type="number" id="im-wr" min="0" value="365" /></label>
+              <label class="chk-row"><input type="checkbox" id="im-opening" checked /> تسجيل كرصيد افتتاحي للفرع</label>
+              <button type="submit" class="btn-primary">حفظ الجهاز وإضافته للمخزون</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>📦 رصيد افتتاحي / تسوية (إكسسوارات وقطع)</h3>
+            <form id="form-stock-adj" class="form-grid">
+              <label>الفرع<select id="adj-branch"></select></label>
+              <label>الصنف (غير المسلسل بـ IMEI)<select id="adj-product" required></select></label>
+              <label>الكمية (+ للإضافة / - للخصم)<input type="number" id="adj-qty" step="1" value="1" required /></label>
+              <label>تكلفة الوحدة<input type="number" id="adj-cost" min="0" step="0.01" value="0" /></label>
+              <label>العملة<select id="adj-cur"><option value="SAR">SAR</option><option value="USD">USD</option><option value="YER">YER</option></select></label>
+              <label>البيان / السبب<input type="text" id="adj-notes" value="رصيد افتتاحي للفرع" /></label>
+              <label class="chk-row"><input type="checkbox" id="adj-opening" checked /> تسجيل كرصيد افتتاحي</label>
+              <button type="submit" class="btn-primary">اعتماد الرصيد المخزني</button>
+            </form>
+            <hr class="sep" />
+            <h4>🔍 البحث الفوري بالـ IMEI</h4>
             <form id="form-imei-lookup" class="form-grid">
               <label>رقم IMEI أو السيريال<input type="text" id="imei-q" required /></label>
-              <button type="submit" class="btn-primary">تتبع الجهاز</button>
+              <button type="submit" class="btn-primary">تتبع الجهاز وخطه الزمني</button>
             </form>
             <div id="imei-result" class="mt-12"></div>
           </div>
         </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>🏭 إضافة مورد جديد</h3>
+            <form id="form-supplier" class="form-grid">
+              <label>اسم المورد / الشركة<input type="text" id="sup-name" placeholder="مثال: مؤسسة الخليج للهواتف" required /></label>
+              <label>رمز المورد (اختياري)<input type="text" id="sup-code" placeholder="SUP-001" /></label>
+              <label>الشخص المسؤول<input type="text" id="sup-contact" /></label>
+              <label>الهاتف / واتساب<input type="tel" id="sup-phone" placeholder="777000000" /></label>
+              <label>المدينة<input type="text" id="sup-city" value="عدن" /></label>
+              <label>العملة الافتراضية<select id="sup-cur"><option value="SAR">SAR</option><option value="USD">USD</option><option value="YER">YER</option></select></label>
+              <label>مهلة السداد (أيام)<input type="number" id="sup-terms" min="0" value="0" /></label>
+              <button type="submit" class="btn-primary">حفظ المورد</button>
+            </form>
+            <div id="list-suppliers" class="mt-12"></div>
+          </div>
+
+          <div class="card">
+            <h3>🧾 فاتورة مشتريات جديدة (بـ SAR / USD / YER)</h3>
+            <form id="form-purchase" class="form-grid">
+              <label>الفرع المستلم<select id="po-branch"></select></label>
+              <label>المورد<select id="po-supplier" required></select></label>
+              <label>عملة الفاتورة<select id="po-cur"><option value="SAR">SAR</option><option value="USD">USD</option><option value="YER">YER</option></select></label>
+              <label>الصنف المشترى<select id="po-product" required></select></label>
+              <label>الكمية<input type="number" id="po-qty" min="1" step="1" value="1" required /></label>
+              <label>تكلفة الوحدة (بعملة الفاتورة)<input type="number" id="po-cost" min="0" step="0.01" required /></label>
+              <label>حالة الهاتف (للهواتف)<select id="po-cond"><option value="new_sealed">جديد مختوم</option><option value="new_open_box">جديد مفتوح كرتون</option><option value="used_excellent">مستعمل ممتاز</option><option value="used_good">مستعمل جيد</option><option value="refurbished">مجدّد</option></select></label>
+              <label>أرقام IMEI (سطر لكل جهاز — إلزامي للهواتف المسلسلة)<textarea id="po-imeis" rows="3" placeholder="358240057000010&#10;358240057000028"></textarea></label>
+              <label>ملاحظات الفاتورة<input type="text" id="po-notes" /></label>
+              <label class="chk-row"><input type="checkbox" id="po-autopost" checked /> ترحيل فوري للمخزون وحساب المورد</label>
+              <button type="submit" class="btn-primary">حفظ فاتورة المشتريات</button>
+            </form>
+            <div id="list-purchases" class="mt-12"></div>
+          </div>
+        </div>
+
         <div class="grid-2">
           <div class="card"><h3>📦 الكتالوج الحالي</h3><div id="list-products"></div></div>
-          <div class="card"><h3>📊 أرصدة المخزون</h3><div id="list-stock"></div></div>
+          <div class="card"><h3>📊 أرصدة المخزون في الفروع</h3><div id="list-stock"></div></div>
         </div>
       </div>
 
@@ -294,10 +363,10 @@
           <div class="card">
             <h3>📱 نشر إصدار جديد لتطبيق Android</h3>
             <form id="form-android-rel" class="form-grid">
-              <label>رقم البناء (version_code)<input type="number" id="ar-code" min="1" value="14" required /></label>
-              <label>اسم الإصدار (version_name)<input type="text" id="ar-name" value="6.2.1" required /></label>
+              <label>رقم البناء (version_code)<input type="number" id="ar-code" min="1" value="15" required /></label>
+              <label>اسم الإصدار (version_name)<input type="text" id="ar-name" value="6.2.2" required /></label>
               <label>الحد الأدنى المدعوم<input type="number" id="ar-min" min="1" value="12" required /></label>
-              <label>رابط تنزيل APK المباشر<input type="url" id="ar-url" placeholder="https://.../abu-tamim-v6.2.1.apk" /></label>
+              <label>رابط تنزيل APK المباشر<input type="url" id="ar-url" placeholder="https://.../abu-tamim-v6.2.2.apk" /></label>
               <label>بصمة SHA-256<input type="text" id="ar-sha" placeholder="اختياري — للتحقق من سلامة الملف" /></label>
               <label>ملاحظات الإصدار<input type="text" id="ar-notes" placeholder="تحديثات وميزات الإصدار..." /></label>
               <label class="chk-row"><input type="checkbox" id="ar-force" /> فرض التحديث الإجباري</label>
@@ -326,5 +395,6 @@
   <script defer src="/qr-svg.js"></script>
   <script defer src="/app.js"></script>
   <script defer src="/app-ops.js"></script>
+  <script defer src="/app-inv.js"></script>
 </body>
 </html>
