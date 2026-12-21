@@ -17,6 +17,8 @@ import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Environment;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
@@ -33,7 +35,9 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.core.content.FileProvider;
@@ -53,6 +57,8 @@ public class MainActivity extends Activity {
     private static final String KEY_URL = "server_url";
     private static final int REQ_MEDIA_PERMS = 1001;
     private WebView webView;
+    private ProgressBar loadingBar;
+    private boolean updateChecked = false;
     private long lastBackPressMs = 0L, activeDownloadId = -1L;
     private PermissionRequest pendingWebPerm = null;
     private File pendingApkFile = null;
@@ -80,7 +86,6 @@ public class MainActivity extends Activity {
         else registerReceiver(downloadReceiver, f);
         buildWebShell(); applySmartCacheMode();
         webView.loadUrl(getServerUrl() + "/store");
-        if (isNetworkAvailable()) checkForAppUpdate(false);
     }
     @Override protected void onDestroy() { try { unregisterReceiver(downloadReceiver); } catch (Exception ignored) {} super.onDestroy(); }
 
@@ -157,13 +162,15 @@ public class MainActivity extends Activity {
     private Button makeNavBtn(String label, android.view.View.OnClickListener l) {
         Button b = new Button(this); b.setText(label); b.setTextSize(11); b.setTextColor(Color.WHITE); b.setBackgroundColor(Color.argb(46, 255, 255, 255));
         b.setPadding(16, 6, 16, 6); b.setMinimumHeight(0); b.setMinimumWidth(0);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT); lp.setMarginStart(8);
+        int h = (int) (36 * getResources().getDisplayMetrics().density);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, h); lp.setMarginStart(8);
         b.setLayoutParams(lp); b.setOnClickListener(l); return b;
     }
     @SuppressLint("SetJavaScriptEnabled")
     private void buildWebShell() {
         LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL); root.setBackgroundColor(Color.rgb(242, 247, 253));
-        LinearLayout bar = new LinearLayout(this); bar.setOrientation(LinearLayout.HORIZONTAL); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(18, 10, 18, 10); bar.setBackgroundColor(Color.rgb(21, 68, 152));
+        LinearLayout bar = new LinearLayout(this); bar.setOrientation(LinearLayout.HORIZONTAL); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(18, 6, 18, 6);
+        bar.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (int) (48 * getResources().getDisplayMetrics().density))); bar.setBackgroundColor(Color.rgb(21, 68, 152));
         TextView t = new TextView(this); t.setText("متجر أبوتميم v" + BuildConfig.VERSION_NAME); t.setTextColor(Color.WHITE); t.setTextSize(12);
         t.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)); bar.addView(t);
         bar.addView(makeNavBtn("المتجر", v -> { applySmartCacheMode(); webView.loadUrl(getServerUrl() + "/store"); }));
@@ -186,10 +193,24 @@ public class MainActivity extends Activity {
             }
         });
         webView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap fav) { if (loadingBar != null) loadingBar.setVisibility(android.view.View.VISIBLE); }
+            @Override public void onPageFinished(WebView v, String url) {
+                if (loadingBar != null) loadingBar.setVisibility(android.view.View.GONE);
+                if (!updateChecked && isNetworkAvailable()) { updateChecked = true; new Handler(Looper.getMainLooper()).postDelayed(() -> checkForAppUpdate(false), 4000); }
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { String u = r.getUrl().toString(); if (u.startsWith("https://wa.me/") || u.startsWith("tel:") || u.startsWith("mailto:")) { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); return true; } return false; }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame() && !isNetworkAvailable()) { v.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK); Toast.makeText(MainActivity.this, "وضع عدم الاتصال: التحميل من القاعدة المحلية", Toast.LENGTH_SHORT).show(); } }
         });
-        root.addView(bar); root.addView(webView); setContentView(root);
+        FrameLayout frame = new FrameLayout(this);
+        frame.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        webView.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        frame.addView(webView);
+        loadingBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        loadingBar.setIndeterminate(true);
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, (int) (4 * getResources().getDisplayMetrics().density));
+        blp.gravity = Gravity.TOP; loadingBar.setLayoutParams(blp);
+        frame.addView(loadingBar);
+        root.addView(bar); root.addView(frame); setContentView(root);
     }
     @Override public void onRequestPermissionsResult(int rc, String[] ps, int[] gr) {
         super.onRequestPermissionsResult(rc, ps, gr);

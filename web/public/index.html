@@ -7,14 +7,14 @@
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <title>أبوتميم للهواتف الذكية — ERP الموحّد (v6.9.0)</title>
-  <link rel="stylesheet" href="/app.css?v=6.9.0" />
+  <title>أبوتميم للهواتف الذكية — ERP الموحّد (v6.9.1)</title>
+  <link rel="stylesheet" href="/app.css?v=6.9.1" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <img src="/assets/logo.png" alt="شعار أبوتميم" class="brand-logo" width="38" height="38" />
-      <div><strong>أبوتميم ERP (v6.9.0)</strong><small>العملة الأساسية: <span id="hdr-cur">SAR</span></small></div>
+      <div><strong>أبوتميم ERP (v6.9.1)</strong><small>العملة الأساسية: <span id="hdr-cur">SAR</span></small></div>
     </div>
     <div class="top-actions">
       <button type="button" id="btn-alerts-bell" class="bell-btn hidden">🔔 0</button>
@@ -212,7 +212,7 @@
           <div class="sub-pane hidden" data-subpane="sys-ai"><div class="card"><h3>✨ المساعد الذكي الشامل (Gemini / ERP AI)</h3><form id="form-ai" class="form-grid"><label>اسأل صوتياً أو كتابياً عن الأرباح والمخزون والديون<div class="input-act"><input type="text" id="ai-prompt" placeholder="ما هي الأصناف التي تحتاج إعادة طلب؟" required /><button type="button" id="btn-voice-ai" class="btn-soft" title="تحدث بالعربية">🎤</button></div></label><button type="submit" class="btn-primary">✨ تحليل فوري</button></form><div id="ai-answer" class="mt-12"></div><div id="list-ai-insights" class="mt-12"></div><div id="sync-conflicts-box" class="mt-12"></div></div><div class="card"><h3>استيراد بيانات JSON (جرد افتتاحي)</h3><div class="form-grid"><label>الفرع الافتراضي<select id="mig-branch"></select></label><label>ملف JSON<input type="file" id="mig-file" accept=".json,application/json" /></label><label>أو الصق JSON<textarea id="mig-json" rows="3" placeholder='{"products":[...]}'></textarea></label><div class="row-actions"><button type="button" id="btn-mig-dry" class="btn-primary">1) فحص تجريبي</button><button type="button" id="btn-mig-commit" class="btn-warn">2) اعتماد</button></div></div><div id="mig-result" class="mt-12"></div></div></div>
           <div class="sub-pane hidden" data-subpane="sys-hr"><div class="card"><h3>👥 العمولات والسلف والحضور (تغذية الرواتب)</h3><div class="form-row-2 form-grid"><label>الفرع<select id="hr-branch"></select></label><label>الشهر<input type="month" id="hr-month" /></label></div><div class="form-grid mt-12"><label>الموظف<select id="hr-staff"></select></label><label>ملاحظة / سبب<input type="text" id="hr-note" placeholder="مثال: عمولة مبيعات" /></label></div><form id="form-hr-comm" class="form-grid mt-12"><div class="form-row-2"><label>نوع العمولة<select id="hr-ctype"><option value="sale">مبيعات</option><option value="repair">صيانة</option><option value="bonus">مكافأة</option></select></label><label>مبلغ العمولة (SAR)<input type="number" id="hr-camt" min="1" step="0.01" required /></label></div><button type="submit" class="btn-primary">+ تسجيل عمولة</button></form><form id="form-hr-adv" class="form-grid mt-12"><label>مبلغ السلفة (SAR)<input type="number" id="hr-aamt" min="1" step="0.01" required /></label><button type="submit" class="btn-soft">+ تسجيل سلفة تُخصم من الراتب</button></form><div class="row-actions mt-12"><button type="button" id="btn-hr-att-p" class="btn-warn">✓ تسجيل حضور اليوم</button><button type="button" id="btn-hr-att-a" class="btn-danger">✕ غياب اليوم</button><button type="button" id="btn-hr-refresh" class="btn-soft">↻ تحديث الملخص</button></div><div id="hr-preview-box" class="mt-12"></div></div></div>
 <div class="sub-pane hidden" data-subpane="sys-bkp"><div class="card"><h3>🗄️ النسخ الاحتياطي التلقائي المشفّر والاستعادة</h3><div id="bkp-sched-status" class="muted">جارٍ التحميل...</div><form id="form-bkp-sched" class="form-grid mt-12"><label class="chk-row"><input type="checkbox" id="bkp-auto-en" checked /> تفعيل النسخ التلقائي</label><div class="form-row-2"><label>كل (ساعات)<input type="number" id="bkp-interval" min="1" max="168" value="24" /></label><label>الاحتفاظ بآخر<input type="number" id="bkp-retain" min="3" max="100" value="14" /></label></div><div class="row-actions"><button type="submit" class="btn-primary">حفظ الجدولة</button><button type="button" id="btn-bkp-run" class="btn-warn">⚡ نسخة الآن</button></div></form><div class="form-grid mt-12"><label>📂 استعادة ملف (JSON)<input type="file" id="bkp-upload-file" accept=".json,application/json" /></label></div></div><div class="card"><h3>النسخ المحفوظة</h3><div id="list-backups"></div></div></div>
-<div class="sub-pane hidden" data-subpane="sys-and"><div class="card"><h3>إصدارات تطبيق Android</h3><form id="form-android-rel" class="form-grid"><div class="form-row-2"><label>version_code<input type="number" id="ar-code" min="1" value="24" required /></label><label>version_name<input type="text" id="ar-name" value="6.7.0" required /></label></div><label>الحد الأدنى المدعوم<input type="number" id="ar-min" min="1" value="12" required /></label><label>رابط تنزيل APK<input type="url" id="ar-url" placeholder="https://.../abu-tamim-v6.9.0.apk" /></label><label>بصمة SHA-256<input type="text" id="ar-sha" /></label><label>ملاحظات الإصدار<input type="text" id="ar-notes" /></label><label class="chk-row"><input type="checkbox" id="ar-force" /> فرض التحديث الإجباري</label><button type="submit" class="btn-primary">تسجيل إصدار Android</button></form><div class="row-actions mt-12"><button type="button" id="btn-check-upd" class="btn-soft">🔄 فحص التحديثات</button></div><div id="android-ver-box" class="mt-12"></div></div><div class="card"><h3>سجل التدقيق (Audit Log)</h3><div class="form-row-2 form-grid"><label>بحث<input type="text" id="au-q" placeholder="موظف أو ملخص..." /></label><label>الإجراء<select id="au-action"><option value="">الكل</option><option value="create">create</option><option value="update">update</option><option value="approve">approve</option><option value="login">login</option><option value="cross_branch_blocked">cross_branch_blocked</option></select></label></div><div class="form-row-2 form-grid mt-12"><label>من<input type="date" id="au-from" /></label><label>إلى<input type="date" id="au-to" /></label></div><div class="row-actions mt-12"><button type="button" id="btn-au-filter" class="btn-primary">تصفية</button><button type="button" id="btn-au-csv" class="btn-soft">⬇️ CSV</button></div><div id="list-audit" class="mt-12"></div></div></div>
+<div class="sub-pane hidden" data-subpane="sys-and"><div class="card"><h3>إصدارات تطبيق Android</h3><form id="form-android-rel" class="form-grid"><div class="form-row-2"><label>version_code<input type="number" id="ar-code" min="1" value="24" required /></label><label>version_name<input type="text" id="ar-name" value="6.7.0" required /></label></div><label>الحد الأدنى المدعوم<input type="number" id="ar-min" min="1" value="12" required /></label><label>رابط تنزيل APK<input type="url" id="ar-url" placeholder="https://.../abu-tamim-v6.9.1.apk" /></label><label>بصمة SHA-256<input type="text" id="ar-sha" /></label><label>ملاحظات الإصدار<input type="text" id="ar-notes" /></label><label class="chk-row"><input type="checkbox" id="ar-force" /> فرض التحديث الإجباري</label><button type="submit" class="btn-primary">تسجيل إصدار Android</button></form><div class="row-actions mt-12"><button type="button" id="btn-check-upd" class="btn-soft">🔄 فحص التحديثات</button></div><div id="android-ver-box" class="mt-12"></div></div><div class="card"><h3>سجل التدقيق (Audit Log)</h3><div class="form-row-2 form-grid"><label>بحث<input type="text" id="au-q" placeholder="موظف أو ملخص..." /></label><label>الإجراء<select id="au-action"><option value="">الكل</option><option value="create">create</option><option value="update">update</option><option value="approve">approve</option><option value="login">login</option><option value="cross_branch_blocked">cross_branch_blocked</option></select></label></div><div class="form-row-2 form-grid mt-12"><label>من<input type="date" id="au-from" /></label><label>إلى<input type="date" id="au-to" /></label></div><div class="row-actions mt-12"><button type="button" id="btn-au-filter" class="btn-primary">تصفية</button><button type="button" id="btn-au-csv" class="btn-soft">⬇️ CSV</button></div><div id="list-audit" class="mt-12"></div></div></div>
         </div>
       </div>
     </div>
@@ -223,16 +223,16 @@
       <div id="modal-body" class="modal-body"></div>
     </div>
   </div>
-  <script defer src="/qr-svg.js?v=6.9.0"></script>
-  <script defer src="/app-db.js?v=6.9.0"></script>
-  <script defer src="/app-offline.js?v=6.9.0"></script>
-  <script defer src="/app.js?v=6.9.0"></script>
-  <script defer src="/app-ops.js?v=6.9.0"></script>
-  <script defer src="/app-inv.js?v=6.9.0"></script>
-  <script defer src="/app-flow.js?v=6.9.0"></script>
-  <script defer src="/app-ext.js?v=6.9.0"></script>
-  <script defer src="/app-scan-voice.js?v=6.9.0"></script>
-  <script defer src="/app-v68.js?v=6.9.0"></script>
-  <script defer src="/app-v69.js?v=6.9.0"></script>
+  <script defer src="/qr-svg.js?v=6.9.1"></script>
+  <script defer src="/app-db.js?v=6.9.1"></script>
+  <script defer src="/app-offline.js?v=6.9.1"></script>
+  <script defer src="/app.js?v=6.9.1"></script>
+  <script defer src="/app-ops.js?v=6.9.1"></script>
+  <script defer src="/app-inv.js?v=6.9.1"></script>
+  <script defer src="/app-flow.js?v=6.9.1"></script>
+  <script defer src="/app-ext.js?v=6.9.1"></script>
+  <script defer src="/app-scan-voice.js?v=6.9.1"></script>
+  <script defer src="/app-v68.js?v=6.9.1"></script>
+  <script defer src="/app-v69.js?v=6.9.1"></script>
 </body>
 </html>

@@ -18,7 +18,7 @@ for (const [routePath, asset] of Object.entries(rawLogoAssets)) {
 const logoRoutes = Object.keys(logoBuffers);
 
 function sendFreshHtml(res, filePath) {
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.setHeader('Cache-Control', 'no-cache, must-revalidate');
   res.sendFile(filePath);
 }
 
@@ -48,7 +48,7 @@ function createApp() {
       const item = logoBuffers[req.path];
       res.setHeader('Content-Type', item.type);
       res.setHeader('Content-Length', item.len);
-      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
       res.send(item.buf);
     });
   }
@@ -63,10 +63,13 @@ function createApp() {
   app.use(express.static(webDir, {
     etag: true,
     setHeaders(res, filePath) {
-      if (/\.(?:html|css|js|webmanifest)$/i.test(filePath)) {
+      if (/\.html$/i.test(filePath)) {
         res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      } else if (/\.(?:css|js)$/i.test(filePath)) {
+        // Versioned (?v=x.y.z) assets: serve from cache instantly, revalidate in background.
+        res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
       } else {
-        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
       }
     },
   }));

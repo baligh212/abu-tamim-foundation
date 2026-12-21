@@ -133,14 +133,14 @@ async function runMigrations(db) {
     }
   }
   for (const [appId, notes] of [
-    ['net.abutamim.foundation', 'الإصدار الرسمي v6.9.0: سلة POS متعددة الأصناف + سند شراء مستعمل + كشوف حساب وZ-Report + ملصقات وBluetooth + صور الأجهزة + عمولات وسلف + تحليلات وSEO'],
-    ['net.abutamim.foundation.customers', 'متجر أبوتميم للعملاء v6.9.0: صور المنتجات + SEO وروابط التواصل + تحديث داخلي + دعم أوفلاين'],
+    ['net.abutamim.foundation', 'v6.9.1: تسريع فتح التطبيق (تخزين مؤقت فوري + تأجيل فحص التحديث + شريط تحميل)'],
+    ['net.abutamim.foundation.customers', 'متجر أبوتميم للعملاء v6.9.1: تسريع الفتح'],
   ]) {
-    const ex = await db.get('SELECT id FROM android_app_releases WHERE app_id=? AND version_code=?', [appId, 24]);
+    const ex = await db.get('SELECT id FROM android_app_releases WHERE app_id=? AND version_code=?', [appId, 25]);
     if (!ex) {
       await db.run(
         "INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,?,?,?,?,0,'','',?,1,'system',?) ON CONFLICT (app_id, version_code) DO NOTHING",
-        [crypto.randomUUID(), appId, 24, '6.9.0', 24, notes, t]
+        [crypto.randomUUID(), appId, 25, '6.9.1', 24, notes, t]
       );
     }
   }
