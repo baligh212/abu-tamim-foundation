@@ -208,9 +208,7 @@ test('5) Active Shift Cash Summary includes Cash Expenses (-) and Debt Collectio
   const sh = await req('GET', '/api/v1/shifts/active', undefined, abuCashTok);
   assert.equal(sh.status, 200);
   assert.equal(sh.data.active, true);
-  // SAR: 500 opening + 1000 sale - 50 cash expense = 1450 SAR
   assert.equal(sh.data.summary.expected_cash.SAR, 1450);
-  // YER: +53000 cash receivable collection (= 100 SAR)
   assert.equal(sh.data.summary.expected_cash.YER, 53000);
   assert.equal(sh.data.summary.expected_total_base, 1550);
 });

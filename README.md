@@ -1,11 +1,18 @@
-# منظومة محلات أبوتميم — `abu-tamim-foundation` (`v6.1.2`)
+# منظومة أبوتميم للهواتف الذكية — `abu-tamim-foundation` (`v6.1.5`)
 
-منظومة ERP موحّدة متعددة الفروع + **موقع إلكتروني عام RTL** + **حزمة خادم استضافة سحابية جاهزة** لمحلات أبوتميم في عدن (اليمن)، مبنية وفق معمارية **Modular Monolith** (24 وحدة مجال مستقلة، `63` جدولاً محمياً بـ RLS على PostgreSQL/Supabase، والريال السعودي `SAR` كعملة أساس افتراضية قابلة للتهيئة `SAR`/`YER`/`USD`).
+منظومة ERP موحّدة متعددة الفروع + **الموقع الإلكتروني العام RTL بالشعار الرسمي** + **قوالب الطباعة الحرارية 80mm وA4 مع QR أوفلاين** + **تطبيق Android المتصل مباشرة بنطاق Fly.io مع جسر الطباعة**.
 
-## روابط النظام بعد التشغيل
-- **بوابة الإدارة والموظفين (ERP):** `http://localhost:3000` (أو `/erp` عند تفعيل `LANDING_MODE=store`)
-- **الموقع الإلكتروني العام للمتجر (RTL):** `http://localhost:3000/store` (أو `/` عند تفعيل `LANDING_MODE=store`)
-- **فحص صحة الخادم:** `http://localhost:3000/api/health`
+## الروابط الإنتاجية المعتمدة (Fly.io)
+- **المتجر العام للعملاء (RTL):** `https://abu-tamim-foundation.fly.dev/` (و`/store`)
+- **بوابة الإدارة والموظفين (ERP):** `https://abu-tamim-foundation.fly.dev/erp`
+- **قوالب الطباعة الرسمية (80mm / A4):** `https://abu-tamim-foundation.fly.dev/print?demo=1`
+- **فحص صحة الخادم:** `https://abu-tamim-foundation.fly.dev/api/health`
+
+## إعادة النشر السريع على Fly.io
+```bash
+fly deploy
+```
+ولإعداد الأسرار وقاعدة PostgreSQL الدائمة راجع [`docs/HOSTING-GUIDE.md`](docs/HOSTING-GUIDE.md).
 
 ## التشغيل المحلي السريع (Node.js 22+)
 ```bash
@@ -15,6 +22,3 @@ npm run check:syntax
 npm test
 npm start
 ```
-
-## الاستضافة السحابية والإطلاق الإنتاجي
-راجع الدليل التفصيلي في [`docs/HOSTING-GUIDE.md`](docs/HOSTING-GUIDE.md) للنشر الفوري على **Railway** (`railway.json`) أو **Render** (`render.yaml`) أو خادم **Ubuntu VPS** بـ Docker وPostgreSQL 16 وشهادة SSL تلقائية (`sudo bash deploy/setup-vps.sh your-domain.com`).

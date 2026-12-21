@@ -59,7 +59,6 @@ async function getActiveShift(branchId) {
 async function computeShiftCashSummary(shift) {
   const rates = { usdToSar: Number(shift.fx_usd_to_sar) || 3.75, sarToYer: Number(shift.fx_sar_to_yer) || 530 };
   const baseCur = shift.base_currency || 'SAR';
-
   const cashIn = { SAR: Number(shift.opening_cash_sar) || 0, YER: Number(shift.opening_cash_yer) || 0, USD: Number(shift.opening_cash_usd) || 0 };
   const nonCashBase = {};
 
@@ -84,27 +83,20 @@ async function computeShiftCashSummary(shift) {
   );
   for (const p of debtPays) applyPayments([p], p.debt_type === 'receivable' ? 1 : -1);
 
-  // Subtract cash change returned to customers (in base currency)
   const changeRow = await db.get("SELECT COALESCE(SUM(change_base_amount),0) AS chg, COUNT(*) AS cnt, COALESCE(SUM(base_total_amount),0) AS total_sales FROM sales_invoices WHERE shift_id=? AND status<>'voided'", [shift.id]);
   const totalChangeBase = roundMoney(Number(changeRow && changeRow.chg) || 0);
-  if (totalChangeBase > 0 && cashIn[baseCur] !== undefined) {
-    cashIn[baseCur] = roundMoney(cashIn[baseCur] - totalChangeBase);
-  }
+  if (totalChangeBase > 0 && cashIn[baseCur] !== undefined) cashIn[baseCur] = roundMoney(cashIn[baseCur] - totalChangeBase);
 
-  // Subtract cash refunds processed in this shift
   const refunds = await db.all("SELECT refund_currency, refund_amount FROM sales_returns WHERE shift_id=? AND refund_method='cash' AND refund_amount>0", [shift.id]);
   for (const r of refunds) {
-    if (cashIn[r.refund_currency] !== undefined) {
-      cashIn[r.refund_currency] = roundMoney(cashIn[r.refund_currency] - (Number(r.refund_amount) || 0));
-    }
+    if (cashIn[r.refund_currency] !== undefined) cashIn[r.refund_currency] = roundMoney(cashIn[r.refund_currency] - (Number(r.refund_amount) || 0));
   }
 
-  const expectedTotalBase = sumCurrenciesToBase(cashIn.SAR, cashIn.YER, cashIn.USD, baseCur, rates);
   return {
     sales_count: Number(changeRow && changeRow.cnt) || 0,
     sales_total_base: roundMoney(Number(changeRow && changeRow.total_sales) || 0),
     expected_cash: cashIn,
-    expected_total_base: expectedTotalBase,
+    expected_total_base: sumCurrenciesToBase(cashIn.SAR, cashIn.YER, cashIn.USD, baseCur, rates),
     non_cash_totals_base: nonCashBase,
   };
 }

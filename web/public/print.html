@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#154498" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <title>طباعة مستند رسمي — أبوتميم للهواتف الذكية</title>
+  <link rel="stylesheet" href="/print.css" />
+</head>
+<body class="mode-80mm">
+  <header class="print-toolbar no-print">
+    <div class="tb-brand">
+      <img src="/assets/logo.png" alt="شعار أبوتميم" width="36" height="36" />
+      <strong id="tb-title">معاينة الطباعة الرسمية</strong>
+    </div>
+    <div class="tb-actions">
+      <div class="size-toggle" role="group" aria-label="مقاس الورق">
+        <button type="button" id="btn-size-80" class="tb-btn active">حراري 80mm</button>
+        <button type="button" id="btn-size-a4" class="tb-btn">ورق A4 رسمي</button>
+      </div>
+      <div class="demo-links" id="demo-switcher">
+        <button type="button" class="tb-btn" data-demo="sale">نموذج فاتورة</button>
+        <button type="button" class="tb-btn" data-demo="warranty">نموذج ضمان</button>
+        <button type="button" class="tb-btn" data-demo="repair">نموذج صيانة</button>
+      </div>
+      <button type="button" id="btn-do-print" class="tb-btn primary">🖨️ طباعة الآن</button>
+      <a href="/erp" class="tb-btn">← عودة للإدارة</a>
+    </div>
+  </header>
+  <main class="print-stage">
+    <div id="print-error" class="err-box hidden"></div>
+    <article id="print-sheet" class="sheet">
+      <p class="loading-msg">جارٍ تجهيز المستند الرسمي للطباعة...</p>
+    </article>
+  </main>
+  <script defer src="/qr-svg.js"></script>
+  <script defer src="/print.js"></script>
+</body>
+</html>

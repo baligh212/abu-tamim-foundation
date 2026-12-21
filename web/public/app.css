@@ -1,26 +1,33 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif;background:#F2F7FD;color:#0F2440;line-height:1.6}
-.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;background:linear-gradient(135deg,#0A2540 0%,#0047AB 62%,#0088FF 100%);color:#fff;box-shadow:0 4px 16px rgba(10,37,64,.2)}
-.brand strong{display:block;font-size:1.15rem}.brand small{color:rgba(255,255,255,.88);font-size:.82rem}
-.top-actions{display:flex;align-items:center;gap:8px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;background:linear-gradient(135deg,#0A2540 0%,#154498 62%,#1D63DC 100%);color:#fff;box-shadow:0 4px 16px rgba(10,37,64,.22)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-logo{width:46px;height:46px;border-radius:50%;background:#fff;padding:2px;box-shadow:0 3px 10px rgba(0,0,0,.22);object-fit:contain}
+.brand strong{display:block;font-size:1.12rem}.brand small{color:rgba(255,255,255,.88);font-size:.82rem}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .badge{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);padding:5px 11px;border-radius:999px;font-size:.82rem}
 .wrap{max-width:1160px;margin:20px auto;padding:0 16px}
+.auth-card{max-width:480px;margin:28px auto}
+.auth-brand{text-align:center;margin-bottom:14px}
+.auth-brand img{width:96px;height:96px;border-radius:50%;background:#fff;padding:3px;box-shadow:0 6px 20px rgba(21,68,152,.18);margin-bottom:8px}
 .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
 .tab{background:#fff;border:1.5px solid #CFE0F5;color:#0A2540;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
-.tab.active{background:linear-gradient(135deg,#0A2540,#0047AB);color:#fff;border-color:transparent}
+.tab.active{background:linear-gradient(135deg,#0A2540,#154498);color:#fff;border-color:transparent}
 .card{background:#fff;border:1px solid #CFE0F5;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 6px 20px rgba(10,37,64,.06)}
 .card h2,.card h3{margin:0 0 10px;color:#0A2540}.muted{color:#4D6684;font-size:.9rem}
 .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
 .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
 .form-grid{display:grid;gap:10px}.form-grid label{display:grid;gap:4px;font-size:.88rem;font-weight:600;color:#0A2540}
 .form-grid input,.form-grid select{padding:10px 12px;border:1.5px solid #CFE0F5;border-radius:10px;font:inherit;background:#F8FBFF;color:#0F2440}
-.btn-primary{background:linear-gradient(135deg,#0A2540,#0047AB);color:#fff;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer}
-.btn-ghost{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}
+.btn-primary{background:linear-gradient(135deg,#0A2540,#154498);color:#fff;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer}
+.btn-ghost{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
 .row-item{padding:10px 12px;border:1px solid #E2ECF8;border-radius:10px;margin-bottom:8px;background:#F8FBFF;font-size:.88rem}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.btn-print{display:inline-block;background:#E0ECFF;color:#154498;border:1px solid #BFD5FA;border-radius:8px;padding:4px 10px;font-size:.8rem;font-weight:700;text-decoration:none}
+.btn-print:hover{background:#154498;color:#fff}
 .mt-12{margin-top:12px}
 .toast{padding:11px 16px;border-radius:12px;margin-bottom:14px;font-weight:700;background:#DCFCE7;color:#14532D;border:1px solid #86EFAC}
 .toast.err{background:#FEE2E2;color:#991B1B;border-color:#FCA5A5}.hidden{display:none!important}
 .ai-pre{white-space:pre-wrap;font-family:inherit;margin:6px 0 0}
-.btn-ghost{text-decoration:none}
 .chk-row{display:flex;align-items:center;gap:8px;font-size:.86rem;font-weight:600;color:#0A2540}
 .chk-row input{width:auto}

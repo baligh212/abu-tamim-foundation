@@ -1,21 +1,47 @@
-# fly.toml app configuration file generated for abu-tamim-foundation on 2026-12-20T23:31:15Z
-#
-# See https://docs.fly.io/reference/configuration for information about how to use this file.
-#
-
-app = 'abu-tamim-foundation'
-primary_region = 'sjc'
+# Fly.io Production Configuration — Abu Tamim Unified ERP & Storefront (v6.1.5)
+app = "abu-tamim-foundation"
+primary_region = "sjc"
 
 [build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "3000"
+  DATA_DIR = "/app/data"
+  DEFAULT_BASE_CURRENCY = "SAR"
+  DEFAULT_FX_USD_TO_SAR = "3.75"
+  DEFAULT_FX_SAR_TO_YER = "530"
+  LANDING_MODE = "store"
+  CORS_ORIGIN = "https://abu-tamim-foundation.fly.dev"
+  SESSION_TTL_DAYS = "7"
+  LOGIN_MAX_ATTEMPTS = "5"
+  LOGIN_LOCKOUT_MINUTES = "15"
+
+# Persistent storage note:
+# Option A (Recommended): Set PostgreSQL DATABASE_URL via `fly secrets set DATABASE_URL="postgres://..."`
+# Option B (SQLite on Fly Volume): Run `fly volumes create abutamim_data --region fra --size 1`
+#   then uncomment the two lines below before running `fly deploy`:
+# [[mounts]]
+#   source = "abutamim_data"
+#   destination = "/app/data"
+
 [http_service]
   internal_port = 3000
   force_https = true
-  auto_stop_machines = 'stop'
+  auto_stop_machines = "stop"
   auto_start_machines = true
   min_machines_running = 0
-  processes = ['app']
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/api/health"
 
 [[vm]]
-  memory = '256mb'
-  cpu_kind = 'shared'
+  memory = "256mb"
+  cpu_kind = "shared"
   cpus = 1

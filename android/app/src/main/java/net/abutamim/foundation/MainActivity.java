@@ -3,12 +3,17 @@ package net.abutamim.foundation;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
 import android.view.Gravity;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -39,7 +44,20 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         buildWebShell();
-        webView.loadUrl(getServerUrl());
+        webView.loadUrl(getServerUrl() + "/erp");
+    }
+
+    public class AndroidPrintBridge {
+        @JavascriptInterface
+        public void printPage(final String jobTitle) {
+            runOnUiThread(() -> {
+                PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                if (pm == null || webView == null) return;
+                String name = (jobTitle != null && !jobTitle.trim().isEmpty()) ? jobTitle.trim() : "AbuTamimERP-Document";
+                PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter(name);
+                pm.print(name, adapter, new PrintAttributes.Builder().build());
+            });
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -53,7 +71,7 @@ public class MainActivity extends Activity {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(24, 16, 24, 16);
-        bar.setBackgroundColor(Color.rgb(10, 37, 64));
+        bar.setBackgroundColor(Color.rgb(21, 68, 152));
 
         TextView title = new TextView(this);
         title.setText("أبوتميم ERP v" + BuildConfig.VERSION_NAME);
@@ -61,6 +79,11 @@ public class MainActivity extends Activity {
         title.setTextSize(15);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         bar.addView(title);
+
+        Button btnErp = new Button(this);
+        btnErp.setText("الإدارة");
+        btnErp.setOnClickListener(v -> webView.loadUrl(getServerUrl().replaceAll("/+$", "") + "/erp"));
+        bar.addView(btnErp);
 
         Button btnStore = new Button(this);
         btnStore.setText("المتجر");
@@ -73,8 +96,8 @@ public class MainActivity extends Activity {
         bar.addView(btnCfg);
 
         webView = new WebView(this);
-        webView.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        webView.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        webView.addJavascriptInterface(new AndroidPrintBridge(), "AndroidPrint");
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -105,7 +128,7 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
-                    Toast.makeText(MainActivity.this, "تعذّر الاتصال بالخادم — اضغط (الخادم) لضبط الرابط", Toast.LENGTH_LONG).show();
+                    Toast.makeText(MainActivity.this, "تعذّر الاتصال بالخادم — اضغط (الخادم) للتحقق من الرابط", Toast.LENGTH_LONG).show();
                 }
             }
         });
@@ -118,18 +141,18 @@ public class MainActivity extends Activity {
     private void promptServerUrl() {
         EditText input = new EditText(this);
         input.setText(getServerUrl());
-        input.setHint("https://erp.your-domain.com");
+        input.setHint("https://abu-tamim-foundation.fly.dev");
         new AlertDialog.Builder(this)
                 .setTitle("رابط خادم أبوتميم ERP (HTTPS)")
                 .setView(input)
                 .setPositiveButton("حفظ واتصال", (d, w) -> {
-                    String u = input.getText().toString().trim();
+                    String u = input.getText().toString().trim().replaceAll("/+$", "");
                     if (!u.startsWith("https://")) {
                         Toast.makeText(this, "يجب أن يبدأ الرابط بـ https://", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_URL, u).apply();
-                    webView.loadUrl(u);
+                    webView.loadUrl(u + "/erp");
                 })
                 .setNegativeButton("إلغاء", null)
                 .show();

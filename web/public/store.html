@@ -3,16 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0A2540" />
+  <meta name="theme-color" content="#154498" />
   <meta name="description" content="متجر أبوتميم للهواتف الذكية وجلاكسي فون في عدن — هواتف أصلية، إكسسوارات، صيانة وبرمجة معتمدة، ضمان إلكتروني موثّق، وأسعار مباشرة بالريال السعودي واليمني والدولار." />
-  <title>متجر أبوتميم للهواتف الذكية — جلاكسي فون (عدن)</title>
+  <meta property="og:title" content="أبوتميم للهواتف الذكية — جلاكسي فون (عدن)" />
+  <meta property="og:description" content="تصفّح أحدث الهواتف والإكسسوارات الأصلية، افحص شهادة الضمان، وتواصل معنا عبر واتساب." />
+  <meta property="og:image" content="/assets/logo-og.jpg" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>أبوتميم للهواتف الذكية — المتجر الإلكتروني (عدن)</title>
   <link rel="stylesheet" href="/store.css" />
 </head>
 <body>
   <header class="navbar">
     <div class="nav-inner">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">ATM</div>
+        <img src="/assets/logo.png" alt="شعار أبوتميم للهواتف الذكية" class="brand-logo" width="46" height="46" />
         <div>
           <strong>أبوتميم للهواتف الذكية</strong>
           <small>جلاكسي فون · أبوتميم للتجارة — عدن</small>
@@ -40,25 +46,29 @@
     <div class="hero-inner">
       <div class="hero-copy">
         <span class="hero-pill">عدن: المنصورة · البساتين · دار سعد</span>
-        <h1>أحدث الهواتف الذكية والإكسسوارات الأصلية بضمان إلكتروني موثّق</h1>
-        <p>تصفّح التوفر اللحظي في فروعنا الثلاثة، احسب السعر مباشرة بالريال السعودي أو اليمني أو الدولار، وأكّد طلبك أو احجز صيانة جهازك بضغطة زر عبر واتساب.</p>
+        <h1>أبوتميم للهواتف الذكية — أصالة، ضمان إلكتروني، وأسعار مباشرة</h1>
+        <p>تصفّح التوفر اللحظي في فروعنا الثلاثة، اعرض الأسعار مباشرة بالريال السعودي أو اليمني أو الدولار، وأكّد طلبك أو افحص شهادة ضمان جهازك بضغطة زر.</p>
         <div class="hero-actions">
           <a href="#catalog-sec" class="btn-light">تصفّح المنتجات الآن</a>
           <a href="#verify-sec" class="btn-outline">فحص شهادة الضمان</a>
         </div>
       </div>
-      <div class="hero-stats">
-        <div class="stat-box"><strong>3 فروع</strong><span>المنصورة · البساتين · دار سعد</span></div>
-        <div class="stat-box"><strong>3 عملات</strong><span>تسعير فوري SAR / YER / USD</span></div>
-        <div class="stat-box"><strong>ضمان IMEI</strong><span>تحقق إلكتروني فوري للشهادة</span></div>
-        <div class="stat-box"><strong>صيانة وبرمجة</strong><span>موافقة تسعيرة واتساب وخصوصية تامة</span></div>
+      <div class="hero-showcase">
+        <div class="hero-emblem">
+          <img src="/assets/logo.png" alt="شعار أبوتميم للهواتف الذكية الرسمي" width="144" height="144" />
+        </div>
+        <div class="hero-stats">
+          <div class="stat-box"><strong>3 فروع</strong><span>المنصورة · البساتين · دار سعد</span></div>
+          <div class="stat-box"><strong>3 عملات</strong><span>تسعير فوري SAR / YER / USD</span></div>
+          <div class="stat-box"><strong>ضمان IMEI</strong><span>تحقق إلكتروني فوري للشهادة</span></div>
+          <div class="stat-box"><strong>صيانة وبرمجة</strong><span>موافقة تسعيرة واتساب وخصوصية تامة</span></div>
+        </div>
       </div>
     </div>
   </section>
 
   <main class="container">
     <div id="sf-toast" class="toast hidden" role="status"></div>
-
     <section id="catalog-sec" class="card">
       <div class="sec-head">
         <div>
@@ -66,14 +76,11 @@
           <p class="muted" id="sf-rates-info">الأسعار مرتبطة مباشرة بنظام ERP وتُحدّث تلقائياً حسب الفرع والعملة.</p>
         </div>
         <div class="filter-bar">
-          <select id="sf-branch" aria-label="تصفية حسب الفرع">
-            <option value="">كل الفروع</option>
-          </select>
+          <select id="sf-branch" aria-label="تصفية حسب الفرع"><option value="">كل الفروع</option></select>
           <input type="search" id="sf-search" placeholder="ابحث بالموديل، الماركة، أو الإكسسوار..." />
           <button type="button" id="sf-btn-search" class="btn-primary">بحث</button>
         </div>
       </div>
-
       <div class="cat-chips" id="sf-cats">
         <button type="button" class="chip active" data-cat="">الكل</button>
         <button type="button" class="chip" data-cat="phones">هواتف ذكية</button>
@@ -82,20 +89,14 @@
         <button type="button" class="chip" data-cat="wearables">ساعات وسماعات</button>
         <button type="button" class="chip" data-cat="spare_parts">شاشات وقطع غيار</button>
       </div>
-
       <div id="sf-catalog" class="catalog-grid"></div>
     </section>
 
     <div class="two-col">
       <section id="cart-sec" class="card">
         <h2>🛒 سلة الطلب والحجز الفوري</h2>
-        <div id="sf-cart-list" class="cart-list">
-          <p class="muted">السلة فارغة — اضغط «أضف للسلة» على أي منتج بالأعلى.</p>
-        </div>
-        <div class="cart-total-bar">
-          <span>الإجمالي التقديري:</span>
-          <strong id="sf-cart-total">0 SAR</strong>
-        </div>
+        <div id="sf-cart-list" class="cart-list"><p class="muted">السلة فارغة — اضغط «أضف للسلة» على أي منتج بالأعلى.</p></div>
+        <div class="cart-total-bar"><span>الإجمالي التقديري:</span><strong id="sf-cart-total">0 SAR</strong></div>
         <form id="sf-order-form" class="form-grid mt-12">
           <label>الفرع المستلم للطلب<select id="ord-branch" required></select></label>
           <label>الاسم الكامل<input type="text" id="ord-name" placeholder="أدخل اسمك الكامل" required /></label>
@@ -116,9 +117,7 @@
           <button type="submit" class="btn-primary">فحص شهادة الضمان</button>
         </form>
         <div id="sf-wr-res" class="mt-12"></div>
-
         <hr class="sep" />
-
         <h3>📦 تتبع حالة طلبك الإلكتروني</h3>
         <form id="sf-track-form" class="form-grid">
           <label>رقم الطلب الإلكتروني (WEB-...) أو رمز التتبع<input type="text" id="sf-trk-code" placeholder="WEB-20261221-XXXX" required /></label>
@@ -131,18 +130,9 @@
     <section id="services-sec" class="card">
       <h2>🔧 خدمات الصيانة والبرمجة والتجارة</h2>
       <div class="services-grid">
-        <article class="service-box">
-          <h3>صيانة الهاردوير المتقدمة</h3>
-          <p class="muted">تبديل شاشات أصلية، بطاريات، مداخل شحن، وإصلاح اللوحات الأم مع فحص جودة قبل التسليم وإرسال تسعيرة شفافة عبر واتساب قبل بدء العمل.</p>
-        </article>
-        <article class="service-box">
-          <h3>البرمجة والسوفتوير الموثّق</h3>
-          <p class="muted">تحديث الأنظمة، تفليش رسمي، ونقل البيانات وفق ضوابط صارمة تشمل إثبات الملكية وخيار النسخ الاحتياطي للحفاظ على خصوصية عملائنا.</p>
-        </article>
-        <article class="service-box">
-          <h3>مبيعات الجملة والتجزئة</h3>
-          <p class="muted">توريد الهواتف الجديدة والمستعملة المفحوصة بضمان مكتوب وإلكتروني وتسهيلات تقسيط معتمدة في فروع المنصورة والبساتين ودار سعد.</p>
-        </article>
+        <article class="service-box"><h3>صيانة الهاردوير المتقدمة</h3><p class="muted">تبديل شاشات أصلية، بطاريات، مداخل شحن، وإصلاح اللوحات الأم مع فحص جودة قبل التسليم وإرسال تسعيرة شفافة عبر واتساب قبل بدء العمل.</p></article>
+        <article class="service-box"><h3>البرمجة والسوفتوير الموثّق</h3><p class="muted">تحديث الأنظمة، تفليش رسمي، ونقل البيانات وفق ضوابط صارمة تشمل إثبات الملكية وخيار النسخ الاحتياطي للحفاظ على خصوصية عملائنا.</p></article>
+        <article class="service-box"><h3>مبيعات الجملة والتجزئة</h3><p class="muted">توريد الهواتف الجديدة والمستعملة المفحوصة بضمان مكتوب وإلكتروني وتسهيلات تقسيط معتمدة في فروع المنصورة والبساتين ودار سعد.</p></article>
       </div>
     </section>
 
@@ -154,11 +144,13 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>© 2026 محلات أبوتميم للهواتف الذكية — جلاكسي فون (عدن)</span>
+      <div class="footer-brand">
+        <img src="/assets/logo.png" alt="شعار أبوتميم" width="34" height="34" />
+        <span>© 2026 أبوتميم للهواتف الذكية — جلاكسي فون (عدن)</span>
+      </div>
       <a href="/erp">دخول الموظفين والإدارة (ERP)</a>
     </div>
   </footer>
-
   <script defer src="/store.js"></script>
 </body>
 </html>

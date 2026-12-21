@@ -3,17 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0A2540" />
-  <title>منظومة متجر أبوتميم — ERP الموحّد (الإصدار 6.1.2)</title>
+  <meta name="theme-color" content="#154498" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>منظومة أبوتميم للهواتف الذكية — ERP الموحّد (v6.1.5)</title>
   <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <strong>منظومة أبوتميم ERP (v6.1.2)</strong>
-      <small>المراحل 1–6 الموحّدة · العملة الأساسية: <span id="hdr-cur">SAR</span></small>
+      <img src="/assets/logo.png" alt="شعار أبوتميم للهواتف الذكية" class="brand-logo" width="46" height="46" />
+      <div>
+        <strong>منظومة أبوتميم ERP (v6.1.5)</strong>
+        <small>المراحل 1–6 الموحّدة · الطباعة الحرارية 80mm / A4 · العملة: <span id="hdr-cur">SAR</span></small>
+      </div>
     </div>
     <div class="top-actions">
+      <a href="/print?demo=1" class="btn-ghost" target="_blank" rel="noopener">🖨️ نماذج الطباعة</a>
       <a href="/store" class="btn-ghost" target="_blank" rel="noopener">المتجر العام RTL ↗</a>
       <span id="hdr-user" class="badge hidden"></span>
       <button type="button" id="btn-logout" class="btn-ghost hidden">تسجيل خروج</button>
@@ -21,9 +28,12 @@
   </header>
   <main class="wrap">
     <div id="toast" class="toast hidden" role="status"></div>
-    <section id="view-setup" class="card hidden">
-      <h2>🔐 التهيئة الأولى — إنشاء حساب المدير العام</h2>
-      <p class="muted">يُنفّذ هذا الإعداد مرة واحدة فقط لإنشاء حساب المدير العام المالك لكل الفروع الثلاثة في عدن.</p>
+    <section id="view-setup" class="card auth-card hidden">
+      <div class="auth-brand">
+        <img src="/assets/logo.png" alt="شعار أبوتميم للهواتف الذكية" width="96" height="96" />
+        <h2>🔐 التهيئة الأولى — إنشاء حساب المدير العام</h2>
+        <p class="muted">يُنفّذ هذا الإعداد مرة واحدة فقط لإنشاء حساب المدير العام المالك لكل الفروع الثلاثة في عدن.</p>
+      </div>
       <form id="form-setup" class="form-grid">
         <label>الاسم الكامل<input type="text" id="su-name" value="أبوتميم — المدير العام" required /></label>
         <label>اسم المستخدم<input type="text" id="su-user" value="admin" required /></label>
@@ -31,8 +41,12 @@
         <button type="submit" class="btn-primary">إنشاء الحساب وبدء التشغيل</button>
       </form>
     </section>
-    <section id="view-login" class="card hidden">
-      <h2>🔑 تسجيل الدخول — منظومة أبوتميم ERP</h2>
+    <section id="view-login" class="card auth-card hidden">
+      <div class="auth-brand">
+        <img src="/assets/logo.png" alt="شعار أبوتميم للهواتف الذكية" width="96" height="96" />
+        <h2>🔑 تسجيل الدخول — منظومة أبوتميم ERP</h2>
+        <p class="muted">أبوتميم للهواتف الذكية · جلاكسي فون · أبوتميم للتجارة — عدن</p>
+      </div>
       <form id="form-login" class="form-grid">
         <label>اسم المستخدم<input type="text" id="li-user" autocomplete="username" required /></label>
         <label>كلمة المرور<input type="password" id="li-pass" autocomplete="current-password" required /></label>
@@ -121,7 +135,7 @@
             <div id="shift-status" class="mt-12"></div>
           </div>
           <div class="card">
-            <h3>🛡️ التحقق من الضمان</h3>
+            <h3>🛡️ التحقق وطباعة شهادة الضمان</h3>
             <form id="form-warranty-verify" class="form-grid">
               <label>رقم الضمان أو IMEI<input type="text" id="wr-q" required /></label>
               <button type="submit" class="btn-primary">تحقق</button>
@@ -131,7 +145,7 @@
           <div class="card"><h3>📅 خطط التقسيط</h3><div id="list-installments"></div></div>
         </div>
         <div class="grid-2">
-          <div class="card"><h3>🧾 آخر المبيعات</h3><div id="list-sales"></div></div>
+          <div class="card"><h3>🧾 آخر المبيعات (مع طباعة 80mm / A4)</h3><div id="list-sales"></div></div>
           <div class="card"><h3>⏸️ السلات المعلّقة</h3><div id="list-held"></div></div>
         </div>
       </div>
@@ -155,7 +169,7 @@
           <div class="card"><h3>👤 عملاء النطاق (CRM 360°)</h3><div id="list-customers"></div></div>
         </div>
         <div class="grid-2">
-          <div class="card"><h3>🛠️ التذاكر</h3><div id="list-repairs"></div></div>
+          <div class="card"><h3>🛠️ التذاكر (مع طباعة 80mm / A4)</h3><div id="list-repairs"></div></div>
           <div class="card"><h3>⏳ الأجهزة المهجورة المرشحة</h3><div id="list-abandoned"></div></div>
         </div>
       </div>

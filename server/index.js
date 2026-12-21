@@ -9,9 +9,9 @@ async function start() {
   await db.init();
   await runMigrations(db);
   const app = createApp();
-  app.listen(config.port, () => {
-    console.log(`Abu Tamim Unified ERP v${APP_VERSION} (Base: ${config.defaultBaseCurrency}) listening on http://localhost:${config.port}`);
-    console.log(`Public Storefront RTL available at http://localhost:${config.port}/store`);
+  app.listen(config.port, '0.0.0.0', () => {
+    console.log(`Abu Tamim Unified ERP v${APP_VERSION} (Base: ${config.defaultBaseCurrency}) listening on http://0.0.0.0:${config.port}`);
+    console.log(`Public Storefront RTL available at /store | Admin ERP at /erp | Print Engine at /print`);
   });
 }
 if (require.main === module) start().catch((err) => { console.error('Failed to start server:', err); process.exit(1); });

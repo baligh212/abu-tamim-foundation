@@ -33,6 +33,7 @@ function createApp() {
   app.get('/', (req, res) => res.sendFile(path.join(webDir, landingIsStore ? 'store.html' : 'index.html')));
   app.get('/erp', (req, res) => res.sendFile(path.join(webDir, 'index.html')));
   app.get('/store', (req, res) => res.sendFile(path.join(webDir, 'store.html')));
+  app.get('/print', (req, res) => res.sendFile(path.join(webDir, 'print.html')));
   app.use(express.static(webDir, { maxAge: '1h' }));
 
   app.use((err, req, res, _next) => {

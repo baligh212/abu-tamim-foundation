@@ -86,7 +86,7 @@ async function runMigrations(db) {
   const relCount = await db.get('SELECT COUNT(*) AS c FROM android_app_releases');
   if (Number(relCount && relCount.c) === 0) {
     await db.run(
-      "INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,'net.abutamim.foundation',9,'6.1.2',9,0,'','','الإصدار الموحّد الرسمي لتطبيق أبوتميم ERP v6.1.2 (متصل بالخادم + المتجر + الأوفلاين)',1,'system',?)",
+      "INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,'net.abutamim.foundation',12,'6.1.5',12,0,'','','الإصدار الرسمي v6.1.5 المربوط مباشرة بنطاق Fly.io مع الشعار الرسمي والطباعة 80mm وA4',1,'system',?)",
       [crypto.randomUUID(), t]
     );
   }
