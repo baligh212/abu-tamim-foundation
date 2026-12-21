@@ -51,7 +51,7 @@ async function createRepairQuote({ ticketId, body, actor, publicBaseUrl = '' }) 
   const approvalCode = String(crypto.randomInt(100000, 999999));
   const summaryNotes = String(b.summary_notes || tk.diagnosis_notes || tk.reported_issue).trim().slice(0, 400);
   const curLabel = CURRENCY_LABELS[currency] || currency;
-  const approvePath = `/api/v1/repairs/public/quote/${approvalToken}`;
+  const approvePath = `/quote/${approvalToken}`;
   const approveLink = publicBaseUrl ? `${publicBaseUrl.replace(/\/$/, '')}${approvePath}` : approvePath;
 
   const waMsg = [

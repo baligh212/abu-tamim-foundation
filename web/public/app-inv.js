@@ -5,28 +5,17 @@
 
   waitBridge((erp) => {
     const { api, toast, esc, setBadge } = erp;
-
-    if ($('pr-type') && $('pr-serial')) {
-      $('pr-type').addEventListener('change', () => { $('pr-serial').checked = $('pr-type').value === 'phone'; });
-    }
+    $('pr-type').addEventListener('change', () => { $('pr-serial').checked = $('pr-type').value === 'phone'; });
 
     function syncProductDropdowns() {
       const prods = erp.getProducts ? (erp.getProducts() || []) : [];
-      const serProds = prods.filter((p) => p.is_serialized);
-      const nonSerProds = prods.filter((p) => !p.is_serialized);
-
-      if ($('im-product')) {
-        $('im-product').innerHTML = serProds.map((p) => '<option value="' + esc(p.id) + '" data-cost="' + p.cost_price + '" data-wr="' + (p.warranty_days || 365) + '">' + esc(p.name) + ' (' + esc(p.sku) + ')</option>').join('') || '<option value="">أضف هاتفاً مسلسلاً بالـ IMEI أولاً</option>';
-        if (serProds.length && $('im-cost') && !Number($('im-cost').value)) $('im-cost').value = String(serProds[0].cost_price || 0);
-      }
-      if ($('adj-product')) {
-        $('adj-product').innerHTML = nonSerProds.map((p) => '<option value="' + esc(p.id) + '" data-cost="' + p.cost_price + '">' + esc(p.name) + ' (' + esc(p.sku) + ')</option>').join('') || '<option value="">أضف إكسسواراً أو قطعة غير مسلسلة أولاً</option>';
-        if (nonSerProds.length && $('adj-cost') && !Number($('adj-cost').value)) $('adj-cost').value = String(nonSerProds[0].cost_price || 0);
-      }
-      if ($('po-product')) {
-        $('po-product').innerHTML = prods.map((p) => '<option value="' + esc(p.id) + '" data-cost="' + p.cost_price + '" data-ser="' + (p.is_serialized ? '1' : '0') + '">' + esc(p.name) + (p.is_serialized ? ' [IMEI]' : '') + '</option>').join('') || '<option value="">أضف صنفاً للكتالوج أولاً</option>';
-        if (prods.length && $('po-cost') && !$('po-cost').value) $('po-cost').value = String(prods[0].cost_price || 0);
-      }
+      const serProds = prods.filter((p) => p.is_serialized), nonSerProds = prods.filter((p) => !p.is_serialized);
+      $('im-product').innerHTML = serProds.map((p) => '<option value="' + esc(p.id) + '" data-cost="' + p.cost_price + '" data-wr="' + (p.warranty_days || 365) + '">' + esc(p.name) + ' (' + esc(p.sku) + ')</option>').join('') || '<option value="">أضف هاتفاً مسلسلاً أولاً</option>';
+      if (serProds.length && !Number($('im-cost').value)) $('im-cost').value = String(serProds[0].cost_price || 0);
+      $('adj-product').innerHTML = nonSerProds.map((p) => '<option value="' + esc(p.id) + '" data-cost="' + p.cost_price + '">' + esc(p.name) + ' (' + esc(p.sku) + ')</option>').join('') || '<option value="">أضف إكسسواراً غير مسلسل أولاً</option>';
+      if (nonSerProds.length && !Number($('adj-cost').value)) $('adj-cost').value = String(nonSerProds[0].cost_price || 0);
+      $('po-product').innerHTML = prods.map((p) => '<option value="' + esc(p.id) + '" data-cost="' + p.cost_price + '">' + esc(p.name) + (p.is_serialized ? ' [IMEI]' : '') + '</option>').join('') || '<option value="">أضف صنفاً للكتالوج أولاً</option>';
+      if (prods.length && !$('po-cost').value) $('po-cost').value = String(prods[0].cost_price || 0);
     }
 
     async function refreshSuppliersAndPurchases() {
@@ -35,21 +24,16 @@
         const [supRes, poRes] = await Promise.all([api('/api/v1/purchases/suppliers'), api('/api/v1/purchases/invoices?limit=20')]);
         const sups = supRes.suppliers || [], pos = poRes.invoices || [];
         setBadge('bdg-po', pos.length);
-        if ($('po-supplier')) $('po-supplier').innerHTML = sups.map((s) => '<option value="' + esc(s.id) + '" data-cur="' + esc(s.default_currency) + '">' + esc(s.name) + ' (' + esc(s.code) + ')</option>').join('') || '<option value="">أضف مورداً أولاً</option>';
-        if ($('list-suppliers')) $('list-suppliers').innerHTML = sups.map((s) => '<div class="row-item"><b>' + esc(s.name) + '</b> (' + esc(s.code) + ')<div class="muted">' + esc(s.city || '') + (s.phone ? ' · ' + esc(s.phone) : '') + ' · الرصيد: <b>' + s.balance_base + ' SAR</b></div></div>').join('') || '<p class="muted">لا يوجد موردون بعد.</p>';
-        if ($('list-purchases')) {
-          $('list-purchases').innerHTML = pos.map((inv) =>
-            '<div class="row-item"><b>' + esc(inv.invoice_no) + '</b> — ' + esc(inv.supplier_name) + ' · <b>' + inv.total_amount + ' ' + esc(inv.currency) + '</b> <span class="pill' + (inv.status === 'posted' ? ' ok' : '') + '">' + esc(inv.status) + '</span>' +
-            (inv.status === 'draft' ? '<div class="row-actions"><button type="button" class="btn-print btn-post-po" data-po-id="' + esc(inv.id) + '">✓ ترحيل للمخزون</button></div>' : '') + '</div>'
-          ).join('') || '<p class="muted">لا توجد فواتير مشتريات بعد.</p>';
-        }
+        $('po-supplier').innerHTML = sups.map((s) => '<option value="' + esc(s.id) + '" data-cur="' + esc(s.default_currency) + '">' + esc(s.name) + ' (' + esc(s.code) + ')</option>').join('') || '<option value="">أضف مورداً أولاً</option>';
+        $('list-suppliers').innerHTML = sups.map((s) => '<div class="row-item"><b>' + esc(s.name) + '</b> (' + esc(s.code) + ')<div class="muted">' + esc(s.city || '') + (s.phone ? ' · ' + esc(s.phone) : '') + ' · الرصيد: <b>' + s.balance_base + ' SAR</b></div></div>').join('') || '<p class="muted">لا يوجد موردون بعد.</p>';
+        $('list-purchases').innerHTML = pos.map((inv) => '<div class="row-item"><b>' + esc(inv.invoice_no) + '</b> — ' + esc(inv.supplier_name) + ' · <b>' + inv.total_amount + ' ' + esc(inv.currency) + '</b> <span class="pill' + (inv.status === 'posted' ? ' ok' : '') + '">' + esc(inv.status) + '</span>' + (inv.status === 'draft' ? '<div class="row-actions"><button type="button" class="btn-print btn-post-po" data-po-id="' + esc(inv.id) + '">✓ ترحيل للمخزون</button></div>' : '') + '</div>').join('') || '<p class="muted">لا توجد فواتير مشتريات بعد.</p>';
       } catch (e) {}
     }
 
-    if ($('im-product')) $('im-product').addEventListener('change', () => { const opt = $('im-product').selectedOptions[0]; if (!opt) return; $('im-cost').value = opt.getAttribute('data-cost') || '0'; $('im-wr').value = opt.getAttribute('data-wr') || '365'; });
-    if ($('adj-product')) $('adj-product').addEventListener('change', () => { const opt = $('adj-product').selectedOptions[0]; if (opt) $('adj-cost').value = opt.getAttribute('data-cost') || '0'; });
-    if ($('po-product')) $('po-product').addEventListener('change', () => { const opt = $('po-product').selectedOptions[0]; if (opt) $('po-cost').value = opt.getAttribute('data-cost') || '0'; });
-    if ($('po-supplier')) $('po-supplier').addEventListener('change', () => { const opt = $('po-supplier').selectedOptions[0]; if (opt && opt.getAttribute('data-cur')) $('po-cur').value = opt.getAttribute('data-cur'); });
+    $('im-product').addEventListener('change', () => { const opt = $('im-product').selectedOptions[0]; if (opt) { $('im-cost').value = opt.getAttribute('data-cost') || '0'; $('im-wr').value = opt.getAttribute('data-wr') || '365'; } });
+    $('adj-product').addEventListener('change', () => { const opt = $('adj-product').selectedOptions[0]; if (opt) $('adj-cost').value = opt.getAttribute('data-cost') || '0'; });
+    $('po-product').addEventListener('change', () => { const opt = $('po-product').selectedOptions[0]; if (opt) $('po-cost').value = opt.getAttribute('data-cost') || '0'; });
+    $('po-supplier').addEventListener('change', () => { const opt = $('po-supplier').selectedOptions[0]; if (opt && opt.getAttribute('data-cur')) $('po-cur').value = opt.getAttribute('data-cur'); });
 
     $('form-imei-add').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -71,7 +55,7 @@
         const body = { product_id: $('adj-product').value, qty_delta: Math.trunc(Number($('adj-qty').value)), unit_cost: Number($('adj-cost').value) || 0, currency: $('adj-cur').value, opening_balance: $('adj-opening').checked, notes: $('adj-notes').value.trim() };
         if (u && u.is_super_admin && $('adj-branch').value) body.branch_id = $('adj-branch').value;
         const res = await api('/api/v1/inventory/adjustments', { method: 'POST', body: JSON.stringify(body) });
-        toast('تم تحديث الرصيد المخزني — المتاح الآن: ' + res.balance_after + ' ✓');
+        toast('تم تحديث الرصيد المخزني — المتاح: ' + res.balance_after + ' ✓');
         await Promise.all([erp.reloadInventory(), erp.reloadAccounting()]);
       } catch (err) { toast(err.message, true); }
     });
@@ -81,8 +65,7 @@
       try {
         const res = await api('/api/v1/purchases/suppliers', { method: 'POST', body: JSON.stringify({ name: $('sup-name').value.trim(), code: $('sup-code').value.trim() || undefined, contact_person: $('sup-contact').value.trim(), phone: $('sup-phone').value.trim(), whatsapp: $('sup-phone').value.trim(), city: $('sup-city').value.trim(), default_currency: $('sup-cur').value, payment_terms_days: Number($('sup-terms').value) || 0 }) });
         e.target.reset(); $('sup-city').value = 'عدن';
-        toast('تم حفظ المورد «' + res.supplier.name + '» ✓');
-        await refreshSuppliersAndPurchases();
+        toast('تم حفظ المورد «' + res.supplier.name + '» ✓'); await refreshSuppliersAndPurchases();
       } catch (err) { toast(err.message, true); }
     });
 
@@ -106,7 +89,7 @@
       const btn = e.target.closest('.btn-post-po'); if (!btn) return;
       try {
         const res = await api('/api/v1/purchases/invoices/' + encodeURIComponent(btn.getAttribute('data-po-id')) + '/post', { method: 'POST' });
-        toast('تم ترحيل فاتورة المشتريات ' + res.invoice.invoice_no + ' إلى المخزون ✓');
+        toast('تم ترحيل الفاتورة ' + res.invoice.invoice_no + ' إلى المخزون ✓');
         await Promise.all([erp.reloadInventory(), erp.reloadAccounting()]);
       } catch (err) { toast(err.message, true); }
     });

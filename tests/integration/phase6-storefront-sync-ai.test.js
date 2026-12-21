@@ -165,9 +165,9 @@ test('3) Smart AI Assistant, Official Android App Bridge & Legacy Data Migration
   const ver = await req('GET', '/api/v1/mobile/version?app_id=net.abutamim.foundation&version_code=11');
   assert.equal(ver.status, 200);
   assert.equal(ver.data.update_available, true);
-  assert.equal(ver.data.force_update, true); // 11 < min_supported 18
+  assert.equal(ver.data.force_update, true); // 11 < min_supported 19
   assert.equal(ver.data.latest.app_id, 'net.abutamim.foundation');
-  assert.equal(ver.data.latest.version_code, 18);
+  assert.equal(ver.data.latest.version_code, 19);
 
   const boot = await req('GET', '/api/v1/mobile/bootstrap', undefined, abuMgrTok);
   assert.equal(boot.status, 200);
@@ -206,7 +206,7 @@ test('3) Smart AI Assistant, Official Android App Bridge & Legacy Data Migration
   }
 });
 
-test('4) Public Warranty, Branded Print Templates (80mm/A4), Logo Assets & Full ERP Console UI (v6.4.0)', async () => {
+test('4) Public Warranty, Branded Print Templates (80mm/A4), Logo Assets & Full ERP Console UI (v6.5.0)', async () => {
   const sh = await req('POST', '/api/v1/shifts/open', { opening_cash_sar: 100 }, abuMgrTok);
   assert.equal(sh.status, 201);
   const sale = await req('POST', '/api/v1/pos/sales', {
@@ -221,7 +221,7 @@ test('4) Public Warranty, Branded Print Templates (80mm/A4), Logo Assets & Full 
   assert.equal(pubWr.data.warranty.warranty_no, wNo);
   assert.equal(pubWr.data.warranty.is_valid, true);
 
-  for (const p of ['/assets/logo.png', '/manifest.webmanifest', '/erp', '/app.js', '/app-ops.js', '/app-inv.js', '/app-flow.js', '/print', '/print.css', '/print.js', '/qr-svg.js']) {
+  for (const p of ['/assets/logo.png', '/manifest.webmanifest', '/erp', '/app.js', '/app-ops.js', '/app-inv.js', '/app-flow.js', '/app-ext.js', '/quote', '/quote.js', '/print', '/print.css', '/print.js', '/qr-svg.js']) {
     const r = await fetch(baseUrl + p);
     assert.equal(r.status, 200, 'Expected 200 for ' + p);
   }

@@ -57,6 +57,8 @@ function createApp() {
   app.get('/erp', (req, res) => sendFreshHtml(res, path.join(webDir, 'index.html')));
   app.get('/store', (req, res) => sendFreshHtml(res, path.join(webDir, 'store.html')));
   app.get('/print', (req, res) => sendFreshHtml(res, path.join(webDir, 'print.html')));
+  app.get('/quote', (req, res) => sendFreshHtml(res, path.join(webDir, 'quote.html')));
+  app.get('/quote/:token', (req, res) => sendFreshHtml(res, path.join(webDir, 'quote.html')));
   app.use(express.static(webDir, {
     etag: true,
     setHeaders(res, filePath) {

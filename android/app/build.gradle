@@ -1,4 +1,9 @@
 plugins { id 'com.android.application' }
+
+def signingPropsFile = file("../../../abu-tamim-foundation-signing/keystore.properties")
+def signingProps = new Properties()
+if (signingPropsFile.exists()) { signingPropsFile.withInputStream { signingProps.load(it) } }
+
 android {
     namespace 'net.abutamim.foundation'
     compileSdk 34
@@ -6,14 +11,24 @@ android {
         applicationId "net.abutamim.foundation"
         minSdk 24
         targetSdk 34
-        versionCode 18
-        versionName "6.4.0"
+        versionCode 20
+        versionName "6.5.0"
         buildConfigField "String", "ERP_BASE_URL", "\"https://abu-tamim-foundation.fly.dev\""
     }
     buildFeatures { buildConfig true }
+    signingConfigs {
+        fixed {
+            if (signingPropsFile.exists()) {
+                storeFile file(signingProps['storeFile'])
+                storePassword signingProps['storePassword']
+                keyAlias signingProps['keyAlias']
+                keyPassword signingProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
-        debug { debuggable true }
-        release { minifyEnabled false }
+        debug { debuggable true; signingConfig signingConfigs.fixed }
+        release { minifyEnabled false; signingConfig signingConfigs.fixed }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

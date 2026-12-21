@@ -66,10 +66,4 @@ body.mode-a4 .sig-row{display:grid;grid-template-columns:repeat(2,1fr);gap:30px;
   body.mode-a4 .sheet{width:100%;min-height:auto;padding:10mm}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
-
-@media(max-width:640px){
-  .print-toolbar{padding:8px 10px;gap:8px}
-  .tb-btn{padding:6px 9px;font-size:.76rem}
-  .print-stage{padding:12px 6px 28px;overflow-x:auto;align-items:flex-start}
-  body.mode-80mm .sheet{margin:0 auto;max-width:100%}
-}
+@media(max-width:640px){.print-toolbar{padding:8px 10px;gap:8px}.tb-btn{padding:6px 9px;font-size:.76rem}.print-stage{padding:12px 6px 28px;overflow-x:auto;align-items:flex-start}body.mode-80mm .sheet{margin:0 auto;max-width:100%}}
