@@ -10,7 +10,6 @@ const { securityHeaders, gzipMiddleware, rateLimit } = require('./middleware/sec
 const { registerModules } = require('./modules');
 const rawLogoAssets = require('./logo-assets');
 
-// Pre-decode embedded logo assets once at startup for zero per-request base64 overhead
 const logoBuffers = Object.create(null);
 for (const [routePath, asset] of Object.entries(rawLogoAssets)) {
   const buf = Buffer.from(asset.data, 'base64');

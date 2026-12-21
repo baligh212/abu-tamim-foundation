@@ -86,7 +86,7 @@ async function runMigrations(db) {
   const relCount = await db.get('SELECT COUNT(*) AS c FROM android_app_releases');
   if (Number(relCount && relCount.c) === 0) {
     await db.run(
-      "INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,'net.abutamim.foundation',15,'6.2.2',15,0,'','','الإصدار الرسمي v6.2.2 بواجهة تشغيلية كاملة في /erp + 2FA + POS + ترحيل JSON + بناء APK آلي',1,'system',?)",
+      "INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,'net.abutamim.foundation',16,'6.3.0',16,0,'','','الإصدار الرسمي v6.3.0 بواجهة تشغيلية كاملة في /erp + 2FA + POS + ترحيل JSON + بناء APK آلي',1,'system',?)",
       [crypto.randomUUID(), t]
     );
   }
