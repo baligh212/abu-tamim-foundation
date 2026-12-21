@@ -8,6 +8,15 @@ const db = require('./db/client');
 const { getCurrencyConfig } = require('./shared/currency');
 const { securityHeaders, gzipMiddleware, rateLimit } = require('./middleware/security');
 const { registerModules } = require('./modules');
+const rawLogoAssets = require('./logo-assets');
+
+// Pre-decode embedded logo assets once at startup for zero per-request base64 overhead
+const logoBuffers = Object.create(null);
+for (const [routePath, asset] of Object.entries(rawLogoAssets)) {
+  const buf = Buffer.from(asset.data, 'base64');
+  logoBuffers[routePath] = { type: asset.type, buf, len: String(buf.length) };
+}
+const logoRoutes = Object.keys(logoBuffers);
 
 function createApp() {
   const app = express();
@@ -30,13 +39,15 @@ function createApp() {
   const webDir = path.resolve(__dirname, '..', 'web', 'public');
   const landingIsStore = String(process.env.LANDING_MODE || '').trim().toLowerCase() === 'store';
 
-  const logoAssets = require('./logo-assets');
-  app.get(Object.keys(logoAssets), (req, res) => {
-    const asset = logoAssets[req.path];
-    res.setHeader('Content-Type', asset.type);
-    res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.send(Buffer.from(asset.data, 'base64'));
-  });
+  if (logoRoutes.length) {
+    app.get(logoRoutes, (req, res) => {
+      const item = logoBuffers[req.path];
+      res.setHeader('Content-Type', item.type);
+      res.setHeader('Content-Length', item.len);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.send(item.buf);
+    });
+  }
 
   app.get('/', (req, res) => res.sendFile(path.join(webDir, landingIsStore ? 'store.html' : 'index.html')));
   app.get('/erp', (req, res) => res.sendFile(path.join(webDir, 'index.html')));
