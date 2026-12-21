@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '6.8.0';
+const APP_VERSION = '6.9.0';
 
 const DEFAULT_BRANCHES = [
   {
@@ -156,6 +156,7 @@ const EXTRA_PERMS = [
   { key: 'whatsapp:send', label: 'إرسال إشعارات واتساب للعملاء' },
   { key: 'backup:manage', label: 'إدارة النسخ الاحتياطي والاستعادة' },
   { key: 'audit:export', label: 'تصدير سجل التدقيق (CSV)' },
+  { key: 'hr:manage', label: 'إدارة العمولات والسلف والحضور' },
 ];
 const EXTRA_PERM_KEYS = EXTRA_PERMS.map((x) => x.key);
 
@@ -184,7 +185,7 @@ const ROLE_PRESETS = {
       imei: ['read', 'create', 'update'], purchases: ['read', 'create', 'update', 'approve'],
       pos: ['read', 'create', 'update', 'approve'], repairs: ['read', 'create', 'update', 'approve'],
       accounting: ['read', 'create', 'update', 'approve'], crm: ['read', 'create', 'update'],
-      reports: ['read', 'create'], audit: ['read'], sync: ['read', 'create', 'approve'], ai: ['read', 'create'], _extra: ['inventory:cost_view', 'reports:profit_view', 'whatsapp:send', 'audit:export'],
+      reports: ['read', 'create'], audit: ['read'], sync: ['read', 'create', 'approve'], ai: ['read', 'create'], _extra: ['inventory:cost_view', 'reports:profit_view', 'whatsapp:send', 'audit:export', 'hr:manage'],
     }),
   },
   sales: {
@@ -201,6 +202,21 @@ const ROLE_PRESETS = {
     label: 'فني صيانة وبرمجة',
     all_branches: false,
     perms: buildPermMap({ branches: ['read'], inventory: ['read'], imei: ['read', 'update'], repairs: ['read', 'create', 'update'], crm: ['read'], sync: ['read', 'create'], ai: ['read', 'create'] }),
+  },
+  service_advisor: {
+    label: 'موظف استقبال الصيانة',
+    all_branches: false,
+    perms: buildPermMap({ branches: ['read'], inventory: ['read'], imei: ['read'], repairs: ['read', 'create'], crm: ['read', 'create', 'update'], sync: ['read', 'create'], ai: ['read'], _extra: ['whatsapp:send'] }),
+  },
+  repair_technician: {
+    label: 'فني صيانة هاردوير',
+    all_branches: false,
+    perms: buildPermMap({ branches: ['read'], inventory: ['read'], imei: ['read', 'update'], repairs: ['read', 'update'], crm: ['read'], sync: ['read', 'create'], ai: ['read'] }),
+  },
+  software_technician: {
+    label: 'فني برمجة وسوفتوير',
+    all_branches: false,
+    perms: buildPermMap({ branches: ['read'], inventory: ['read'], imei: ['read'], repairs: ['read', 'update'], crm: ['read'], sync: ['read', 'create'], ai: ['read'] }),
   },
   warehouse: {
     label: 'أمين مخزن',

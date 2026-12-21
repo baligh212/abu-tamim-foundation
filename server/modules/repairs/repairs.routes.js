@@ -13,9 +13,12 @@ const { requirePerm, hasPermission } = require('../../middleware/rbac');
 const { writeAudit } = require('../../middleware/audit');
 const { resolveActiveBranch } = require('../inventory/stock.service');
 const {
-  getTicketDetails, createRepairTicket, addCustodyItem, updateCustodyItemStatus,
-  issueSparePart, returnSparePart, collectRepairPayment, updateRepairTicket,
+  getTicketDetails, createRepairTicket, updateRepairTicket,
 } = require('./repairs.service');
+const {
+  addCustodyItem, updateCustodyItemStatus, issueSparePart, returnSparePart, collectRepairPayment,
+} = require('./repairs-ops.service');
+const { emitRepairEventNotifications } = require('../notifications/in-app-notif.service');
 const {
   createRepairQuote, getPublicQuoteByToken, respondToQuote,
   listAbandonedCandidates, sendAbandonmentNotice, markTicketAbandoned,
@@ -105,10 +108,11 @@ function createRepairsRouter() {
   }));
 
   router.patch('/:id', requireAuth, enforceBranchScope, requirePerm('repairs', 'update'), txh(async (req, res) => {
-    const cur = await db.get('SELECT id, branch_id, ticket_no FROM repair_tickets WHERE id=?', [req.params.id]);
+    const cur = await db.get('SELECT id, branch_id, ticket_no, assigned_tech_id FROM repair_tickets WHERE id=?', [req.params.id]);
     if (!cur) throw httpError(404, 'تذكرة الصيانة غير موجودة');
     if (!assertRecordBranch(req, cur.branch_id)) throw httpError(403, 'هذه التذكرة تتبع فرعاً آخر');
     const result = await updateRepairTicket({ ticketId: cur.id, body: req.body, actor: req.user, canApprove: hasPermission(req.user, 'repairs:approve') });
+    await emitRepairEventNotifications({ ticket: result.ticket, nextStatus: req.body && req.body.status, prevTechId: cur.assigned_tech_id, actor: req.user });
     await writeAudit(req, { action: 'update', entityType: 'repair_ticket', entityId: cur.id, branchId: cur.branch_id, summary: `تحديث تذكرة ${cur.ticket_no} -> ${result.ticket.status}` });
     res.json({ ok: true, ...result });
   }));

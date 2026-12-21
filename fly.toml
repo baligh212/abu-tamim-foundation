@@ -1,4 +1,4 @@
-# Fly.io Production Configuration — Abu Tamim Unified ERP & Storefront (v6.8.0)
+# Fly.io Production Configuration — Abu Tamim Unified ERP & Storefront (v6.9.0)
 app = "abu-tamim-foundation"
 primary_region = "sjc"
 

@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS users (
   username TEXT UNIQUE NOT NULL,
   email TEXT NOT NULL DEFAULT '',
   phone TEXT NOT NULL DEFAULT '',
-  role TEXT NOT NULL CHECK (role IN ('super_admin','branch_manager','sales','cashier','technician','warehouse')),
+  role TEXT NOT NULL CHECK (role IN ('super_admin','branch_manager','sales','cashier','technician','warehouse','service_advisor','repair_technician','software_technician')),
   permissions_json TEXT NOT NULL DEFAULT '{}',
   max_discount_pct NUMERIC NOT NULL DEFAULT 10,
   password_hash TEXT NOT NULL,

@@ -70,7 +70,7 @@ function createMobileRouter() {
   }));
 
   router.get('/releases', requireAuth, requireSuperAdmin, ah(async (req, res) => {
-    const rows = await db.all('SELECT * FROM android_app_releases ORDER BY version_code DESC LIMIT 50');
+    const rows = await db.all('SELECT * FROM android_app_releases ORDER BY app_id ASC, version_code DESC LIMIT 60');
     res.json({ ok: true, count: rows.length, releases: rows });
   }));
 
@@ -82,7 +82,8 @@ function createMobileRouter() {
     if (!Number.isFinite(versionCode) || versionCode <= 0 || !versionName) {
       throw httpError(400, 'أدخل version_code موجباً وversion_name صحيحاً');
     }
-    if (await db.get('SELECT id FROM android_app_releases WHERE version_code=?', [versionCode])) {
+    const targetAppId = String(b.app_id || 'net.abutamim.foundation').trim();
+    if (await db.get('SELECT id FROM android_app_releases WHERE app_id=? AND version_code=?', [targetAppId, versionCode])) {
       throw httpError(409, 'رقم الإصدار version_code مسجّل مسبقاً');
     }
     const id = uid(), t = nowIso();

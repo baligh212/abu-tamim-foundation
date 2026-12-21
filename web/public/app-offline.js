@@ -15,18 +15,7 @@
   // Register Service Worker for full Offline App-Shell loading
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((reg) => {
-        reg.addEventListener('updatefound', () => {
-          const nw = reg.installing;
-          if (!nw) return;
-          nw.addEventListener('statechange', () => {
-            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-              const b = document.getElementById('update-banner');
-              if (b) { b.classList.remove('hidden'); }
-            }
-          });
-        });
-      }).catch(() => {});
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((reg) => { reg.addEventListener('updatefound', () => { const nw = reg.installing; if (!nw) return; nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) { const b = document.getElementById('update-banner'); if (b) b.classList.remove('hidden'); } }); }); }).catch(() => {});
     });
   }
 
@@ -127,16 +116,25 @@
     if (activeBranchId) qs.set('branch_id', activeBranchId);
     if (since) qs.set('since', since);
     const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-    const bundle = await window.AtErp.api('/api/v1/sync/pull?' + qs.toString(), { _raw: true });
-    if (bundle.has_changes === false) {
-      await db().setMeta('last_sync_at', bundle.server_time);
-      await db().setMeta('last_sync_duration_ms', Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0));
-    } else {
-      await db().applyDeltaBundle(bundle, (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
-    }
+    let cursor = since, page = 0, lastBundle = null;
+    do {
+      const pqs = new URLSearchParams();
+      if (activeBranchId) pqs.set('branch_id', activeBranchId);
+      if (cursor) pqs.set('cursor', cursor);
+      pqs.set('limit', '400');
+      lastBundle = await window.AtErp.api('/api/v1/sync/pull?' + pqs.toString(), { _raw: true });
+      if (lastBundle.has_changes === false) {
+        await db().setMeta('last_sync_at', lastBundle.server_time);
+        await db().setMeta('last_sync_duration_ms', Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0));
+        break;
+      }
+      await db().applyDeltaBundle(lastBundle, (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
+      cursor = lastBundle.next_cursor || '';
+      page++;
+    } while (lastBundle && lastBundle.has_more && page < 10 && cursor);
     await updateIndicator();
     await renderOfflinePanel();
-    return bundle;
+    return lastBundle;
   }
 
   async function syncPush(toastFn, reloadFn) {
@@ -266,17 +264,7 @@
   });
   window.addEventListener('offline', () => { updateIndicator(); renderOfflinePanel(); });
 
-
-  setInterval(() => {
-    if (navigator.onLine !== false && document.visibilityState === 'visible' && window.AtErp && window.AtErp.getUser && window.AtErp.getUser() && !syncing) {
-      syncPush(null, null).then(() => syncPull(false)).catch(() => {});
-    }
-  }, 60000);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && navigator.onLine !== false && window.AtErp && window.AtErp.getUser && window.AtErp.getUser() && !syncing) {
-      syncPush(null, null).catch(() => {});
-    }
-  });
-
+  setInterval(() => { if (navigator.onLine !== false && document.visibilityState === 'visible' && window.AtErp && window.AtErp.getUser && window.AtErp.getUser() && !syncing) syncPush(null, null).then(() => syncPull(false)).catch(() => {}); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && navigator.onLine !== false && window.AtErp && window.AtErp.getUser && window.AtErp.getUser() && !syncing) syncPush(null, null).catch(() => {}); });
   window.AtOffline = { setScope, getOfflineUser, saveApiSnapshot, readOfflineGet, enqueueOfflineWrite, syncPull, syncPush, updateIndicator, renderOfflinePanel };
 })();

@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS backup_snapshots (
   tables_count INTEGER NOT NULL DEFAULT 0 CHECK (tables_count >= 0),
   rows_count INTEGER NOT NULL DEFAULT 0 CHECK (rows_count >= 0),
   sha256 TEXT NOT NULL DEFAULT '',
+  encrypted INTEGER NOT NULL DEFAULT 0 CHECK (encrypted IN (0,1)),
+  offsite_status TEXT NOT NULL DEFAULT '',
   payload_gz_b64 TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'completed' CHECK (status IN ('completed','failed','restored')),
   notes TEXT NOT NULL DEFAULT '',

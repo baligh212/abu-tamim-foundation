@@ -13,59 +13,41 @@ function normalizeYemenPhone(phone) {
   if (digits.length === 9 && /^(70|71|73|77|78)/.test(digits)) return '967' + digits;
   return digits.length >= 9 ? digits : '';
 }
-
 function buildWaLink(phone, message) {
   const intl = normalizeYemenPhone(phone);
-  if (!intl) return '';
-  return `https://wa.me/${intl}?text=${encodeURIComponent(String(message || ''))}`;
+  return intl ? `https://wa.me/${intl}?text=${encodeURIComponent(String(message || ''))}` : '';
 }
-
 function renderTemplate(templateType, ctx = {}) {
   const name = ctx.customer_name || 'عميلنا العزيز';
   const branch = ctx.branch_name || 'أبوتميم للهواتف الذكية — عدن';
   switch (templateType) {
-    case 'sale_receipt':
-      return `مرحباً ${name}،\nشكراً لتعاملكم مع ${branch}.\nتم إصدار فاتورتكم رقم: ${ctx.ref_no || '-'}\nالإجمالي: ${ctx.amount || 0} ${ctx.currency || 'SAR'}${ctx.warranty_no ? `\nرقم الضمان: ${ctx.warranty_no}` : ''}\nنسعد بخدمتكم دائماً.`;
-    case 'repair_ready':
-      return `مرحباً ${name}،\nجهازكم (${ctx.device || '-'}) تذكرة رقم (${ctx.ref_no || '-'}) جاهز للاستلام في ${branch}.\nالمبلغ المتبقي: ${ctx.amount || 0} ${ctx.currency || 'SAR'}.\nيرجى إحضار رقم البطاقة عند الاستلام.`;
-    case 'repair_quote':
-      return `مرحباً ${name}،\nتسعيرة صيانة جهازكم (${ctx.device || '-'}) رقم ${ctx.ref_no || '-'}: ${ctx.amount || 0} ${ctx.currency || 'SAR'}.\n${ctx.link ? `للموافقة أو الرفض: ${ctx.link}` : 'يرجى الرد بالموافقة للبدء في الإصلاح.'}`;
-    case 'installment_reminder':
-      return `مرحباً ${name}،\nنود تذكيركم بالقسط المستحق لخطة التقسيط رقم (${ctx.ref_no || '-'}).\nالمبلغ المستحق: ${ctx.amount || 0} ${ctx.currency || 'SAR'}\nتاريخ الاستحقاق: ${ctx.due_date || '-'}\n${branch}.`;
-    case 'debt_reminder':
-      return `مرحباً ${name}،\nتذكير ودي بخصوص الرصيد المستحق (${ctx.ref_no || '-'}) لدى ${branch}.\nالمبلغ المتبقي: ${ctx.amount || 0} ${ctx.currency || 'SAR'}.`;
-    case 'warranty_info':
-      return `مرحباً ${name}،\nبيانات شهادة ضمانكم من ${branch}:\nرقم الضمان: ${ctx.ref_no || '-'}\nصالح حتى: ${ctx.end_date || '-'}\nنتمنى لكم تجربة موفقة.`;
-    default:
-      return String(ctx.message || '').trim();
+    case 'sale_receipt': return `مرحباً ${name}،\nشكراً لتعاملكم مع ${branch}.\nفاتورة رقم: ${ctx.ref_no || '-'}\nالإجمالي: ${ctx.amount || 0} ${ctx.currency || 'SAR'}${ctx.warranty_no ? `\nرقم الضمان: ${ctx.warranty_no}` : ''}`;
+    case 'repair_ready': return `مرحباً ${name}،\nجهازكم (${ctx.device || '-'}) تذكرة (${ctx.ref_no || '-'}) جاهز للاستلام في ${branch}.\nالمتبقي: ${ctx.amount || 0} ${ctx.currency || 'SAR'}.`;
+    case 'repair_quote': return `مرحباً ${name}،\nتسعيرة صيانة (${ctx.device || '-'}) رقم ${ctx.ref_no || '-'}: ${ctx.amount || 0} ${ctx.currency || 'SAR'}.\n${ctx.link ? `للموافقة: ${ctx.link}` : 'رد بـ موافق للبدء.'}`;
+    case 'installment_reminder': return `مرحباً ${name}،\nتذكير بقسط (${ctx.ref_no || '-'}) بقيمة ${ctx.amount || 0} ${ctx.currency || 'SAR'} المستحق بتاريخ ${ctx.due_date || '-'} لدى ${branch}.`;
+    case 'debt_reminder': return `مرحباً ${name}،\nتذكير ودي بالرصيد المتبقي (${ctx.ref_no || '-'}): ${ctx.amount || 0} ${ctx.currency || 'SAR'} لدى ${branch}.`;
+    case 'warranty_info': return `مرحباً ${name}،\nشهادة ضمان ${ctx.ref_no || '-'} صالحة حتى ${ctx.end_date || '-'} — ${branch}.`;
+    default: return String(ctx.message || '').trim();
   }
 }
-
 async function tryMetaCloudApiSend(intlPhone, text) {
   const token = String(process.env.WHATSAPP_TOKEN || '').trim();
   const phoneId = String(process.env.WHATSAPP_PHONE_ID || '').trim();
   if (!token || !phoneId) return { mode: 'wa_link', status: 'queued', providerId: '', error: '' };
   try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 9000);
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 9000);
     const r = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(phoneId)}/messages`, {
       method: 'POST', signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify({ messaging_product: 'whatsapp', to: intlPhone, type: 'text', text: { body: text } }),
     });
-    clearTimeout(timer);
+    clearTimeout(t);
     const d = await r.json().catch(() => ({}));
-    if (r.ok && d.messages && d.messages[0]) {
-      return { mode: 'cloud_api', status: 'sent', providerId: String(d.messages[0].id || ''), error: '' };
-    }
+    if (r.ok && d.messages && d.messages[0]) return { mode: 'cloud_api', status: 'sent', providerId: String(d.messages[0].id || ''), error: '' };
     return { mode: 'cloud_api', status: 'failed', providerId: '', error: (d.error && d.error.message) || ('HTTP ' + r.status) };
-  } catch (e) {
-    return { mode: 'cloud_api', status: 'failed', providerId: '', error: String(e.message || 'network_error') };
-  }
+  } catch (e) { return { mode: 'cloud_api', status: 'failed', providerId: '', error: String(e.message || 'network_error') }; }
 }
-
 const VALID_TEMPLATES = ['sale_receipt', 'repair_ready', 'repair_quote', 'installment_reminder', 'debt_reminder', 'warranty_info', 'custom'];
-
 async function sendWhatsAppNotification({ branchId, body, actor }) {
   const b = body || {};
   const templateType = VALID_TEMPLATES.includes(String(b.template_type || 'custom')) ? String(b.template_type || 'custom') : 'custom';
@@ -75,8 +57,7 @@ async function sendWhatsAppNotification({ branchId, body, actor }) {
   const msgText = String(b.message_text || renderTemplate(templateType, { ...(b.context || {}), customer_name: b.recipient_name, branch_name: branch ? branch.name : '' })).trim().slice(0, 1500);
   if (!msgText) throw httpError(400, 'نص رسالة واتساب فارغ');
   const waUrl = buildWaLink(intlPhone, msgText);
-  const autoCloud = b.auto_send !== false;
-  const cloud = autoCloud ? await tryMetaCloudApiSend(intlPhone, msgText) : { mode: 'wa_link', status: 'queued', providerId: '', error: '' };
+  const cloud = b.auto_send !== false ? await tryMetaCloudApiSend(intlPhone, msgText) : { mode: 'wa_link', status: 'queued', providerId: '', error: '' };
   const id = uid(), notifNo = genCode('WA'), t = nowIso();
   await db.run(
     `INSERT INTO whatsapp_notifications (
@@ -87,5 +68,4 @@ async function sendWhatsAppNotification({ branchId, body, actor }) {
   );
   return db.get('SELECT * FROM whatsapp_notifications WHERE id=?', [id]);
 }
-
 module.exports = { normalizeYemenPhone, buildWaLink, renderTemplate, sendWhatsAppNotification, VALID_TEMPLATES };

@@ -13,7 +13,14 @@ const { writeAudit } = require('../../middleware/audit');
 
 function createAuthRouter() {
   const router = express.Router();
-  async function issueSession(user, req) {
+  function setSessionCookie(res, token) {
+    const secure = config.isProd ? '; Secure' : '';
+    res.setHeader('Set-Cookie', `at_erp_sid=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${config.sessionTtlDays * 86400}${secure}`);
+  }
+  function clearSessionCookie(res) {
+    res.setHeader('Set-Cookie', 'at_erp_sid=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0');
+  }
+  async function issueSession(user, req, res) {
     const sid = uid(), t = nowIso(), expiresAt = new Date(Date.now() + config.sessionTtlDays * 86400000).toISOString();
     await db.run('INSERT INTO sessions (id,user_id,branch_id,device_hash,user_agent,ip,revoked,expires_at,last_seen_at,created_at) VALUES (?,?,?,?,?,?,0,?,?,?)',
       [sid, user.id, user.branch_id || '', String((req.body && req.body.device_id) || '').slice(0, 80), String(req.headers['user-agent'] || '').slice(0, 200), String(req.ip || '').slice(0, 64), expiresAt, t, t]);
@@ -38,7 +45,7 @@ function createAuthRouter() {
     const user = await db.get('SELECT * FROM users WHERE id=?', [id]);
     req.user = { id: user.id, name: user.name, role: user.role, branch_id: null };
     await writeAudit(req, { action: 'setup_admin', entityType: 'user', entityId: id, summary: 'تهيئة حساب المدير العام للنظام' });
-    res.status(201).json({ ok: true, ...(await issueSession(user, req)) });
+    res.status(201).json({ ok: true, ...(await issueSession(user, req, res)) });
   }));
   router.post('/login', rateLimit({ windowMs: 60000, max: 15, prefix: 'login' }), ah(async (req, res) => {
     const b = req.body || {}, username = String(b.username || b.identifier || '').trim().toLowerCase(), password = String(b.password || '');
@@ -57,7 +64,7 @@ function createAuthRouter() {
       if (!verifyTotp(user.totp_secret, code)) { await recordFailure(lockKey, req, username + ':2fa'); return res.status(401).json({ error: 'رمز التحقق الثنائي غير صحيح' }); }
     }
     await clearLockout(lockKey);
-    const out = await issueSession(user, req);
+    const out = await issueSession(user, req, res);
     req.user = out.user;
     await writeAudit(req, { action: 'login', entityType: 'session', entityId: out.session_id, branchId: user.branch_id || '', summary: 'تسجيل دخول: ' + user.username });
     res.json({ ok: true, ...out });
@@ -71,7 +78,7 @@ function createAuthRouter() {
     let matched = null;
     for (const c of candidates) if (verifySecret(pin, c.pin_salt, c.pin_hash)) { matched = c; break; }
     if (!matched) return res.status(401).json({ error: 'رمز PIN غير صحيح داخل هذا الفرع' });
-    const out = await issueSession(matched, req);
+    const out = await issueSession(matched, req, res);
     await writeAudit(req, { action: 'pin_switch', entityType: 'session', entityId: out.session_id, branchId, summary: `تبديل سريع بالـ PIN إلى ${matched.username}` });
     res.json({ ok: true, ...out });
   }));
@@ -105,7 +112,7 @@ function createAuthRouter() {
   }));
   router.post('/logout', requireAuth, ah(async (req, res) => {
     if (req.sessionId) await db.run('UPDATE sessions SET revoked=1 WHERE id=? AND user_id=?', [req.sessionId, req.user.id]);
-    res.json({ ok: true });
+    clearSessionCookie(res); res.json({ ok: true });
   }));
   router.post('/logout-all', requireAuth, ah(async (req, res) => {
     await db.run('UPDATE sessions SET revoked=1 WHERE user_id=?', [req.user.id]);

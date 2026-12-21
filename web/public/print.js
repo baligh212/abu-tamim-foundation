@@ -99,10 +99,66 @@
   }
 
   let cachedData = null, branchMap = {};
+
+  function makeBarcodeSvg(text) {
+    const s = String(text || '000000'), bars = [];
+    let x = 4;
+    bars.push('<rect x="' + x + '" y="2" width="2" height="44" fill="#000"/>'); x += 4;
+    bars.push('<rect x="' + x + '" y="2" width="1" height="44" fill="#000"/>'); x += 3;
+    for (let i = 0; i < s.length; i++) {
+      const code = s.charCodeAt(i);
+      for (let b = 0; b < 4; b++) {
+        const w = ((code >> b) & 1) ? 2.5 : 1.2;
+        if (b % 2 === 0) bars.push('<rect x="' + x.toFixed(1) + '" y="2" width="' + w + '" height="44" fill="#000"/>');
+        x += w + 1;
+      }
+    }
+    bars.push('<rect x="' + x + '" y="2" width="2" height="44" fill="#000"/>'); x += 6;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + Math.max(150, Math.min(280, Math.ceil(x))) + '" height="48" viewBox="0 0 ' + Math.ceil(x) + ' 48">' + bars.join('') + '</svg>';
+  }
+  function renderLabel(paramsObj) {
+    const code = paramsObj.code || 'ATM-0001', name = paramsObj.name || 'أبوتميم للهواتف الذكية', price = paramsObj.price || '', cur = paramsObj.cur || 'SAR';
+    $('tb-title').textContent = 'ملصق باركود / IMEI';
+    $('print-sheet').innerHTML = '<div class="cert-box"><div class="doc-org">أبوتميم للهواتف الذكية</div><div><strong>' + esc(name) + '</strong></div>' + (price ? '<div class="cert-code">' + esc(price) + ' ' + esc(cur) + '</div>' : '') + '<div class="qr-wrap">' + makeBarcodeSvg(code) + '</div><div class="imei-line"><strong>' + esc(code) + '</strong></div>' + qrHtml(window.location.origin + '/store?verify=' + encodeURIComponent(code), 'تحقق سريع') + '</div>';
+  }
+  function renderUsedPurchase(data, branchMap) {
+    const v = data.voucher, insp = v.inspection || {}, br = branchMap[v.branch_id] || {};
+    $('tb-title').textContent = 'سند شراء مستعمل ' + v.voucher_no;
+    $('print-sheet').innerHTML = headerHtml('سند شراء / استبدال جهاز مستعمل', v.branch_name || br.name, br.address, br.phones) +
+      '<div class="meta-grid"><div class="meta-row"><span>رقم السند:</span><strong>' + esc(v.voucher_no) + '</strong></div><div class="meta-row"><span>التاريخ:</span><strong>' + esc(fmtDt(v.created_at)) + '</strong></div><div class="meta-row"><span>اسم البائع:</span><strong>' + esc(v.seller_name) + '</strong></div><div class="meta-row"><span>الهاتف:</span><strong>' + esc(v.seller_phone || '-') + '</strong></div><div class="meta-row"><span>رقم الهوية:</span><strong>' + esc(v.seller_national_id || '-') + '</strong></div><div class="meta-row"><span>الموديل:</span><strong>' + esc(v.product_name || '-') + '</strong></div><div class="meta-row"><span>IMEI:</span><strong class="imei-line">' + esc(v.imei1) + '</strong></div><div class="meta-row"><span>البطارية:</span><strong>' + esc(v.battery_health_pct) + '%</strong></div></div>' +
+      '<div class="info-box"><h4>قائمة الفحص الفني عند الاستلام</h4><div class="consent-grid"><div>الشاشة: <b>' + (insp.screen_ok ? 'سليمة ✓' : 'ملاحظة') + '</b></div><div>البصمة/FaceID: <b>' + (insp.biometrics_ok ? 'سليمة ✓' : 'ملاحظة') + '</b></div><div>الكاميرات: <b>' + (insp.camera_ok ? 'سليمة ✓' : 'ملاحظة') + '</b></div><div>الصوت/المايك: <b>' + (insp.speakers_ok ? 'سليم ✓' : 'ملاحظة') + '</b></div><div>خلو من iCloud/FRP: <b>' + (insp.icloud_frp_clear ? 'تم التأكد ✓' : 'لا') + '</b></div></div></div>' +
+      '<div class="totals-box"><div class="tot-row grand"><span>المبلغ المتفق عليه:</span><span class="num">' + v.amount + ' ' + esc(v.currency) + '</span></div></div>' +
+      '<div class="info-box">يقرّ البائع بأن الجهاز الموصوف أعلاه ملكه الشخصي وخالٍ من أي مطالبات أو بلاغات، ويتحمل المسؤولية القانونية الكاملة عن صحة بياناته.</div>' +
+      '<div class="sig-row"><div class="sig-line">توقيع الموظف المستلم</div><div class="sig-line">توقيع وبصمة البائع</div></div>';
+  }
+  function renderStatement(data, isSupplier) {
+    const party = isSupplier ? data.supplier : data.customer, lines = data.lines || [], title = isSupplier ? 'كشف حساب مورد' : 'كشف حساب عميل';
+    $('tb-title').textContent = title + ' — ' + party.name;
+    const rows = lines.map((l) => '<tr><td>' + esc(fmtDt(l.date).slice(0, 10)) + '</td><td>' + esc(l.ref) + '<div class="doc-sub">' + esc(l.desc) + '</div></td><td class="num">' + l.debit + '</td><td class="num">' + l.credit + '</td><td class="num"><strong>' + l.balance + '</strong></td></tr>').join('') || '<tr><td colspan="5">لا توجد حركات مالية مسجلة.</td></tr>';
+    $('print-sheet').innerHTML = headerHtml(title, party.branch_name || 'أبوتميم للهواتف الذكية — عدن', party.branch_address || '', party.branch_phones || '777057748 / 770937093') +
+      '<div class="meta-grid"><div class="meta-row"><span>الطرف:</span><strong>' + esc(party.name) + '</strong></div><div class="meta-row"><span>الهاتف:</span><strong>' + esc(party.phone || '-') + '</strong></div></div>' +
+      '<table class="doc-table"><thead><tr><th>التاريخ</th><th>المرجع / البيان</th><th class="num">مدين</th><th class="num">دائن</th><th class="num">الرصيد</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="totals-box"><div class="tot-row grand"><span>الرصيد النهائي:</span><span class="num">' + data.final_balance + ' ' + esc(data.base_currency) + '</span></div></div>' +
+      (data.whatsapp_url ? '<div class="no-print"><a class="tb-btn primary" href="' + esc(data.whatsapp_url) + '" target="_blank" rel="noopener">💬 مشاركة الكشف عبر واتساب</a></div>' : '');
+  }
+  function renderZReport(data) {
+    const sh = data.shift, sum = data.summary || {}, ec = sum.expected_cash || {};
+    $('tb-title').textContent = 'تقرير إغلاق وردية Z-Report — ' + sh.shift_no;
+    $('print-sheet').innerHTML = headerHtml('تقرير إغلاق الوردية (Z-Report)', sh.branch_name, sh.branch_address, sh.branch_phones) +
+      '<div class="meta-grid"><div class="meta-row"><span>الوردية:</span><strong>' + esc(sh.shift_no) + '</strong></div><div class="meta-row"><span>الحالة:</span><strong>' + esc(sh.status) + '</strong></div><div class="meta-row"><span>الفتح:</span><strong>' + esc(fmtDt(sh.opened_at)) + '</strong></div><div class="meta-row"><span>الإغلاق:</span><strong>' + esc(fmtDt(sh.closed_at || new Date().toISOString())) + '</strong></div><div class="meta-row"><span>الكاشير:</span><strong>' + esc(sh.opened_by_name || '-') + '</strong></div><div class="meta-row"><span>عدد الفواتير:</span><strong>' + (sum.sales_count || 0) + '</strong></div></div>' +
+      '<div class="totals-box"><div class="tot-row"><span>إجمالي المبيعات:</span><strong class="num">' + (sum.sales_total_base || 0) + ' ' + esc(sh.base_currency) + '</strong></div><div class="tot-row"><span>النقد المتوقع (SAR):</span><strong class="num">' + (ec.SAR || 0) + '</strong></div><div class="tot-row"><span>النقد المتوقع (YER):</span><strong class="num">' + (ec.YER || 0) + '</strong></div><div class="tot-row"><span>النقد المتوقع (USD):</span><strong class="num">' + (ec.USD || 0) + '</strong></div><div class="tot-row grand"><span>المعادل المتوقع بالأساس:</span><span class="num">' + (sum.expected_total_base || 0) + ' ' + esc(sh.base_currency) + '</span></div>' + (sh.status === 'closed' ? '<div class="tot-row"><span>الجرد الفعلي:</span><strong class="num">' + sh.closing_total_base + '</strong></div><div class="tot-row"><span>الفارق:</span><strong class="num">' + sh.variance_base + '</strong></div>' : '') + '</div>' +
+      '<div class="sig-row"><div class="sig-line">توقيع الكاشير المسلّم</div><div class="sig-line">توقيع المشرف المستلم</div></div>';
+  }
+
   function renderCurrent() {
     if (!cachedData) return;
     if (docType === 'warranty') renderWarranty(cachedData, branchMap);
     else if (docType === 'repair') renderRepair(cachedData, branchMap);
+    else if (docType === 'used_purchase') renderUsedPurchase(cachedData, branchMap);
+    else if (docType === 'customer_statement') renderStatement(cachedData, false);
+    else if (docType === 'supplier_statement') renderStatement(cachedData, true);
+    else if (docType === 'z_report') renderZReport(cachedData);
+    else if (docType === 'label') renderLabel({ code: docCode || params.get('code'), name: params.get('name'), price: params.get('price'), cur: params.get('cur') });
     else renderSale(cachedData, branchMap);
   }
   async function loadAndRender() {
@@ -111,12 +167,17 @@
       const brRes = await fetch('/api/v1/storefront/public/branches').then((r) => r.json()).catch(() => ({ branches: [] }));
       for (const b of (brRes.branches || [])) branchMap[b.id] = b;
     } catch (e) {}
+    if (docType === 'label') { $('demo-switcher').classList.add('hidden'); cachedData = {}; renderCurrent(); return; }
     if (isDemo) { cachedData = getDemoData(docType); renderCurrent(); return; }
     $('demo-switcher').classList.add('hidden');
     try {
       if (docType === 'sale') cachedData = await api('/api/v1/pos/sales/' + encodeURIComponent(docId));
       else if (docType === 'warranty') cachedData = await api('/api/v1/warranties/verify/' + encodeURIComponent(docCode || docId));
       else if (docType === 'repair') cachedData = await api('/api/v1/repairs/' + encodeURIComponent(docId));
+      else if (docType === 'used_purchase') cachedData = await api('/api/v1/used-purchases/' + encodeURIComponent(docId));
+      else if (docType === 'customer_statement') cachedData = await api('/api/v1/reports/statements/customer/' + encodeURIComponent(docId));
+      else if (docType === 'supplier_statement') cachedData = await api('/api/v1/reports/statements/supplier/' + encodeURIComponent(docId));
+      else if (docType === 'z_report') cachedData = await api('/api/v1/reports/z-report/' + encodeURIComponent(docId));
       else throw new Error('نوع المستند غير مدعوم');
       renderCurrent();
       if (params.get('auto') === '1') setTimeout(triggerPrint, 350);
@@ -132,6 +193,10 @@
   $('btn-size-80').addEventListener('click', () => { setSize('80mm'); renderCurrent(); });
   $('btn-size-a4').addEventListener('click', () => { setSize('a4'); renderCurrent(); });
   $('btn-do-print').addEventListener('click', triggerPrint);
+  if (window.AndroidBluetoothPrint && $('btn-bt-print')) {
+    $('btn-bt-print').classList.remove('hidden');
+    $('btn-bt-print').addEventListener('click', () => { try { window.AndroidBluetoothPrint.printEscPosText('', ($('print-sheet').innerText || '').trim()); } catch (e) {} });
+  }
   $('demo-switcher').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-demo]'); if (!btn) return;
     docType = btn.getAttribute('data-demo'); isDemo = true; cachedData = getDemoData(docType); renderCurrent();

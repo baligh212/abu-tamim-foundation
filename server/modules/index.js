@@ -26,6 +26,9 @@ const { createMigrationRouter } = require('./migration/migration.routes');
 const { createBackupRouter } = require('./backup/backup.routes');
 const { createAlertsRouter } = require('./alerts/alerts.routes');
 const { createNotificationsRouter } = require('./notifications/whatsapp.routes');
+const { createUsedPurchasesRouter } = require('./used-purchases/used-purchases.routes');
+const { createMediaRouter } = require('./media/media.routes');
+const { createHrRouter } = require('./hr/hr.routes');
 
 function registerModules(app) {
   // Phase 1 — Core Foundation
@@ -62,6 +65,9 @@ function registerModules(app) {
   app.use('/api/v1/backups', createBackupRouter());
   app.use('/api/v1/alerts', createAlertsRouter());
   app.use('/api/v1/notifications', createNotificationsRouter());
+  app.use('/api/v1/used-purchases', createUsedPurchasesRouter());
+  app.use('/api/v1/media', createMediaRouter());
+  app.use('/api/v1/hr', createHrRouter());
 }
 
 module.exports = { registerModules };

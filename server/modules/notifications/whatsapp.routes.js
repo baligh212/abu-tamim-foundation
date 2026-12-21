@@ -7,42 +7,67 @@ const { enforceBranchScope, assertRecordBranch } = require('../../middleware/bra
 const { requirePerm } = require('../../middleware/rbac');
 const { writeAudit } = require('../../middleware/audit');
 const { resolveActiveBranch } = require('../inventory/stock.service');
-const { sendWhatsAppNotification, VALID_TEMPLATES } = require('./whatsapp.service');
+const { sendWhatsAppNotification, VALID_TEMPLATES, normalizeYemenPhone } = require('./whatsapp.service');
+const { pushInAppNotification } = require('./in-app-notif.service');
+const { respondToQuote } = require('../repairs/quotes-abandoned.service');
 
 function createNotificationsRouter() {
   const router = express.Router();
-
-  router.get('/meta', requireAuth, ah(async (req, res) => {
-    const cloudReady = Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID);
-    res.json({ ok: true, cloud_api_configured: cloudReady, templates: VALID_TEMPLATES });
-  }));
-
+  router.get('/meta', requireAuth, ah(async (req, res) => { res.json({ ok: true, cloud_api_configured: Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID), templates: VALID_TEMPLATES }); }));
   router.get('/whatsapp', requireAuth, enforceBranchScope, requirePerm('crm', 'read'), ah(async (req, res) => {
     const conds = [], params = [];
     if (req.branchScope) { conds.push('branch_id=?'); params.push(req.branchScope); }
     if (req.query.template_type) { conds.push('template_type=?'); params.push(String(req.query.template_type).trim()); }
-    const w = conds.length ? (' WHERE ' + conds.join(' AND ')) : '';
-    const rows = await db.all('SELECT * FROM whatsapp_notifications' + w + ' ORDER BY created_at DESC LIMIT 80', params);
+    const rows = await db.all('SELECT * FROM whatsapp_notifications' + (conds.length ? ' WHERE ' + conds.join(' AND ') : '') + ' ORDER BY created_at DESC LIMIT 80', params);
     res.json({ ok: true, count: rows.length, notifications: rows });
   }));
-
   router.post('/whatsapp/send', requireAuth, enforceBranchScope, requirePerm('whatsapp:send'), txh(async (req, res) => {
-    const b = req.body || {};
-    const branch = await resolveActiveBranch(req, b.branch_id);
+    const b = req.body || {}, branch = await resolveActiveBranch(req, b.branch_id);
     const notif = await sendWhatsAppNotification({ branchId: branch.id, body: b, actor: req.user });
-    await writeAudit(req, { action: 'create', entityType: 'whatsapp_notification', entityId: notif.id, branchId: branch.id, summary: `إشعار واتساب (${notif.template_type}) إلى ${notif.recipient_phone} — ${notif.status}` });
+    await writeAudit(req, { action: 'create', entityType: 'whatsapp_notification', entityId: notif.id, branchId: branch.id, summary: `إشعار واتساب (${notif.template_type}) إلى ${notif.recipient_phone}` });
     res.status(201).json({ ok: true, notification: notif });
   }));
-
   router.patch('/whatsapp/:id/opened', requireAuth, enforceBranchScope, requirePerm('whatsapp:send'), ah(async (req, res) => {
     const cur = await db.get('SELECT * FROM whatsapp_notifications WHERE id=?', [req.params.id]);
     if (!cur) throw httpError(404, 'الإشعار غير موجود');
-    if (!assertRecordBranch(req, cur.branch_id)) throw httpError(403, 'هذا الإشعار يتبع فرعاً آخر');
+    if (!assertRecordBranch(req, cur.branch_id)) throw httpError(403, 'يتبع فرعاً آخر');
     await db.run("UPDATE whatsapp_notifications SET status='link_opened' WHERE id=?", [cur.id]);
     res.json({ ok: true, status: 'link_opened' });
   }));
-
+  router.get('/whatsapp/webhook', (req, res) => {
+    const token = String(process.env.WHATSAPP_VERIFY_TOKEN || '').trim();
+    if (token && req.query['hub.verify_token'] === token) return res.status(200).send(String(req.query['hub.challenge'] || ''));
+    res.status(403).json({ error: 'Verify token mismatch' });
+  });
+  router.post('/whatsapp/webhook', ah(async (req, res) => {
+    const msg = req.body && req.body.entry && req.body.entry[0] && req.body.entry[0].changes && req.body.entry[0].changes[0] && req.body.entry[0].changes[0].value && req.body.entry[0].changes[0].value.messages && req.body.entry[0].changes[0].value.messages[0];
+    if (!msg || !msg.from || !msg.text) return res.json({ ok: true, handled: false });
+    const phone9 = normalizeYemenPhone(msg.from).slice(-9), bodyTxt = String(msg.text.body || '').trim();
+    const decision = /^(موافق|أوافق|نعم|approve|yes)/i.test(bodyTxt) ? 'approved' : (/^(رفض|لا|أرفض|reject|no)/i.test(bodyTxt) ? 'rejected' : '');
+    if (decision && phone9.length === 9) {
+      const pending = await db.all("SELECT q.id, q.approval_token, q.quote_no, rt.branch_id, rt.customer_phone, rt.customer_whatsapp FROM repair_quotes q JOIN repair_tickets rt ON rt.id=q.ticket_id WHERE q.status='pending' ORDER BY q.created_at DESC LIMIT 30");
+      const q = pending.find((x) => normalizeYemenPhone(x.customer_phone).slice(-9) === phone9 || normalizeYemenPhone(x.customer_whatsapp).slice(-9) === phone9);
+      if (q) {
+        await respondToQuote({ approvalToken: q.approval_token, decision, customerNote: 'رد واتساب تلقائي: ' + bodyTxt.slice(0, 100), channel: 'whatsapp_reply' });
+        await pushInAppNotification({ branchId: q.branch_id, severity: 'high', eventType: 'quote_reply', title: `رد عميل واتساب على ${q.quote_no}`, body: decision === 'approved' ? 'تمت الموافقة على التسعيرة' : 'تم رفض التسعيرة', entityType: 'repair_quote', entityId: q.id });
+        return res.json({ ok: true, handled: true, decision });
+      }
+    }
+    res.json({ ok: true, handled: false });
+  }));
+  router.get('/in-app', requireAuth, enforceBranchScope, ah(async (req, res) => {
+    const conds = [], params = [];
+    if (req.branchScope) { conds.push("(branch_id='' OR branch_id=?)"); params.push(req.branchScope); }
+    if (!req.user.is_super_admin) { conds.push("(target_user_id='' OR target_user_id=?)"); params.push(req.user.id); }
+    const rows = await db.all('SELECT * FROM in_app_notifications' + (conds.length ? ' WHERE ' + conds.join(' AND ') : '') + ' ORDER BY created_at DESC LIMIT 50', params);
+    res.json({ ok: true, unread_count: rows.filter((r) => !Number(r.is_read)).length, notifications: rows });
+  }));
+  router.post('/in-app/:id/read', requireAuth, ah(async (req, res) => { await db.run('UPDATE in_app_notifications SET is_read=1 WHERE id=?', [req.params.id]); res.json({ ok: true }); }));
+  router.post('/in-app/read-all', requireAuth, enforceBranchScope, ah(async (req, res) => {
+    if (req.branchScope) await db.run('UPDATE in_app_notifications SET is_read=1 WHERE branch_id=?', [req.branchScope]);
+    else await db.run('UPDATE in_app_notifications SET is_read=1');
+    res.json({ ok: true });
+  }));
   return router;
 }
-
 module.exports = { createNotificationsRouter };

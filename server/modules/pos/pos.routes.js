@@ -12,6 +12,7 @@ const { requirePerm } = require('../../middleware/rbac');
 const { writeAudit } = require('../../middleware/audit');
 const { resolveActiveBranch } = require('../inventory/stock.service');
 const { genCode, getSaleDetails, checkoutSale } = require('./pos.service');
+const { emitSaleEventNotifications } = require('../notifications/in-app-notif.service');
 
 function createPosRouter() {
   const router = express.Router();
@@ -140,6 +141,7 @@ function createPosRouter() {
       summary: `فاتورة بيع ${result.invoice.invoice_no} (${result.invoice.sale_type}) — الإجمالي: ${result.invoice.base_total_amount} ${result.invoice.base_currency} — مدفوع: ${result.invoice.paid_base_amount}`,
       after: { invoice_no: result.invoice.invoice_no, base_total_amount: result.invoice.base_total_amount, warranties: result.warranties.length },
     });
+    await emitSaleEventNotifications({ invoice: result.invoice, warranties: result.warranties, actor: req.user });
     res.status(201).json({ ok: true, ...result });
   }));
 
