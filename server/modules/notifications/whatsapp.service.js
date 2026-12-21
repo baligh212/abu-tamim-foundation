@@ -1,4 +1,5 @@
 'use strict';
+const crypto = require('node:crypto');
 const db = require('../../db/client');
 const { uid, nowIso } = require('../../shared/crypto');
 const { httpError } = require('../../shared/http');
@@ -68,4 +69,16 @@ async function sendWhatsAppNotification({ branchId, body, actor }) {
   );
   return db.get('SELECT * FROM whatsapp_notifications WHERE id=?', [id]);
 }
-module.exports = { normalizeYemenPhone, buildWaLink, renderTemplate, sendWhatsAppNotification, VALID_TEMPLATES };
+// Verify Meta's X-Hub-Signature-256: "sha256=" + HMAC_SHA256(rawBody, appSecret).
+// Constant-time compare; any malformed/missing input is a rejection.
+function verifyMetaSignature(rawBody, signatureHeader, appSecret) {
+  const secret = String(appSecret || '');
+  if (!secret || !Buffer.isBuffer(rawBody) || !rawBody.length) return false;
+  const m = /^sha256=([0-9a-fA-F]{64})$/.exec(String(signatureHeader || '').trim());
+  if (!m) return false;
+  const expected = crypto.createHmac('sha256', secret).update(rawBody).digest();
+  const provided = Buffer.from(m[1], 'hex');
+  return provided.length === expected.length && crypto.timingSafeEqual(provided, expected);
+}
+
+module.exports = { normalizeYemenPhone, buildWaLink, renderTemplate, sendWhatsAppNotification, VALID_TEMPLATES, verifyMetaSignature };

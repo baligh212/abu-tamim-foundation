@@ -34,14 +34,27 @@ async function ensureBranchStock(branchId, productId, defaultReorder) {
 }
 
 async function adjustInTransit(branchId, productId, delta) {
-  const row = await ensureBranchStock(branchId, productId);
-  const next = (Number(row.qty_in_transit) || 0) + Number(delta);
-  if (next < 0) throw httpError(400, 'كمية المخزون قيد التحويل لا يمكن أن تكون سالبة');
-  await db.run('UPDATE branch_stock SET qty_in_transit=?, updated_at=? WHERE branch_id=? AND product_id=?', [next, nowIso(), branchId, productId]);
-  return next;
+  const d = Math.trunc(Number(delta));
+  if (!Number.isFinite(d) || d === 0) throw httpError(400, 'كمية التحويل يجب أن تكون عدداً صحيحاً غير صفري');
+  await ensureBranchStock(branchId, productId);
+  // Single atomic guarded update: no read-modify-write race, never negative.
+  const row = await db.get(
+    'UPDATE branch_stock SET qty_in_transit=qty_in_transit+?, updated_at=? WHERE branch_id=? AND product_id=? AND qty_in_transit+? >= 0 RETURNING qty_in_transit',
+    [d, nowIso(), branchId, productId, d]
+  );
+  if (!row) throw httpError(400, 'كمية المخزون قيد التحويل لا يمكن أن تكون سالبة');
+  return Number(row.qty_in_transit) || 0;
 }
 
-async function recordStockMovement({
+// Always run inside a transaction: SQLite serializes writers with
+// BEGIN IMMEDIATE, PostgreSQL takes a row lock (SELECT ... FOR UPDATE)
+// below, and the final UPDATE is atomic/guarded. Callers already inside a
+// transaction join it via savepoint, keeping multi-item sales atomic.
+async function recordStockMovement(args) {
+  return db.tx(() => recordStockMovementTx(args));
+}
+
+async function recordStockMovementTx({
   branchId, productId, imeiUnitId = null, movementType, qtyDelta,
   unitCost = 0, currency = '', fxRate = null, baseCurrency = '', baseUnitCost = null,
   sourceRef = '', referenceType = '', referenceId = '', notes = '', actor = null,
@@ -56,7 +69,11 @@ async function recordStockMovement({
     if (dup) throw httpError(409, 'تم تسجيل هذه الحركة المخزنية مسبقاً (منع ازدواج القيد)');
   }
 
-  const stock = await ensureBranchStock(branchId, productId);
+  await ensureBranchStock(branchId, productId);
+  const stock = db.usePg
+    ? await db.get('SELECT * FROM branch_stock WHERE branch_id=? AND product_id=? FOR UPDATE', [branchId, productId])
+    : await db.get('SELECT * FROM branch_stock WHERE branch_id=? AND product_id=?', [branchId, productId]);
+  if (!stock) throw httpError(404, 'صف المخزون غير موجود');
   const curQty = Number(stock.qty_on_hand) || 0;
   const curAvg = Number(stock.avg_cost_base) || 0;
   const nextQty = curQty + delta;
@@ -91,10 +108,13 @@ async function recordStockMovement({
   const baseTotalCost = roundMoney(Math.abs(delta) * bUnitCost);
   const t = nowIso();
 
-  await db.run(
-    'UPDATE branch_stock SET qty_on_hand=?, avg_cost_base=?, base_currency=?, updated_at=? WHERE branch_id=? AND product_id=?',
-    [nextQty, nextAvg, baseCur, t, branchId, productId]
+  const upd = await db.run(
+    'UPDATE branch_stock SET qty_on_hand=qty_on_hand+?, avg_cost_base=?, base_currency=?, updated_at=? WHERE branch_id=? AND product_id=? AND qty_on_hand+? >= 0',
+    [delta, nextAvg, baseCur, t, branchId, productId, delta]
   );
+  if (!upd.changes) {
+    throw httpError(409, `الرصيد المتاح في فرع (${branchId}) تغيّر أثناء العملية — أعد المحاولة`);
+  }
 
   const id = uid();
   await db.run(

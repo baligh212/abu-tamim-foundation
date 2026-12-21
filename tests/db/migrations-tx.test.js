@@ -34,6 +34,6 @@ test('v6.9.0 migration checksums recorded & per-app android_app_releases uniquen
   const rows = await db.all('SELECT version, checksum FROM schema_migrations');
   assert.ok(rows.length >= 8);
   for (const r of rows) assert.ok(r.checksum && r.checksum.length === 64, 'Missing SHA-256 for ' + r.version);
-  const rels = await db.all('SELECT app_id, version_code FROM android_app_releases WHERE version_code=25');
+  const rels = await db.all('SELECT app_id, version_code FROM android_app_releases WHERE version_code=26');
   assert.equal(rels.length, 2);
 });

@@ -16,7 +16,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
@@ -32,16 +31,17 @@ import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -50,6 +50,7 @@ import android.widget.Toast;
 import androidx.core.content.FileProvider;
 import org.json.JSONObject;
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
@@ -58,16 +59,21 @@ import java.net.URL;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 public class MainActivity extends Activity {
-    private static final String PREFS = "at_erp_prefs";
-    private static final String KEY_URL = "server_url";
+    // الخادم ثابت وموثوق فقط؛ لا يمكن تغييره من التطبيق.
+    private static final String TRUSTED_HOST = "abu-tamim-foundation.fly.dev";
+    private static final String TRUSTED_ORIGIN = "https://" + TRUSTED_HOST;
     private static final int REQ_MEDIA_PERMS = 1001;
     private WebView webView;
     private ProgressBar loadingBar;
     private boolean updateChecked = false;
     private long lastBackPressMs = 0L, activeDownloadId = -1L;
     private PermissionRequest pendingWebPerm = null;
+    private String[] pendingWebResources = null;
+    private volatile boolean trustedPageActive = false;
     private File pendingApkFile = null;
     private String pendingApkSha256 = "";
 
@@ -76,12 +82,60 @@ public class MainActivity extends Activity {
             if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) != activeDownloadId || pendingApkFile == null) return;
             activeDownloadId = -1L;
             if (!pendingApkFile.exists()) { Toast.makeText(MainActivity.this, "تعذّر العثور على ملف التحديث", Toast.LENGTH_LONG).show(); return; }
-            if (!pendingApkSha256.isEmpty() && !verifySha256(pendingApkFile, pendingApkSha256)) { Toast.makeText(MainActivity.this, "فشل التحقق SHA-256", Toast.LENGTH_LONG).show(); return; }
+            if (pendingApkSha256.isEmpty() || !verifySha256(pendingApkFile, pendingApkSha256)) { Toast.makeText(MainActivity.this, "فشل التحقق SHA-256", Toast.LENGTH_LONG).show(); return; }
             installApk(pendingApkFile);
         }
     };
 
-    private String getServerUrl() { String s = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_URL, "").trim().replaceAll("/+$", ""); return s.isEmpty() ? BuildConfig.ERP_BASE_URL : s; }
+    private String getServerUrl() { return TRUSTED_ORIGIN; }
+    private boolean isTrustedUri(Uri u) {
+        return u != null && "https".equalsIgnoreCase(u.getScheme())
+            && TRUSTED_HOST.equalsIgnoreCase(u.getHost())
+            && (u.getPort() == -1 || u.getPort() == 443) && u.getUserInfo() == null;
+    }
+    private boolean isAllowedNavigation(Uri u) {
+        if (!isTrustedUri(u)) return false;
+        String p = u.getPath();
+        if (p == null || p.isEmpty()) p = "/";
+        if (p.length() > 1 && p.endsWith("/")) p = p.substring(0, p.length() - 1);
+        return p.equals("/") || p.equals("/erp") || p.equals("/store") || p.equals("/print")
+            || p.equals("/quote") || (p.startsWith("/quote/") && p.indexOf('/', 7) < 0);
+    }
+    private boolean isAboutBlank(Uri u) {
+        return u != null && "about".equalsIgnoreCase(u.getScheme()) && "blank".equals(u.getSchemeSpecificPart());
+    }
+    private boolean isTrustedPage() { return trustedPageActive; }
+    private void installBridges() {
+        if (webView == null) return;
+        webView.addJavascriptInterface(new AndroidPrintBridge(), "AndroidPrint");
+        webView.addJavascriptInterface(new AndroidUpdateBridge(), "AndroidUpdate");
+        webView.addJavascriptInterface(new AndroidBluetoothPrintBridge(), "AndroidBluetoothPrint");
+    }
+    private void removeBridges() {
+        if (webView == null) return;
+        webView.removeJavascriptInterface("AndroidPrint");
+        webView.removeJavascriptInterface("AndroidUpdate");
+        webView.removeJavascriptInterface("AndroidBluetoothPrint");
+    }
+    private WebResourceResponse blockedResponse() {
+        return new WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", null,
+            new ByteArrayInputStream(new byte[0]));
+    }
+    // true = تم التعامل مع الرابط (خارجي مسموح أو محظور)، false = تنقّل داخلي مسموح
+    private boolean handleNavigation(Uri u) {
+        if (u == null) return true;
+        if (isAllowedNavigation(u) || isAboutBlank(u)) return false;
+        String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
+        boolean external = ("https".equals(scheme) && "wa.me".equalsIgnoreCase(u.getHost()))
+            || (("tel".equals(scheme) || "mailto".equals(scheme))
+                && u.getSchemeSpecificPart() != null && !u.getSchemeSpecificPart().trim().isEmpty());
+        if (external) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
+            return true;
+        }
+        Toast.makeText(this, "تم حظر رابط خارج النطاق الموثوق", Toast.LENGTH_SHORT).show();
+        return true;
+    }
     private boolean isNetworkAvailable() { try { ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE); NetworkInfo i = cm != null ? cm.getActiveNetworkInfo() : null; return i != null && i.isConnected(); } catch (Exception e) { return true; } }
     private void applySmartCacheMode() { if (webView != null) webView.getSettings().setCacheMode(isNetworkAvailable() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK); }
 
@@ -98,7 +152,9 @@ public class MainActivity extends Activity {
 
     public class AndroidPrintBridge {
         @JavascriptInterface public void printPage(final String jobTitle) {
+            if (!isTrustedPage()) return;
             runOnUiThread(() -> {
+                if (!isTrustedPage()) return;
                 PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE); if (pm == null || webView == null) return;
                 String n = (jobTitle != null && !jobTitle.trim().isEmpty()) ? jobTitle.trim() : "AbuTamimERP-Doc";
                 pm.print(n, webView.createPrintDocumentAdapter(n), new PrintAttributes.Builder().build());
@@ -106,14 +162,15 @@ public class MainActivity extends Activity {
         }
     }
     public class AndroidUpdateBridge {
-        @JavascriptInterface public void checkForUpdates() { runOnUiThread(() -> checkForAppUpdate(true)); }
-        @JavascriptInterface public int getVersionCode() { return BuildConfig.VERSION_CODE; }
-        @JavascriptInterface public String getVersionName() { return BuildConfig.VERSION_NAME; }
+        @JavascriptInterface public void checkForUpdates() { if (isTrustedPage()) runOnUiThread(() -> { if (isTrustedPage()) checkForAppUpdate(true); }); }
+        @JavascriptInterface public int getVersionCode() { return isTrustedPage() ? BuildConfig.VERSION_CODE : 0; }
+        @JavascriptInterface public String getVersionName() { return isTrustedPage() ? BuildConfig.VERSION_NAME : ""; }
     }
 
     public class AndroidBluetoothPrintBridge {
         private final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
         @JavascriptInterface public void printEscPosText(final String targetMac, final String text) {
+            if (!isTrustedPage()) return;
             new Thread(() -> {
                 BluetoothSocket sock = null;
                 try {
@@ -155,7 +212,7 @@ public class MainActivity extends Activity {
                     if (!j.optBoolean("update_available", false) || latest == null) { if (showOk) Toast.makeText(MainActivity.this, "أنت على أحدث إصدار v" + BuildConfig.VERSION_NAME, Toast.LENGTH_SHORT).show(); return; }
                     String vn = latest.optString("version_name", ""), url = latest.optString("download_url", "").trim(), sha = latest.optString("sha256", "").trim();
                     AlertDialog.Builder b = new AlertDialog.Builder(MainActivity.this).setTitle("تحديث جديد v" + vn).setMessage(latest.optString("release_notes", "")).setCancelable(!j.optBoolean("force_update", false));
-                    if (url.startsWith("https://")) b.setPositiveButton("تحميل وتثبيت", (d, w) -> startApkDownload(url, vn, sha));
+                    if (url.startsWith("https://") && sha.matches("(?i)[0-9a-f]{64}")) b.setPositiveButton("تحميل وتثبيت", (d, w) -> startApkDownload(url, vn, sha));
                     else b.setPositiveButton("إعادة تحميل", (d, w) -> webView.reload());
                     if (!j.optBoolean("force_update", false)) b.setNegativeButton("لاحقاً", null);
                     b.show();
@@ -165,6 +222,9 @@ public class MainActivity extends Activity {
         }).start();
     }
     private void startApkDownload(String dlUrl, String verName, String sha) {
+        if (dlUrl == null || !dlUrl.startsWith("https://") || sha == null || !sha.trim().matches("(?i)[0-9a-f]{64}")) {
+            Toast.makeText(this, "رابط تحديث غير موثّق (SHA-256 مطلوب)", Toast.LENGTH_LONG).show(); return;
+        }
         try {
             String fn = "abu-tamim-" + verName.replaceAll("[^0-9A-Za-z._-]", "") + ".apk";
             File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS); if (dir == null) throw new Exception("no_dir");
@@ -174,7 +234,7 @@ public class MainActivity extends Activity {
             r.setTitle("تحديث أبوتميم v" + verName).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, fn);
             DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
             if (dm != null) { activeDownloadId = dm.enqueue(r); Toast.makeText(this, "بدأ تنزيل التحديث...", Toast.LENGTH_LONG).show(); }
-        } catch (Exception e) { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(dlUrl))); }
+        } catch (Exception e) { Toast.makeText(this, "تعذّر بدء تنزيل التحديث", Toast.LENGTH_LONG).show(); }
     }
     private boolean verifySha256(File file, String exp) {
         try {
@@ -212,32 +272,72 @@ public class MainActivity extends Activity {
         bar.addView(makeNavBtn("الإدارة", v -> { applySmartCacheMode(); webView.loadUrl(getServerUrl() + "/erp"); }));
         bar.addView(makeNavBtn("المتجر", v -> { applySmartCacheMode(); webView.loadUrl(getServerUrl() + "/store"); }));
         bar.addView(makeNavBtn("تحديث", v -> checkForAppUpdate(true)));
-        bar.addView(makeNavBtn("الخادم", v -> promptServerUrl()));
         webView = new WebView(this); webView.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        webView.addJavascriptInterface(new AndroidPrintBridge(), "AndroidPrint");
-        webView.addJavascriptInterface(new AndroidUpdateBridge(), "AndroidUpdate");
-        webView.addJavascriptInterface(new AndroidBluetoothPrintBridge(), "AndroidBluetoothPrint");
+        installBridges();
+        WebView.setWebContentsDebuggingEnabled(false);
         WebSettings s = webView.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true);
         s.setUseWideViewPort(true); s.setLoadWithOverviewMode(true); s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false); s.setAllowContentAccess(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setGeolocationEnabled(false);
+        s.setSupportMultipleWindows(false); s.setJavaScriptCanOpenWindowsAutomatically(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) s.setSafeBrowsingEnabled(true);
         s.setUserAgentString(s.getUserAgentString() + " AbuTamimFoundation/" + BuildConfig.VERSION_CODE);
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public void onPermissionRequest(PermissionRequest req) {
-                boolean needsVideo = false, needsAudio = false;
-                for (String res : req.getResources()) { if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) needsVideo = true; if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) needsAudio = true; }
-                List<String> needed = new ArrayList<>();
-                if (needsVideo && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.CAMERA);
-                if (needsAudio && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.RECORD_AUDIO);
-                if (needed.isEmpty()) req.grant(req.getResources());
-                else { pendingWebPerm = req; requestPermissions(needed.toArray(new String[0]), REQ_MEDIA_PERMS); }
+                // كاميرا/ميكروفون للنطاق والصفحة الموثوقين فقط، وموارد الالتقاط فقط
+                if (!isTrustedUri(req.getOrigin()) || !isTrustedPage()) { req.deny(); return; }
+                List<String> grantable = new ArrayList<>(), needed = new ArrayList<>();
+                for (String res : req.getResources()) {
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) {
+                        grantable.add(res);
+                        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.CAMERA);
+                    } else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) {
+                        grantable.add(res);
+                        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.RECORD_AUDIO);
+                    }
+                }
+                if (grantable.isEmpty()) { req.deny(); return; }
+                if (needed.isEmpty()) req.grant(grantable.toArray(new String[0]));
+                else { pendingWebPerm = req; pendingWebResources = grantable.toArray(new String[0]); requestPermissions(needed.toArray(new String[0]), REQ_MEDIA_PERMS); }
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest req) {
+                if (pendingWebPerm == req) { pendingWebPerm = null; pendingWebResources = null; }
+            }
+            @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                cb.invoke(origin, false, false);
             }
         });
         webView.setWebViewClient(new WebViewClient() {
-            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap fav) { if (loadingBar != null) loadingBar.setVisibility(android.view.View.VISIBLE); }
+            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap fav) {
+                if (loadingBar != null) loadingBar.setVisibility(android.view.View.VISIBLE);
+                Uri u = Uri.parse(url == null ? "" : url);
+                trustedPageActive = isAllowedNavigation(u);
+                if (trustedPageActive) installBridges();
+                else if (!isAboutBlank(u)) {
+                    // إعادة توجيه خادم لغير الموثوق: إيقاف، إزالة الجسور، عودة للرئيسية
+                    removeBridges(); v.stopLoading(); v.loadUrl(getServerUrl() + "/erp");
+                }
+            }
             @Override public void onPageFinished(WebView v, String url) {
                 if (loadingBar != null) loadingBar.setVisibility(android.view.View.GONE);
-                if (!updateChecked && isNetworkAvailable()) { updateChecked = true; new Handler(Looper.getMainLooper()).postDelayed(() -> checkForAppUpdate(false), 4000); }
+                trustedPageActive = isAllowedNavigation(Uri.parse(url == null ? "" : url));
+                if (!updateChecked && trustedPageActive && isNetworkAvailable()) { updateChecked = true; new Handler(Looper.getMainLooper()).postDelayed(() -> checkForAppUpdate(false), 4000); }
             }
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { String u = r.getUrl().toString(); if (u.startsWith("https://wa.me/") || u.startsWith("tel:") || u.startsWith("mailto:")) { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); return true; } return false; }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return handleNavigation(r.getUrl()); }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return handleNavigation(Uri.parse(url == null ? "" : url)); }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (r.isForMainFrame()) return (isAllowedNavigation(u) || isAboutBlank(u)) ? null : blockedResponse();
+                if (isTrustedUri(u)) return null;
+                String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
+                if ("data".equals(scheme) || "blob".equals(scheme) || "about".equals(scheme)) return null;
+                // صور خارجية فقط (لا تنفّذ JS ولا تصل للجسور)؛ أي مورد آخر غير موثوق محظور
+                Map<String, String> h = r.getRequestHeaders();
+                String accept = h == null ? null : (h.get("Accept") != null ? h.get("Accept") : h.get("accept"));
+                if ("https".equals(scheme) && accept != null && accept.toLowerCase(Locale.ROOT).startsWith("image/")) return null;
+                return blockedResponse();
+            }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame() && !isNetworkAvailable()) { v.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK); Toast.makeText(MainActivity.this, "وضع عدم الاتصال: التحميل من القاعدة المحلية", Toast.LENGTH_SHORT).show(); } }
         });
         FrameLayout frame = new FrameLayout(this);
@@ -254,19 +354,11 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int rc, String[] ps, int[] gr) {
         super.onRequestPermissionsResult(rc, ps, gr);
         if (rc == REQ_MEDIA_PERMS && pendingWebPerm != null) {
-            boolean ok = true; for (int g : gr) if (g != PackageManager.PERMISSION_GRANTED) ok = false;
-            if (ok) pendingWebPerm.grant(pendingWebPerm.getResources()); else pendingWebPerm.deny();
-            pendingWebPerm = null;
+            boolean ok = gr.length > 0; for (int g : gr) if (g != PackageManager.PERMISSION_GRANTED) ok = false;
+            if (ok && pendingWebResources != null && isTrustedUri(pendingWebPerm.getOrigin()) && isTrustedPage()) pendingWebPerm.grant(pendingWebResources);
+            else pendingWebPerm.deny();
+            pendingWebPerm = null; pendingWebResources = null;
         }
-    }
-    private void promptServerUrl() {
-        EditText input = new EditText(this); input.setText(getServerUrl()); input.setHint("https://abu-tamim-foundation.fly.dev");
-        new AlertDialog.Builder(this).setTitle("رابط خادم أبوتميم (HTTPS)").setView(input)
-            .setPositiveButton("حفظ واتصال", (d, w) -> {
-                String u = input.getText().toString().trim().replaceAll("/+$", "");
-                if (!u.startsWith("https://")) { Toast.makeText(this, "يجب أن يبدأ بـ https://", Toast.LENGTH_SHORT).show(); return; }
-                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_URL, u).apply(); applySmartCacheMode(); webView.loadUrl(u + "/erp");
-            }).setNegativeButton("إلغاء", null).show();
     }
     private void handleExitDoublePress() {
         if (webView != null && webView.canGoBack()) { webView.goBack(); return; }
@@ -274,7 +366,7 @@ public class MainActivity extends Activity {
         else { lastBackPressMs = now; Toast.makeText(this, "اضغط رجوع مرة أخرى للخروج", Toast.LENGTH_SHORT).show(); }
     }
     @Override public void onBackPressed() {
-        if (webView != null) { webView.evaluateJavascript("(function(){return window.AtErp && window.AtErp.handleBack ? window.AtErp.handleBack() : false;})()", r -> { if (!"true".equals(r)) handleExitDoublePress(); }); return; }
+        if (webView != null && isTrustedPage()) { webView.evaluateJavascript("(function(){return window.AtErp && window.AtErp.handleBack ? window.AtErp.handleBack() : false;})()", r -> { if (!"true".equals(r)) handleExitDoublePress(); }); return; }
         handleExitDoublePress();
     }
 }

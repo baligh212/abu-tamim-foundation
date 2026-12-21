@@ -7,7 +7,8 @@ const { enforceBranchScope, assertRecordBranch } = require('../../middleware/bra
 const { requirePerm } = require('../../middleware/rbac');
 const { writeAudit } = require('../../middleware/audit');
 const { resolveActiveBranch } = require('../inventory/stock.service');
-const { sendWhatsAppNotification, VALID_TEMPLATES, normalizeYemenPhone } = require('./whatsapp.service');
+const crypto = require('node:crypto');
+const { sendWhatsAppNotification, VALID_TEMPLATES, normalizeYemenPhone, verifyMetaSignature } = require('./whatsapp.service');
 const { pushInAppNotification } = require('./in-app-notif.service');
 const { respondToQuote } = require('../repairs/quotes-abandoned.service');
 
@@ -36,10 +37,33 @@ function createNotificationsRouter() {
   }));
   router.get('/whatsapp/webhook', (req, res) => {
     const token = String(process.env.WHATSAPP_VERIFY_TOKEN || '').trim();
-    if (token && req.query['hub.verify_token'] === token) return res.status(200).send(String(req.query['hub.challenge'] || ''));
+    const provided = String(req.query['hub.verify_token'] || '');
+    const modeOk = !req.query['hub.mode'] || req.query['hub.mode'] === 'subscribe';
+    const tokenOk = Boolean(token) && provided.length === token.length
+      && crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(token));
+    if (modeOk && tokenOk) return res.status(200).send(String(req.query['hub.challenge'] || ''));
     res.status(403).json({ error: 'Verify token mismatch' });
   });
   router.post('/whatsapp/webhook', ah(async (req, res) => {
+    // Fail closed: with WHATSAPP_APP_SECRET set, only Meta-signed payloads are
+    // processed. Without it, the webhook is refused in production and whenever
+    // any WhatsApp credential is configured (i.e. the webhook is meant to be
+    // live); unsigned payloads are tolerated only in unconfigured local dev.
+    const appSecret = String(process.env.WHATSAPP_APP_SECRET || '').trim();
+    if (appSecret) {
+      if (!verifyMetaSignature(req.rawBody, req.get('x-hub-signature-256'), appSecret)) {
+        return res.status(401).json({ error: 'Invalid webhook signature' });
+      }
+    } else {
+      const whatsappConfigured = Boolean(
+        String(process.env.WHATSAPP_TOKEN || '').trim()
+        || String(process.env.WHATSAPP_PHONE_ID || '').trim()
+        || String(process.env.WHATSAPP_VERIFY_TOKEN || '').trim()
+      );
+      if (process.env.NODE_ENV === 'production' || whatsappConfigured) {
+        return res.status(503).json({ error: 'WhatsApp webhook disabled: WHATSAPP_APP_SECRET is not configured' });
+      }
+    }
     const msg = req.body && req.body.entry && req.body.entry[0] && req.body.entry[0].changes && req.body.entry[0].changes[0] && req.body.entry[0].changes[0].value && req.body.entry[0].changes[0].value.messages && req.body.entry[0].changes[0].value.messages[0];
     if (!msg || !msg.from || !msg.text) return res.json({ ok: true, handled: false });
     const phone9 = normalizeYemenPhone(msg.from).slice(-9), bodyTxt = String(msg.text.body || '').trim();

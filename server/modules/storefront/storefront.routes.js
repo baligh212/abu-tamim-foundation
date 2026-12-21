@@ -37,7 +37,7 @@ function createStorefrontRouter() {
 
   router.get('/public/orders/track/:token', rateLimit({ windowMs: 60000, max: 60, prefix: 'sf_trk' }), ah(async (req, res) => {
     const data = await getPublicOrderTracking(req.params.token);
-    if (!data) throw httpError(404, 'الطلب غير موجود — تأكد من رقم الطلب أو رابط التتبع');
+    if (!data) throw httpError(404, 'الطلب غير موجود — تأكد من رمز التتبع السري المستلم عند إنشاء الطلب');
     res.json({ ok: true, ...data });
   }));
 

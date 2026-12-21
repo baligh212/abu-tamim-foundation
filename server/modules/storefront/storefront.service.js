@@ -2,12 +2,11 @@
 const crypto = require('node:crypto');
 const db = require('../../db/client');
 const { PHONE_CONDITION_LABELS, STOREFRONT_ORDER_STATUSES, STOREFRONT_ORDER_LABELS } = require('../../config/constants');
-const { uid, nowIso } = require('../../shared/crypto');
+const { uid, nowIso, adenDateStr } = require('../../shared/crypto');
 const { getCurrencyConfig, normCurrency, convert, rateBetween } = require('../../shared/currency');
 const { httpError } = require('../../shared/http');
 const { normPhone, roundMoney } = require('../../shared/validators');
 const { last9Phone, cleanMaintenancePrice } = require('../../shared/category-detect');
-const { genCode } = require('../pos/pos.service');
 const { buildWhatsappUrl } = require('../repairs/quotes-abandoned.service');
 const { enrichWarranty } = require('../warranties/warranties.routes');
 
@@ -188,7 +187,12 @@ async function createPublicOrder({ body }) {
   }
 
   const baseTotalAmount = roundMoney(totalAmount * fxRate);
-  const orderId = uid(), orderNo = genCode('WEB'), trackingToken = crypto.randomBytes(12).toString('hex'), t = nowIso();
+  // order_no is a human reference only (never a tracking credential); give it
+  // 40 random bits to avoid collisions/guessing. tracking_token is the sole
+  // public tracking credential: 256 random bits, shown once to the buyer.
+  const orderId = uid();
+  const orderNo = 'WEB-' + adenDateStr().replace(/-/g, '') + '-' + crypto.randomBytes(5).toString('hex').toUpperCase();
+  const trackingToken = crypto.randomBytes(32).toString('hex'), t = nowIso();
   const linesTxt = prepared.map((it) => `• ${it.productName} × ${it.qty} (${it.lineTotal} ${currency})`).join('\n');
   const waMsg = [
     `طلب جديد من المتجر الإلكتروني — ${orderNo}`,
@@ -216,9 +220,13 @@ async function createPublicOrder({ body }) {
 }
 
 async function getPublicOrderTracking(token) {
+  // Token only: order_no is sequential-ish/guessable and must never grant
+  // access on its own. Legacy 24-hex tokens keep working; new ones are 64-hex.
+  const clean = String(token || '').trim().toLowerCase();
+  if (!/^[0-9a-f]{24,64}$/.test(clean)) return null;
   const order = await db.get(
-    'SELECT o.*, b.name AS branch_name, b.address AS branch_address, b.phones AS branch_phones FROM storefront_orders o JOIN branches b ON b.id=o.branch_id WHERE o.tracking_token=? OR o.order_no=?',
-    [String(token || '').trim(), String(token || '').trim().toUpperCase()]
+    'SELECT o.*, b.name AS branch_name, b.address AS branch_address, b.phones AS branch_phones FROM storefront_orders o JOIN branches b ON b.id=o.branch_id WHERE o.tracking_token=?',
+    [clean]
   );
   if (!order) return null;
   const items = await db.all('SELECT product_id, product_name, qty, unit_price, line_total FROM storefront_order_items WHERE order_id=?', [order.id]);

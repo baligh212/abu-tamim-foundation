@@ -174,10 +174,13 @@ if confirm_yn "تفعيل/تحديث إشعارات WhatsApp Cloud API؟ (y/N)" 
     GENERATED_NOTES+=("WHATSAPP_VERIFY_TOKEN=${WA_VER}")
     echo "  ✓ تم توليد WHATSAPP_VERIFY_TOKEN عشوائياً."
   fi
+  # App Secret من لوحة مطوّر Meta — إلزامي للتحقق من توقيع Webhook في الإنتاج
+  read_secret_into WA_APP_SECRET "  أدخل WHATSAPP_APP_SECRET (سر تطبيق Meta، مخفي): "
   add_secret "WHATSAPP_TOKEN" "$WA_TOK"
   add_secret "WHATSAPP_PHONE_ID" "$WA_PID"
   add_secret "WHATSAPP_VERIFY_TOKEN" "$WA_VER"
-  unset WA_TOK WA_PID WA_VER
+  add_secret "WHATSAPP_APP_SECRET" "$WA_APP_SECRET"
+  unset WA_TOK WA_PID WA_VER WA_APP_SECRET
 fi
 echo ""
 

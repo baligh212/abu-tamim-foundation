@@ -9,8 +9,8 @@ android {
         applicationId "net.abutamim.foundation"
         minSdk 24
         targetSdk 34
-        versionCode 25
-        versionName "6.9.1"
+        versionCode 26
+        versionName "6.9.2"
         buildConfigField "String", "ERP_BASE_URL", "\"https://abu-tamim-foundation.fly.dev\""
     }
     buildFeatures { buildConfig true }
@@ -25,8 +25,8 @@ android {
         }
     }
     buildTypes {
-        debug { debuggable true; if (signingPropsFile.exists()) { signingConfig signingConfigs.fixed } }
-        release { minifyEnabled false; if (signingPropsFile.exists()) { signingConfig signingConfigs.fixed } }
+        debug { debuggable false; if (signingPropsFile.exists()) { signingConfig signingConfigs.fixed } }
+        release { debuggable false; minifyEnabled false; if (signingPropsFile.exists()) { signingConfig signingConfigs.fixed } }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

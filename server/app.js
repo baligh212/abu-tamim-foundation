@@ -8,14 +8,9 @@ const db = require('./db/client');
 const { getCurrencyConfig } = require('./shared/currency');
 const { securityHeaders, gzipMiddleware, rateLimit } = require('./middleware/security');
 const { registerModules } = require('./modules');
-const rawLogoAssets = require('./logo-assets');
-
-const logoBuffers = Object.create(null);
-for (const [routePath, asset] of Object.entries(rawLogoAssets)) {
-  const buf = Buffer.from(asset.data, 'base64');
-  logoBuffers[routePath] = { type: asset.type, buf, len: String(buf.length) };
-}
-const logoRoutes = Object.keys(logoBuffers);
+// Logo images load lazily on first request (disk first, embedded fallback);
+// see server/logo-assets.js. Nothing is decoded at startup.
+const { logoRoutes, getLogoAsset } = require('./logo-assets');
 
 function sendFreshHtml(res, filePath) {
   res.setHeader('Cache-Control', 'no-cache, must-revalidate');
@@ -29,7 +24,16 @@ function createApp() {
   app.use(securityHeaders);
   app.use(gzipMiddleware);
   app.use(cors({ origin: (o, cb) => (!o || !config.corsOrigins.length || config.corsOrigins.includes(o)) ? cb(null, true) : cb(null, false), credentials: true }));
-  app.use(express.json({ limit: '10mb' }));
+  app.use(express.json({
+    limit: '10mb',
+    // Meta signs the exact raw bytes (X-Hub-Signature-256); keep them only
+    // for the WhatsApp webhook so the signature can be verified before use.
+    verify: (req, res, buf) => {
+      if (req.method === 'POST' && String(req.url || '').split('?')[0].endsWith('/notifications/whatsapp/webhook')) {
+        req.rawBody = Buffer.from(buf);
+      }
+    },
+  }));
 
   app.get('/api/health', rateLimit({ windowMs: 60000, max: 120, prefix: 'health' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -45,7 +49,8 @@ function createApp() {
 
   if (logoRoutes.length) {
     app.get(logoRoutes, (req, res) => {
-      const item = logoBuffers[req.path];
+      const item = getLogoAsset(req.path);
+      if (!item) return res.status(404).end();
       res.setHeader('Content-Type', item.type);
       res.setHeader('Content-Length', item.len);
       res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
