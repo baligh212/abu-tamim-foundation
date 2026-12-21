@@ -7,6 +7,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.print.PrintAttributes;
@@ -39,12 +41,29 @@ public class MainActivity extends Activity {
         return saved.isEmpty() ? BuildConfig.ERP_BASE_URL : saved;
     }
 
+    private boolean isNetworkAvailable() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return true;
+            NetworkInfo info = cm.getActiveNetworkInfo();
+            return info != null && info.isConnected();
+        } catch (Exception e) { return true; }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         buildWebShell();
+        applySmartCacheMode();
         webView.loadUrl(getServerUrl() + "/erp");
+    }
+
+    private void applySmartCacheMode() {
+        if (webView == null) return;
+        webView.getSettings().setCacheMode(
+                isNetworkAvailable() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK
+        );
     }
 
     public class AndroidPrintBridge {
@@ -97,8 +116,8 @@ public class MainActivity extends Activity {
         title.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         bar.addView(title);
 
-        bar.addView(makeNavBtn("الإدارة", v -> webView.loadUrl(getServerUrl().replaceAll("/+$", "") + "/erp")));
-        bar.addView(makeNavBtn("المتجر", v -> webView.loadUrl(getServerUrl().replaceAll("/+$", "") + "/store")));
+        bar.addView(makeNavBtn("الإدارة", v -> { applySmartCacheMode(); webView.loadUrl(getServerUrl().replaceAll("/+$", "") + "/erp"); }));
+        bar.addView(makeNavBtn("المتجر", v -> { applySmartCacheMode(); webView.loadUrl(getServerUrl().replaceAll("/+$", "") + "/store"); }));
         bar.addView(makeNavBtn("الخادم", v -> promptServerUrl()));
 
         webView = new WebView(this);
@@ -111,16 +130,12 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
-        s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setUserAgentString(s.getUserAgentString() + " AbuTamimFoundation/" + BuildConfig.VERSION_CODE);
-        webView.clearCache(false);
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
-            public void onPermissionRequest(PermissionRequest request) {
-                request.grant(request.getResources());
-            }
+            public void onPermissionRequest(PermissionRequest request) { request.grant(request.getResources()); }
         });
 
         webView.setWebViewClient(new WebViewClient() {
@@ -136,8 +151,9 @@ public class MainActivity extends Activity {
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) {
-                    Toast.makeText(MainActivity.this, "تعذّر الاتصال بالخادم — اضغط (الخادم) للتحقق من الرابط", Toast.LENGTH_LONG).show();
+                if (request.isForMainFrame() && !isNetworkAvailable()) {
+                    view.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+                    Toast.makeText(MainActivity.this, "وضع عدم الاتصال: يتم التحميل من قاعدة البيانات المحلية", Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -161,6 +177,7 @@ public class MainActivity extends Activity {
                         return;
                     }
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_URL, u).apply();
+                    applySmartCacheMode();
                     webView.loadUrl(u + "/erp");
                 })
                 .setNegativeButton("إلغاء", null)
@@ -168,17 +185,10 @@ public class MainActivity extends Activity {
     }
 
     private void handleExitDoublePress() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-            return;
-        }
+        if (webView != null && webView.canGoBack()) { webView.goBack(); return; }
         long now = System.currentTimeMillis();
-        if (now - lastBackPressMs < 2000L) {
-            super.onBackPressed();
-        } else {
-            lastBackPressMs = now;
-            Toast.makeText(this, "اضغط رجوع مرة أخرى للخروج", Toast.LENGTH_SHORT).show();
-        }
+        if (now - lastBackPressMs < 2000L) super.onBackPressed();
+        else { lastBackPressMs = now; Toast.makeText(this, "اضغط رجوع مرة أخرى للخروج", Toast.LENGTH_SHORT).show(); }
     }
 
     @Override

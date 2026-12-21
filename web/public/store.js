@@ -99,12 +99,13 @@
       try {
         const qs = new URLSearchParams({ branch_id: $('sf-rep-branch').value, code: $('sf-rep-code').value.trim(), phone: $('sf-rep-phone').value.trim() });
         const d = await api('/api/v1/storefront/public/repair-status?' + qs.toString());
-        if (!d.found) { $('sf-rep-res').innerHTML = '<div class="branch-box muted">لم يتم العثور على بطاقة صيانة مطابقة — تأكد من الفرع ورقم البطاقة ورقم الهاتف.</div>'; return; }
+        if (!d.found) { $('sf-rep-res').innerHTML = '<div class="branch-box muted">لم يتم العثور على بطاقة صيانة مطابقة.</div>'; return; }
         const t = d.ticket;
         $('sf-rep-res').innerHTML = '<div class="branch-box"><strong>' + esc(t.ticket_no) + ' — ' + esc(t.branch_name) + '</strong><p class="muted">الجهاز: ' + esc(t.device_model || '-') + ' · العطل: ' + esc(t.reported_issue) + '</p><p class="muted">الحالة: <b>' + esc(t.status_label) + '</b>' + (t.total_base > 0 ? (' · التكلفة: <b>' + t.total_base + ' ' + esc(t.base_currency) + '</b>') : '') + '</p></div>';
       } catch (err) { $('sf-rep-res').innerHTML = '<div class="branch-box muted">' + esc(err.message) + '</div>'; }
     });
   }
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}); }
   loadMaintenancePrices();
 
   init().catch((e) => toast(e.message, true));

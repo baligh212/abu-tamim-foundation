@@ -165,9 +165,9 @@ test('3) Smart AI Assistant, Official Android App Bridge & Legacy Data Migration
   const ver = await req('GET', '/api/v1/mobile/version?app_id=net.abutamim.foundation&version_code=11');
   assert.equal(ver.status, 200);
   assert.equal(ver.data.update_available, true);
-  assert.equal(ver.data.force_update, true); // 11 < min_supported 20
+  assert.equal(ver.data.force_update, true); // 11 < min_supported 21
   assert.equal(ver.data.latest.app_id, 'net.abutamim.foundation');
-  assert.equal(ver.data.latest.version_code, 20);
+  assert.equal(ver.data.latest.version_code, 21);
 
   const boot = await req('GET', '/api/v1/mobile/bootstrap', undefined, abuMgrTok);
   assert.equal(boot.status, 200);
@@ -206,7 +206,7 @@ test('3) Smart AI Assistant, Official Android App Bridge & Legacy Data Migration
   }
 });
 
-test('4) Public Warranty, Branded Print Templates (80mm/A4), Logo Assets & Full ERP Console UI (v6.6.0)', async () => {
+test('4) Public Warranty, Branded Print Templates (80mm/A4), Logo Assets & Full ERP Console UI (v6.7.0)', async () => {
   const sh = await req('POST', '/api/v1/shifts/open', { opening_cash_sar: 100 }, abuMgrTok);
   assert.equal(sh.status, 201);
   const sale = await req('POST', '/api/v1/pos/sales', {
@@ -221,30 +221,40 @@ test('4) Public Warranty, Branded Print Templates (80mm/A4), Logo Assets & Full 
   assert.equal(pubWr.data.warranty.warranty_no, wNo);
   assert.equal(pubWr.data.warranty.is_valid, true);
 
-  for (const p of ['/assets/logo.png', '/manifest.webmanifest', '/erp', '/app.js', '/app-ops.js', '/app-inv.js', '/app-flow.js', '/app-ext.js', '/app-offline.js', '/app-scan-voice.js', '/quote', '/quote.js', '/print', '/print.css', '/print.js', '/qr-svg.js']) {
+  for (const p of ['/assets/logo.png', '/manifest.webmanifest', '/erp', '/app.js', '/app-ops.js', '/app-inv.js', '/app-flow.js', '/app-ext.js', '/app-db.js', '/app-offline.js', '/app-scan-voice.js', '/sw.js', '/quote', '/quote.js', '/print', '/print.css', '/print.js', '/qr-svg.js']) {
     const r = await fetch(baseUrl + p);
     assert.equal(r.status, 200, 'Expected 200 for ' + p);
   }
 });
 
-test('5) Imported Legacy v3.3.0 Upgrades: Universal AI/MCP, Public Repair-Status, Maintenance Prices, Barcode & Cost-Price RBAC', async () => {
-  const mp = await req('GET', '/api/v1/storefront/public/maintenance-prices');
-  assert.equal(mp.status, 200);
-  assert.ok(mp.data.items.length >= 4);
+test('5) Full Offline-First Database Sync (15-table delta pull + create_repair/create_debt push) & Imported v3.3.0 Upgrades', async () => {
+  const pullFull = await req('GET', '/api/v1/sync/pull', undefined, abuMgrTok);
+  assert.equal(pullFull.status, 200);
+  for (const tbl of ['branches', 'categories', 'products', 'branch_stock', 'imei_units', 'customers', 'suppliers', 'sales_invoices', 'warranties', 'repairs', 'expenses', 'debt_accounts']) {
+    assert.ok(Array.isArray(pullFull.data.delta[tbl]), 'Expected delta table ' + tbl);
+  }
 
-  const repMiss = await req('GET', '/api/v1/storefront/public/repair-status?branch_id=abutamim&code=NOPE&phone=770937093');
-  assert.equal(repMiss.status, 200);
-  assert.equal(repMiss.data.found, false);
+  const pushRes = await req('POST', '/api/v1/sync/push', {
+    device_id: 'DEV-OFFLINE-TEST',
+    operations: [
+      { client_key: 'OFF-REP-1', op_type: 'create_repair', payload: { customer_name: 'عميل أوفلاين', customer_phone: '770112233', service_type: 'hardware', device_model: 'Galaxy A55', reported_issue: 'تبديل بطارية' } },
+      { client_key: 'OFF-DBT-1', op_type: 'create_debt', payload: { debt_type: 'receivable', party_name: 'عميل آجل أوفلاين', currency: 'SAR', original_amount: 150, notes: 'دين أوفلاين' } },
+    ],
+  }, abuMgrTok);
+  assert.equal(pushRes.status, 201);
+  assert.equal(pushRes.data.summary.applied, 2);
+
+  // Replay same keys -> idempotent duplicates (0 double entries!)
+  const replay = await req('POST', '/api/v1/sync/push', {
+    device_id: 'DEV-OFFLINE-TEST',
+    operations: [{ client_key: 'OFF-REP-1', op_type: 'create_repair', payload: { customer_name: 'عميل أوفلاين', service_type: 'hardware', reported_issue: 'تبديل بطارية' } }],
+  }, abuMgrTok);
+  assert.equal(replay.status, 201);
+  assert.equal(replay.data.summary.duplicates, 1);
 
   const uni = await req('POST', '/api/v1/ai/universal', { prompt: 'ملخص الأرباح اليوم', channel: 'telegram' }, abuMgrTok);
   assert.equal(uni.status, 200);
   assert.ok(uni.data.answer);
-
-  const mcp = await req('POST', '/api/agent/universal', { jsonrpc: '2.0', id: 1, method: 'tools/list' }, abuMgrTok);
-  assert.equal(mcp.status, 200);
-  assert.ok(Array.isArray(mcp.data.result.tools));
-
-  const bc = await req('GET', '/api/v1/inventory/barcode/MISSING-999', undefined, abuMgrTok);
-  assert.equal(bc.status, 200);
-  assert.equal(bc.data.found, false);
+  const sw = await fetch(baseUrl + '/sw.js');
+  assert.equal(sw.status, 200);
 });

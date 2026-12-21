@@ -1,6 +1,6 @@
 {
   "name": "abu-tamim-foundation",
-  "version": "6.6.0",
+  "version": "6.7.0",
   "description": "Abu Tamim Unified Multi-Branch ERP & Store Platform (Clean Domain Architecture — Base Currency: SAR)",
   "private": true,
   "type": "commonjs",
@@ -17,7 +17,10 @@
     "test:db": "node --test tests/db/*.test.js",
     "test:security": "node --test tests/security/*.test.js",
     "test:integration": "node --test tests/integration/*.test.js",
-    "migrate:legacy": "node scripts/migrate-legacy-data.js"
+    "migrate:legacy": "node scripts/migrate-legacy-data.js",
+    "db:offline:init": "node scripts/offline-db-tool.js init",
+    "db:offline:verify": "node scripts/offline-db-tool.js verify",
+    "db:offline:backup": "node scripts/offline-db-tool.js backup"
   },
   "dependencies": {
     "@vercel/functions": "^1.5.0",

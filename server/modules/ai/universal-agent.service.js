@@ -13,8 +13,7 @@ async function callExternalLlmIfConfigured(prompt, erpAnswer) {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 9000);
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(gemKey)}`, {
-        method: 'POST', signal: ctrl.signal,
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: sysPrompt + '\n\nسؤال المستخدم: ' + prompt }] }] }),
       });
       clearTimeout(t);
@@ -33,8 +32,7 @@ async function callExternalLlmIfConfigured(prompt, erpAnswer) {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 9000);
       const r = await fetch(`${base}/chat/completions`, {
-        method: 'POST', signal: ctrl.signal,
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + openAiKey },
+        method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + openAiKey },
         body: JSON.stringify({ model, messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: prompt }] }),
       });
       clearTimeout(t);
@@ -50,7 +48,6 @@ async function callExternalLlmIfConfigured(prompt, erpAnswer) {
 
 async function handleUniversalAgent({ body, branchId, actor }) {
   const b = body || {};
-  // MCP JSON-RPC 2.0 compatibility (tools/list & tools/call)
   if (b.jsonrpc === '2.0' && b.method) {
     if (b.method === 'tools/list') {
       return {
@@ -76,25 +73,12 @@ async function handleUniversalAgent({ body, branchId, actor }) {
     }
     throw httpError(400, `Unsupported MCP method: ${b.method}`);
   }
-
-  // Telegram Bot update or generic omnichannel message (ChatGPT/Dify/Copilot/WhatsApp)
-  const prompt = String(
-    (b.message && b.message.text) || b.prompt || b.question || b.query || b.text || b.input || ''
-  ).trim();
+  const prompt = String((b.message && b.message.text) || b.prompt || b.question || b.query || b.text || b.input || '').trim();
   if (!prompt) throw httpError(400, 'أدخل نص الاستعلام (prompt / message / query)');
   const channel = String(b.channel || (b.message && b.message.chat ? 'telegram' : 'rest')).trim();
   const baseRes = await askAssistant({ branchId, prompt, actor });
   const enhanced = await callExternalLlmIfConfigured(prompt, baseRes.answer);
-  return {
-    ok: true,
-    channel,
-    provider: enhanced.provider,
-    intent: baseRes.intent,
-    scope_branch_id: baseRes.scope_branch_id,
-    answer: enhanced.answer,
-    context: baseRes.context,
-    created_at: baseRes.created_at,
-  };
+  return { ok: true, channel, provider: enhanced.provider, intent: baseRes.intent, scope_branch_id: baseRes.scope_branch_id, answer: enhanced.answer, context: baseRes.context, created_at: baseRes.created_at };
 }
 
 module.exports = { handleUniversalAgent };

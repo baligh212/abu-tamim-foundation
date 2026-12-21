@@ -1,86 +1,252 @@
 (function () {
   'use strict';
-  const CACHE_PREFIX = 'at-cache-v2:';
-  const QUEUE_KEY = 'at-offline-queue-v2';
-  const CACHEABLE_GET = /^\/api\/v1\/(branches|settings\/currency|inventory\/(categories|products|stock|movements)|imei|purchases\/(suppliers|invoices)|transfers|stocktakes|shifts|pos\/(sales|held-carts)|installments|returns|repairs|crm\/customers|accounting\/(expenses|debts|payroll|journal|accounts|trial-balance)|reports\/dashboard|storefront\/orders|ai\/insights|sync\/conflicts|mobile\/version)(\?|$)/;
-  const QUEUEABLE_POST = /^\/api\/v1\/(pos\/sales|repairs|accounting\/expenses|crm\/customers)$/;
+  const $ = (id) => document.getElementById(id);
+  const DEVICE_KEY = 'at_offline_device_id';
+  let deviceId = localStorage.getItem(DEVICE_KEY);
+  if (!deviceId) {
+    deviceId = 'DEV-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    try { localStorage.setItem(DEVICE_KEY, deviceId); } catch (e) {}
+  }
 
   let scopeKey = 'anon';
+  let activeBranchId = 'abutamim';
+  let syncing = false;
 
-  function setScope(user) {
+  // Register Service Worker for full Offline App-Shell loading
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+    });
+  }
+
+  function db() { return window.AtOfflineDB; }
+
+  function mapPostToOp(url) {
+    const clean = url.split('?')[0];
+    if (clean === '/api/v1/pos/sales') return 'create_sale';
+    if (clean === '/api/v1/repairs') return 'create_repair';
+    if (clean === '/api/v1/accounting/expenses') return 'create_expense';
+    if (clean === '/api/v1/crm/customers') return 'create_customer';
+    if (clean === '/api/v1/accounting/debts') return 'create_debt';
+    if (clean === '/api/v1/pos/held-carts') return 'create_held_cart';
+    if (clean === '/api/v1/inventory/products') return 'create_product';
+    return null;
+  }
+
+  async function setScope(user, defaultBranch) {
     scopeKey = user ? ((user.id || user.username || 'u') + ':' + (user.branch_id || 'all')) : 'anon';
-    updateIndicator();
+    activeBranchId = (user && user.branch_id) ? user.branch_id : (defaultBranch || 'abutamim');
+    if (user && db()) {
+      try { await db().setMeta('user_profile', user); } catch (e) {}
+    }
+    await updateIndicator();
   }
 
-  function saveCache(url, data) {
-    if (!CACHEABLE_GET.test(url)) return;
-    try { localStorage.setItem(CACHE_PREFIX + scopeKey + ':' + url, JSON.stringify({ t: Date.now(), data })); } catch (e) {}
+  async function getOfflineUser() {
+    if (!db()) return null;
+    try { return await db().getMeta('user_profile'); } catch (e) { return null; }
   }
 
-  function readCache(url) {
-    if (!CACHEABLE_GET.test(url)) return null;
+  async function saveApiSnapshot(url, data) {
+    if (!db()) return;
+    try { await db().put('api_snapshots', { cache_key: scopeKey + ':' + url, scope: scopeKey, url, data, updated_at: new Date().toISOString() }); } catch (e) {}
+  }
+
+  async function readOfflineGet(url) {
+    if (!db()) return null;
+    const clean = url.split('?')[0];
     try {
-      const raw = JSON.parse(localStorage.getItem(CACHE_PREFIX + scopeKey + ':' + url) || 'null');
-      return raw && raw.data ? raw.data : null;
+      // Live relational reads directly from IndexedDB stores (always includes local optimistic offline writes!)
+      if (clean === '/api/v1/auth/me') { const u = await db().getMeta('user_profile'); return u ? { ok: true, offline: true, user: u } : null; }
+      if (clean === '/api/v1/branches') { const rows = await db().getAll('branches'); if (rows.length) return { ok: true, offline: true, branches: rows }; }
+      if (clean === '/api/v1/settings/currency') { const cur = await db().getMeta('currency_config'); if (cur) return { ok: true, offline: true, base_currency: cur.base_currency, rates: cur.rates }; }
+      if (clean === '/api/v1/inventory/categories') { const rows = await db().getAll('categories'); if (rows.length) return { ok: true, offline: true, categories: rows }; }
+      if (clean === '/api/v1/inventory/products') { const rows = await db().getAll('products'); if (rows.length) return { ok: true, offline: true, products: rows }; }
+      if (clean === '/api/v1/inventory/stock') {
+        const [st, prods] = await Promise.all([db().getAll('branch_stock'), db().getAll('products')]);
+        const pMap = new Map(prods.map((p) => [p.id, p]));
+        return { ok: true, offline: true, stock: st.map((s) => ({ ...s, product_name: (pMap.get(s.product_id) && pMap.get(s.product_id).name) || s.product_id })) };
+      }
+      if (clean === '/api/v1/imei') {
+        const [units, prods] = await Promise.all([db().getAll('imei_units'), db().getAll('products')]);
+        const pMap = new Map(prods.map((p) => [p.id, p]));
+        return { ok: true, offline: true, units: units.map((u) => ({ ...u, product_name: u.product_name || (pMap.get(u.product_id) && pMap.get(u.product_id).name) || '', status_label: u.status_label || u.status })) };
+      }
+      if (clean.startsWith('/api/v1/inventory/barcode/')) {
+        return await db().lookupBarcodeOrImei(decodeURIComponent(clean.slice('/api/v1/inventory/barcode/'.length)));
+      }
+      if (clean.startsWith('/api/v1/warranties/verify/')) {
+        const w = await db().verifyWarrantyOffline(decodeURIComponent(clean.slice('/api/v1/warranties/verify/'.length)));
+        if (w) return { ok: true, offline: true, warranty: w };
+      }
+      if (clean === '/api/v1/pos/sales') { const rows = await db().getAll('sales_invoices'); return { ok: true, offline: true, sales: rows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))) }; }
+      if (clean === '/api/v1/pos/held-carts') { return { ok: true, offline: true, carts: (await db().getAll('held_carts')).filter((c) => c.status === 'held') }; }
+      if (clean === '/api/v1/installments') { return { ok: true, offline: true, plans: await db().getAll('installment_plans') }; }
+      if (clean === '/api/v1/repairs') { const rows = await db().getAll('repair_tickets'); return { ok: true, offline: true, tickets: rows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))) }; }
+      if (clean === '/api/v1/crm/customers') { return { ok: true, offline: true, customers: await db().getAll('customers') }; }
+      if (clean === '/api/v1/accounting/expenses') { const rows = await db().getAll('expenses'); return { ok: true, offline: true, expenses: rows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))) }; }
+      if (clean === '/api/v1/accounting/debts') { return { ok: true, offline: true, debts: await db().getAll('debt_accounts') }; }
+      if (clean === '/api/v1/purchases/suppliers') { return { ok: true, offline: true, suppliers: await db().getAll('suppliers') }; }
+      // Fallback to IndexedDB api_snapshots
+      const snap = await db().get('api_snapshots', scopeKey + ':' + url);
+      return snap ? snap.data : null;
     } catch (e) { return null; }
   }
 
-  function getQueue() {
-    try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch (e) { return []; }
+  async function enqueueOfflineWrite(url, opts) {
+    const opType = mapPostToOp(url);
+    if (!opType || !db()) return null;
+    let payload = {};
+    try { payload = JSON.parse((opts && opts.body) || '{}'); } catch (e) {}
+    const branchId = payload.branch_id || activeBranchId || 'abutamim';
+    const clientKey = 'CK-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+    const record = { client_key: clientKey, scope: scopeKey, branch_id: branchId, op_type: opType, url, payload, status: 'pending', created_at: new Date().toISOString() };
+    await db().put('outbox_queue', record);
+    const optimistic = await db().applyLocalOptimistic(opType, payload, branchId, clientKey);
+    await updateIndicator();
+    await renderOfflinePanel();
+    return { ok: true, offline_queued: true, client_key: clientKey, ...optimistic, message: 'تم الحفظ في قاعدة البيانات المحلية بدون إنترنت وستتم المزامنة تلقائياً ✓' };
   }
 
-  function saveQueue(arr) {
-    try { localStorage.setItem(QUEUE_KEY, JSON.stringify(arr)); } catch (e) {}
-    updateIndicator();
+  async function syncPull(fullReset) {
+    if (!window.AtErp || !db() || navigator.onLine === false) return null;
+    const since = fullReset ? '' : ((await db().getMeta('last_sync_at')) || '');
+    const qs = new URLSearchParams();
+    if (activeBranchId) qs.set('branch_id', activeBranchId);
+    if (since) qs.set('since', since);
+    const bundle = await window.AtErp.api('/api/v1/sync/pull?' + qs.toString(), { _raw: true });
+    await db().applyDeltaBundle(bundle);
+    await updateIndicator();
+    await renderOfflinePanel();
+    return bundle;
   }
 
-  function enqueue(url, opts) {
-    if (!opts || (opts.method || 'GET').toUpperCase() !== 'POST' || !QUEUEABLE_POST.test(url)) return null;
-    const q = getQueue();
-    const id = 'OFF-' + Date.now().toString(36).toUpperCase();
-    q.push({ id, scope: scopeKey, url, body: opts.body || '{}', created_at: new Date().toISOString() });
-    saveQueue(q);
-    return { ok: true, offline_queued: true, queue_id: id, message: 'تم حفظ العملية محلياً بدون إنترنت وستُرسل تلقائياً عند عودة الاتصال' };
+  async function syncPush(toastFn, reloadFn) {
+    if (!window.AtErp || !db() || syncing) return;
+    if (navigator.onLine === false) return toastFn && toastFn('أنت غير متصل بالإنترنت حالياً — البيانات محفوظة بأمان في الجهاز', true);
+    syncing = true;
+    try {
+      const all = await db().getAll('outbox_queue');
+      const mine = all.filter((x) => x.scope === scopeKey && x.status === 'pending').sort((a, b) => a.created_at.localeCompare(b.created_at));
+      if (!mine.length) {
+        await updateIndicator();
+        return;
+      }
+      // Group operations by branch_id for strict branch isolation
+      const byBranch = {};
+      for (const item of mine) {
+        const br = item.branch_id || activeBranchId || 'abutamim';
+        if (!byBranch[br]) byBranch[br] = [];
+        byBranch[br].push(item);
+      }
+      let totalApplied = 0, totalConflicts = 0;
+      for (const [brId, ops] of Object.entries(byBranch)) {
+        const res = await window.AtErp.api('/api/v1/sync/push', {
+          method: 'POST', _skipQueue: true,
+          body: JSON.stringify({
+            branch_id: brId, device_id: deviceId,
+            operations: ops.map((o) => ({ client_key: o.client_key, op_type: o.op_type, payload: o.payload })),
+          }),
+        });
+        for (const r of (res.results || [])) {
+          if (r.status === 'applied' || r.status === 'duplicate') {
+            await db().del('outbox_queue', r.client_key);
+            totalApplied++;
+          } else {
+            const orig = ops.find((x) => x.client_key === r.client_key);
+            if (orig) { orig.status = 'conflict'; orig.reason = r.reason || 'تعارض'; await db().put('outbox_queue', orig); }
+            totalConflicts++;
+          }
+        }
+      }
+      await syncPull(false);
+      if (toastFn) {
+        if (totalConflicts) toastFn('تمت مزامنة ' + totalApplied + ' عملية، ويوجد ' + totalConflicts + ' تعارض للمراجعة', true);
+        else if (totalApplied) toastFn('تمت مزامنة ' + totalApplied + ' عملية بنجاح مع الخادم ✓');
+      }
+      if (reloadFn) await reloadFn();
+    } finally {
+      syncing = false;
+      await updateIndicator();
+      await renderOfflinePanel();
+    }
   }
 
-  function updateIndicator() {
-    const pill = document.getElementById('net-pill');
-    if (!pill) return;
-    const q = getQueue().filter((x) => x.scope === scopeKey);
+  async function updateIndicator() {
+    const pill = $('net-pill'); if (!pill) return;
+    let pending = 0;
+    try { if (db()) pending = (await db().getAll('outbox_queue')).filter((x) => x.scope === scopeKey).length; } catch (e) {}
     const online = navigator.onLine !== false;
     pill.classList.remove('hidden');
-    pill.classList.toggle('offline', !online || q.length > 0);
-    if (!online) pill.textContent = '● أوفلاين' + (q.length ? ' (' + q.length + ')' : '');
-    else if (q.length) pill.textContent = '↻ مزامنة (' + q.length + ')';
-    else pill.textContent = '● متصل';
+    pill.classList.toggle('offline', !online || pending > 0);
+    if (!online) pill.textContent = '● أوفلاين (DB)' + (pending ? ' · ' + pending : '');
+    else if (pending) pill.textContent = '↻ مزامنة (' + pending + ')';
+    else pill.textContent = '● متصل (DB ✓)';
   }
 
-  async function flushQueue(apiFn, toastFn, reloadFn) {
-    if (navigator.onLine === false) return toastFn && toastFn('لا يوجد اتصال بالإنترنت حالياً', true);
-    const all = getQueue();
-    const mine = all.filter((x) => x.scope === scopeKey);
-    const others = all.filter((x) => x.scope !== scopeKey);
-    if (!mine.length) return updateIndicator();
-    const remaining = [];
-    let synced = 0;
-    for (const item of mine) {
-      try {
-        await apiFn(item.url, { method: 'POST', body: item.body, _skipQueue: true });
-        synced++;
-      } catch (e) {
-        remaining.push(item);
+  async function renderOfflinePanel() {
+    const box = $('offline-db-stats'), qBox = $('offline-outbox-list');
+    if (!box || !db()) return;
+    try {
+      const st = await db().getStats();
+      const c = st.counts || {};
+      box.innerHTML =
+        '<div class="row-item"><b>الحالة:</b> ' + (navigator.onLine !== false ? '<span class="pill ok">متصل بالخادم</span>' : '<span class="pill err">وضع عدم الاتصال (IndexedDB نشط)</span>') +
+        ' · <b>المساحة:</b> ' + st.usage_mb + ' MB / ' + (st.quota_mb || '∞') + ' MB · <b>آخر مزامنة:</b> ' + (st.last_sync_at ? st.last_sync_at.slice(0, 19).replace('T', ' ') : 'لم تُسحب بعد') + '</div>' +
+        '<div class="row-item">إجمالي السجلات المحلية: <b>' + st.total_rows + '</b> · طابور الإرسال المعلّق: <b>' + st.pending_outbox + '</b>' +
+        '<div class="muted">المنتجات: ' + (c.products || 0) + ' · أرصدة الفروع: ' + (c.branch_stock || 0) + ' · IMEI: ' + (c.imei_units || 0) + ' · العملاء: ' + (c.customers || 0) + ' · المبيعات: ' + (c.sales_invoices || 0) + ' · الصيانة: ' + (c.repair_tickets || 0) + ' · الضمانات: ' + (c.warranties || 0) + ' · المصروفات: ' + (c.expenses || 0) + ' · الديون: ' + (c.debt_accounts || 0) + '</div></div>';
+      if (qBox) {
+        const mine = (st.outbox || []).filter((x) => x.scope === scopeKey);
+        qBox.innerHTML = mine.map((o) => '<div class="row-item"><b>' + o.op_type + '</b> (' + o.branch_id + ') <span class="pill' + (o.status === 'conflict' ? ' err' : ' warn') + '">' + o.status + '</span><div class="muted">' + o.client_key + ' · ' + String(o.created_at || '').slice(0, 19).replace('T', ' ') + (o.reason ? (' — ' + o.reason) : '') + '</div></div>').join('') || '<p class="muted">لا توجد عمليات معلّقة في طابور الإرسال — كل البيانات متزامنة ✓</p>';
       }
-    }
-    saveQueue(others.concat(remaining));
-    if (synced && toastFn) toastFn('تمت مزامنة ' + synced + ' عملية محفوظة بنجاح ✓');
-    if (synced && reloadFn) reloadFn();
+    } catch (e) {}
   }
 
+  function bindPanelActions() {
+    if ($('btn-off-pull')) $('btn-off-pull').addEventListener('click', async () => {
+      try { await syncPull(true); if (window.AtErp) window.AtErp.toast('تم سحب نسخة كاملة لقاعدة البيانات المحلية (IndexedDB) ✓'); } catch (e) { if (window.AtErp) window.AtErp.toast(e.message, true); }
+    });
+    if ($('btn-off-push')) $('btn-off-push').addEventListener('click', () => {
+      if (window.AtErp) syncPush(window.AtErp.toast, window.AtErp.reloadConsole).catch((e) => window.AtErp.toast(e.message, true));
+    });
+    if ($('btn-off-export')) $('btn-off-export').addEventListener('click', async () => {
+      try {
+        const dump = await db().exportBackupJson();
+        const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'abu-tamim-offline-db-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click();
+        if (window.AtErp) window.AtErp.toast('تم تصدير النسخة الاحتياطية لقاعدة البيانات المحلية ✓');
+      } catch (e) { if (window.AtErp) window.AtErp.toast(e.message, true); }
+    });
+    if ($('off-import-file')) $('off-import-file').addEventListener('change', (ev) => {
+      const f = ev.target.files && ev.target.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = async () => {
+        try {
+          const n = await db().importBackupJson(JSON.parse(String(rd.result || '{}')));
+          await renderOfflinePanel();
+          if (window.AtErp) { window.AtErp.toast('تم استيراد ' + n + ' سجل إلى قاعدة البيانات المحلية ✓'); await window.AtErp.reloadConsole(); }
+        } catch (e) { if (window.AtErp) window.AtErp.toast(e.message, true); }
+      };
+      rd.readAsText(f, 'utf-8');
+    });
+    if ($('btn-off-clear')) $('btn-off-clear').addEventListener('click', async () => {
+      try {
+        await db().clearReadCacheOnly();
+        await renderOfflinePanel();
+        if (window.AtErp) window.AtErp.toast('تم مسح الكاش المحلي مع الحفاظ على العمليات المعلّقة ✓');
+      } catch (e) { if (window.AtErp) window.AtErp.toast(e.message, true); }
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', bindPanelActions);
   window.addEventListener('online', () => {
     updateIndicator();
-    if (window.AtErp) flushQueue(window.AtErp.api, window.AtErp.toast, window.AtErp.reloadConsole);
+    if (window.AtErp) syncPush(window.AtErp.toast, window.AtErp.reloadConsole).catch(() => {});
   });
-  window.addEventListener('offline', updateIndicator);
+  window.addEventListener('offline', () => { updateIndicator(); renderOfflinePanel(); });
 
-  window.AtOffline = { setScope, saveCache, readCache, enqueue, flushQueue, updateIndicator, getQueue };
+  window.AtOffline = { setScope, getOfflineUser, saveApiSnapshot, readOfflineGet, enqueueOfflineWrite, syncPull, syncPush, updateIndicator, renderOfflinePanel };
 })();

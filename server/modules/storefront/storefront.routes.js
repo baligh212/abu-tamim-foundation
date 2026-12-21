@@ -48,10 +48,8 @@ function createStorefrontRouter() {
   }));
 
   router.get('/public/repair-status', rateLimit({ windowMs: 60000, max: 30, prefix: 'sf_rep' }), ah(async (req, res) => {
-    const out = await lookupPublicRepairStatus({ branchId: req.query.branch_id || '', code: req.query.code || '', phone: req.query.phone || '' });
-    res.json({ ok: true, ...out });
+    res.json({ ok: true, ...(await lookupPublicRepairStatus({ branchId: req.query.branch_id || '', code: req.query.code || '', phone: req.query.phone || '' })) });
   }));
-
   router.get('/public/maintenance-prices', rateLimit({ windowMs: 60000, max: 60, prefix: 'sf_mp' }), ah(async (req, res) => {
     res.json({ ok: true, ...(await getPublicMaintenancePrices()) });
   }));

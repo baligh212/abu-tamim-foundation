@@ -289,29 +289,19 @@ async function lookupPublicRepairStatus({ branchId, code, phone }) {
   return {
     found: true,
     ticket: {
-      ticket_no: match.ticket_no,
-      branch_id: match.branch_id,
-      branch_name: match.branch_name,
-      status: match.status,
-      status_label: REPAIR_STATUS_LABELS[match.status] || match.status,
+      ticket_no: match.ticket_no, branch_id: match.branch_id, branch_name: match.branch_name,
+      status: match.status, status_label: REPAIR_STATUS_LABELS[match.status] || match.status,
       device_model: [match.device_brand, match.device_model].filter(Boolean).join(' '),
-      reported_issue: match.reported_issue,
-      total_base: Number(match.total_base) || 0,
-      due_base: Number(match.due_base) || 0,
-      base_currency: match.base_currency || 'SAR',
-      estimated_ready_at: match.estimated_ready_at || '',
-      created_at: match.created_at,
+      reported_issue: match.reported_issue, total_base: Number(match.total_base) || 0,
+      due_base: Number(match.due_base) || 0, base_currency: match.base_currency || 'SAR',
+      estimated_ready_at: match.estimated_ready_at || '', created_at: match.created_at,
     },
   };
 }
 
 async function getPublicMaintenancePrices() {
   const cfg = await getCurrencyConfig(db);
-  return {
-    base_currency: cfg.baseCurrency,
-    rates: cfg.rates,
-    items: DEFAULT_MAINTENANCE_PRICES.map((x) => ({ ...x, price_sar: cleanMaintenancePrice(x.price_sar) })),
-  };
+  return { base_currency: cfg.baseCurrency, rates: cfg.rates, items: DEFAULT_MAINTENANCE_PRICES.map((x) => ({ ...x, price_sar: cleanMaintenancePrice(x.price_sar) })) };
 }
 
 module.exports = {

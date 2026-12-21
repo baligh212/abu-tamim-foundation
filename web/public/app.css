@@ -65,12 +65,10 @@ body.win-open{overflow:hidden}
 .card{background:var(--card);border:1px solid var(--border);border-radius:15px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
 .card h2,.card h3,.card h4{margin:0 0 10px;color:var(--navy);font-size:1rem}
 .card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.card-head h3{margin:0}
-.muted{color:var(--muted);font-size:.84rem}
-.auto-hint{font-size:.75rem;color:var(--royal);font-weight:700}
+.muted{color:var(--muted);font-size:.84rem}.auto-hint{font-size:.75rem;color:var(--royal);font-weight:700}
 .form-grid{display:grid;gap:10px}.form-row-2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .form-grid label{display:grid;gap:4px;font-size:.83rem;font-weight:700;color:var(--navy)}
-.input-act{display:flex;gap:6px;align-items:center}
-.input-act input{flex:1}
+.input-act{display:flex;gap:6px;align-items:center}.input-act input{flex:1}
 .form-grid input,.form-grid select,.form-grid textarea{width:100%;min-height:42px;padding:9px 11px;border:1.5px solid var(--border);border-radius:10px;font:inherit;font-size:.9rem;background:var(--surface);color:var(--text)}
 .form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus{outline:none;border-color:var(--royal);background:#fff}
 .form-grid textarea{font-family:monospace;font-size:.84rem;direction:ltr;min-height:76px}
@@ -105,11 +103,9 @@ body.win-open{overflow:hidden}
 .data-table{width:100%;border-collapse:collapse;font-size:.82rem;min-width:300px}
 .data-table th,.data-table td{padding:7px 7px;border-bottom:1px solid #E2ECF8;text-align:right}
 .data-table th{background:#F1F6FD;color:var(--navy);font-weight:800}
-/* Side-by-Side Floating Quick Action Bar (Gemini AI + Barcode/Voice Scanner) */
 .fab-dock{position:fixed;bottom:14px;left:14px;z-index:50;display:flex;gap:8px;align-items:center}
 .fab-pill{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;border:0;font:inherit;font-size:.82rem;font-weight:800;color:#fff;cursor:pointer;box-shadow:0 8px 22px rgba(10,37,64,.28);touch-action:manipulation}
-.fab-ai{background:linear-gradient(135deg,#154498,#4F46E5)}
-.fab-scan{background:linear-gradient(135deg,#0F766E,#0D9488)}
+.fab-ai{background:linear-gradient(135deg,#154498,#4F46E5)}.fab-scan{background:linear-gradient(135deg,#0F766E,#0D9488)}
 .scan-video{width:100%;max-height:240px;border-radius:12px;background:#0A2540;object-fit:cover;margin-bottom:10px}
 @media(max-width:768px){.kpi-strip{grid-template-columns:repeat(2,1fr);gap:8px}}
 @media(max-width:640px){

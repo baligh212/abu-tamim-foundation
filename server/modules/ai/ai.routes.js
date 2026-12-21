@@ -27,8 +27,7 @@ function createAiRouter() {
   }));
 
   router.post('/universal', requireAuth, enforceBranchScope, requirePerm('ai', 'create'), txh(async (req, res) => {
-    const out = await handleUniversalAgent({ body: req.body, branchId: req.branchScope, actor: req.user });
-    res.json(out);
+    res.json(await handleUniversalAgent({ body: req.body, branchId: req.branchScope, actor: req.user }));
   }));
 
   return router;

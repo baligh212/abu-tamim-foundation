@@ -59,6 +59,7 @@ function createApp() {
   app.get('/print', (req, res) => sendFreshHtml(res, path.join(webDir, 'print.html')));
   app.get('/quote', (req, res) => sendFreshHtml(res, path.join(webDir, 'quote.html')));
   app.get('/quote/:token', (req, res) => sendFreshHtml(res, path.join(webDir, 'quote.html')));
+  app.get('/sw.js', (req, res) => { res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate'); res.setHeader('Service-Worker-Allowed', '/'); res.sendFile(path.join(webDir, 'sw.js')); });
   app.use(express.static(webDir, {
     etag: true,
     setHeaders(res, filePath) {
