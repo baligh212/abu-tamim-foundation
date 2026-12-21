@@ -1,4 +1,4 @@
-# Fly.io Production Configuration — Abu Tamim Unified ERP & Storefront (v6.1.5)
+# Fly.io Production Configuration — Abu Tamim Unified ERP & Storefront (v6.2.0)
 app = "abu-tamim-foundation"
 primary_region = "sjc"
 
@@ -17,14 +17,6 @@ primary_region = "sjc"
   SESSION_TTL_DAYS = "7"
   LOGIN_MAX_ATTEMPTS = "5"
   LOGIN_LOCKOUT_MINUTES = "15"
-
-# Persistent storage note:
-# Option A (Recommended): Set PostgreSQL DATABASE_URL via `fly secrets set DATABASE_URL="postgres://..."`
-# Option B (SQLite on Fly Volume): Run `fly volumes create abutamim_data --region fra --size 1`
-#   then uncomment the two lines below before running `fly deploy`:
-# [[mounts]]
-#   source = "abutamim_data"
-#   destination = "/app/data"
 
 [http_service]
   internal_port = 3000

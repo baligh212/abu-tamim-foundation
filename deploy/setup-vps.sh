@@ -17,13 +17,7 @@ POSTGRES_PASSWORD=$(openssl rand -hex 20)
 POSTGRES_DB=abutamim_erp
 JWT_SECRET=$(openssl rand -hex 32)
 DEFAULT_BASE_CURRENCY=SAR
-DEFAULT_FX_USD_TO_SAR=3.75
-DEFAULT_FX_SAR_TO_YER=530
 EOF
   chmod 600 .env
 fi
 docker compose up -d --build
-mkdir -p /var/backups/abutamim-erp
-CRON_CMD="0 3 * * * cd $(pwd) && docker compose exec -T postgres pg_dump -U abutamim_erp abutamim_erp | gzip > /var/backups/abutamim-erp/erp-\$(date +\%F).sql.gz && find /var/backups/abutamim-erp -mtime +14 -delete"
-(crontab -l 2>/dev/null | grep -v 'abutamim-erp' || true; echo "$CRON_CMD") | crontab -
-echo "LIVE: https://${DOMAIN}/ (Store) | https://${DOMAIN}/erp (Admin)"

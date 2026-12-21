@@ -4,8 +4,15 @@
   const TOKEN_KEY = 'at_erp_token_v1';
   let token = localStorage.getItem(TOKEN_KEY) || '';
   let currentUser = null;
+  let cachedProducts = [];
+  let cachedBranches = [];
+
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  function toast(msg, isErr) { const el = $('toast'); if (!el) return; el.textContent = msg; el.classList.toggle('err', Boolean(isErr)); el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 4000); }
+  function toast(msg, isErr) {
+    const el = $('toast'); if (!el) return;
+    el.textContent = msg; el.classList.toggle('err', Boolean(isErr)); el.classList.remove('hidden');
+    setTimeout(() => el.classList.add('hidden'), 4500);
+  }
   async function api(url, opts = {}) {
     const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
     if (token) headers.Authorization = 'Bearer ' + token;
@@ -19,11 +26,29 @@
     return '<div class="row-actions"><a class="btn-print" href="/print?type=' + type + '&' + paramKey + '=' + q + '&size=80mm" target="_blank" rel="noopener">🖨️ حراري 80mm</a><a class="btn-print" href="/print?type=' + type + '&' + paramKey + '=' + q + '&size=a4" target="_blank" rel="noopener">📄 طباعة A4</a></div>';
   }
 
+  function populateSelects() {
+    const brOpts = cachedBranches.map((b) => '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>').join('');
+    for (const id of ['st-branch', 'br-edit-id', 'pos-branch', 'mig-branch']) {
+      if ($(id)) $(id).innerHTML = brOpts;
+    }
+    const prOpts = cachedProducts.map((p) => '<option value="' + esc(p.id) + '" data-price="' + p.retail_price + '" data-name="' + esc(p.name) + '">' + esc(p.name) + ' (' + p.retail_price + ' ' + esc(p.price_currency) + ')</option>').join('');
+    if ($('pos-product')) $('pos-product').innerHTML = prOpts || '<option value="">أضف صنفاً أولاً من المخزون</option>';
+    if ($('sfp-product')) $('sfp-product').innerHTML = prOpts || '<option value="">أضف صنفاً أولاً من المخزون</option>';
+    if (cachedProducts.length && $('pos-pay-amt') && !$('pos-pay-amt').value) {
+      $('pos-pay-amt').value = String(cachedProducts[0].retail_price || '');
+    }
+    if (cachedProducts.length && $('sfp-title') && !$('sfp-title').value) {
+      $('sfp-title').value = cachedProducts[0].name || '';
+    }
+  }
+
   async function loadInventoryTab() {
     try {
-      const [cats, prods, st] = await Promise.all([api('/api/v1/inventory/categories'), api('/api/v1/inventory/products?limit=40'), api('/api/v1/inventory/stock')]);
+      const [cats, prods, st] = await Promise.all([api('/api/v1/inventory/categories'), api('/api/v1/inventory/products?limit=60'), api('/api/v1/inventory/stock')]);
+      cachedProducts = prods.products || [];
+      populateSelects();
       $('pr-cat').innerHTML = (cats.categories || []).map((c) => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('');
-      $('list-products').innerHTML = (prods.products || []).map((p) => '<div class="row-item"><b>' + esc(p.name) + '</b> (' + esc(p.sku) + ')<div class="muted">' + esc(p.condition_label) + ' · ' + p.retail_price + ' ' + esc(p.price_currency) + '</div></div>').join('') || '<p class="muted">لا توجد أصناف.</p>';
+      $('list-products').innerHTML = cachedProducts.map((p) => '<div class="row-item"><b>' + esc(p.name) + '</b> (' + esc(p.sku) + ')<div class="muted">' + esc(p.condition_label) + ' · ' + p.retail_price + ' ' + esc(p.price_currency) + '</div></div>').join('') || '<p class="muted">لا توجد أصناف.</p>';
       $('list-stock').innerHTML = (st.stock || []).map((s) => '<div class="row-item"><b>' + esc(s.product_name) + '</b> — ' + esc(s.branch_id) + '<div class="muted">المتاح: <b>' + s.qty_on_hand + '</b></div></div>').join('') || '<p class="muted">لا توجد أرصدة.</p>';
     } catch (e) {}
   }
@@ -31,7 +56,11 @@
   async function loadPosTab() {
     try {
       const [sales, held, inst, shifts] = await Promise.all([api('/api/v1/pos/sales?limit=20'), api('/api/v1/pos/held-carts'), api('/api/v1/installments'), api('/api/v1/shifts?status=open')]);
-      $('shift-status').innerHTML = (shifts.shifts || []).map((s) => '<div class="row-item"><b>' + esc(s.shift_no) + '</b> — ' + esc(s.branch_id) + '</div>').join('') || '<p class="muted">لا توجد وردية مفتوحة.</p>';
+      const openShifts = shifts.shifts || [];
+      $('shift-status').innerHTML = openShifts.map((s) => '<div class="row-item"><b>' + esc(s.shift_no) + '</b> — فرع ' + esc(s.branch_id) + ' (افتتاحي: ' + s.opening_total_base + ' ' + esc(s.base_currency) + ')</div>').join('') || '<p class="muted">لا توجد وردية مفتوحة — افتح وردية للبدء بالبيع.</p>';
+      if ($('shc-id')) {
+        $('shc-id').innerHTML = openShifts.map((s) => '<option value="' + esc(s.id) + '">' + esc(s.shift_no) + ' — ' + esc(s.branch_id) + '</option>').join('') || '<option value="">لا توجد وردية مفتوحة</option>';
+      }
       $('list-sales').innerHTML = (sales.sales || []).map((s) => '<div class="row-item"><b>' + esc(s.invoice_no) + '</b> — ' + esc(s.customer_name || 'عميل نقدي') + ' · <b>' + s.base_total_amount + ' ' + esc(s.base_currency) + '</b>' + printLinks('sale', 'id', s.id) + '</div>').join('') || '<p class="muted">لا توجد مبيعات.</p>';
       $('list-held').innerHTML = (held.carts || []).map((c) => '<div class="row-item"><b>' + esc(c.hold_no) + '</b> — ' + esc(c.customer_name) + '</div>').join('') || '<p class="muted">لا توجد سلات معلّقة.</p>';
       $('list-installments').innerHTML = (inst.plans || []).map((p) => '<div class="row-item"><b>' + esc(p.plan_no) + '</b> — المتبقي: ' + p.remaining_base + ' ' + esc(p.base_currency) + '</div>').join('') || '<p class="muted">لا توجد خطط تقسيط.</p>';
@@ -60,10 +89,18 @@
   async function loadGrowthTab() {
     try {
       const [ords, ins, conf, ver] = await Promise.all([api('/api/v1/storefront/orders'), api('/api/v1/ai/insights'), api('/api/v1/sync/conflicts?status=open'), api('/api/v1/mobile/version')]);
-      $('list-sf-orders').innerHTML = (ords.orders || []).map((o) => '<div class="row-item"><b>' + esc(o.order_no) + '</b> — ' + esc(o.customer_name) + ' (' + esc(o.status) + ') · ' + o.base_total_amount + ' ' + esc(o.base_currency) + '</div>').join('') || '<p class="muted">لا توجد طلبات متجر إلكتروني بعد.</p>';
+      const statuses = ords.statuses || [{ key: 'confirmed', label: 'مؤكّد' }, { key: 'preparing', label: 'قيد التجهيز' }, { key: 'ready', label: 'جاهز' }, { key: 'completed', label: 'مكتمل' }, { key: 'cancelled', label: 'ملغى' }];
+      $('list-sf-orders').innerHTML = (ords.orders || []).map((o) =>
+        '<div class="row-item"><b>' + esc(o.order_no) + '</b> — ' + esc(o.customer_name) + ' (' + esc(o.customer_phone) + ') · <b>' + o.base_total_amount + ' ' + esc(o.base_currency) + '</b>' +
+          '<div class="row-actions">' +
+            '<select class="ord-status-sel" data-ord-id="' + esc(o.id) + '">' + statuses.map((st) => '<option value="' + esc(st.key) + '"' + (st.key === o.status ? ' selected' : '') + '>' + esc(st.label) + '</option>').join('') + '</select>' +
+            '<button type="button" class="btn-print btn-upd-ord" data-ord-id="' + esc(o.id) + '">تحديث الحالة</button>' +
+          '</div>' +
+        '</div>'
+      ).join('') || '<p class="muted">لا توجد طلبات متجر إلكتروني بعد.</p>';
       $('list-ai-insights').innerHTML = (ins.recommendations || []).map((r) => '<div class="row-item"><b>' + esc(r.title) + '</b><div class="muted">' + esc(r.detail) + '</div></div>').join('');
       $('sync-conflicts-box').innerHTML = (conf.conflicts || []).map((c) => '<div class="row-item"><b>' + esc(c.conflict_no) + '</b> · ' + esc(c.reason) + '</div>').join('') || '<p class="muted">لا توجد تعارضات مزامنة مفتوحة ✓</p>';
-      $('android-ver-box').innerHTML = ver.latest ? '<div class="row-item"><b>Android App:</b> ' + esc(ver.latest.app_id) + ' v' + esc(ver.latest.version_name) + ' (code ' + ver.latest.version_code + ')</div>' : '';
+      $('android-ver-box').innerHTML = ver.latest ? '<div class="row-item"><b>الإصدار النشط حالياً:</b> ' + esc(ver.latest.app_id) + ' v' + esc(ver.latest.version_name) + ' (code ' + ver.latest.version_code + ')</div>' : '';
     } catch (e) {}
   }
 
@@ -71,11 +108,13 @@
     currentUser = (await api('/api/v1/auth/me')).user;
     $('hdr-user').textContent = currentUser.name + ' (' + (currentUser.is_super_admin ? 'المدير العام' : currentUser.branch_id) + ')';
     $('hdr-user').classList.remove('hidden'); $('btn-logout').classList.remove('hidden'); showView('view-console');
+    if ($('totp-status')) $('totp-status').textContent = currentUser.totp_enabled ? 'الحالة: التحقق الثنائي مفعّل ومؤمّن ✓' : 'الحالة: غير مفعّل بعد — يُنصح بتفعيله فوراً';
     const [br, cur] = await Promise.all([api('/api/v1/branches'), api('/api/v1/settings/currency')]);
+    cachedBranches = br.branches || [];
     $('hdr-cur').textContent = cur.base_currency; $('cur-base').value = cur.base_currency; $('cur-usd-sar').value = cur.rates.usdToSar; $('cur-sar-yer').value = cur.rates.sarToYer;
-    $('list-branches').innerHTML = (br.branches || []).map((b) => '<div class="row-item"><b>' + esc(b.name) + '</b> (' + esc(b.code) + ')<div class="muted">' + esc(b.address) + (b.hours ? ' · ' + esc(b.hours) : '') + ' · ' + esc(b.phones) + '</div></div>').join('');
-    $('st-branch').innerHTML = (br.branches || []).map((b) => '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>').join('');
-    try { const st = await api('/api/v1/staff'); $('list-staff').innerHTML = (st.staff || []).map((s) => '<div class="row-item"><b>' + esc(s.name) + '</b> (' + esc(s.username) + ') — ' + esc(s.branch_id) + ' · ' + esc(s.role) + '</div>').join('') || '<p class="muted">لا يوجد موظفون.</p>'; } catch (e) {}
+    $('list-branches').innerHTML = cachedBranches.map((b) => '<div class="row-item"><b>' + esc(b.name) + '</b> (' + esc(b.code) + ')<div class="muted">' + esc(b.address) + (b.hours ? ' · ' + esc(b.hours) : '') + ' · ' + esc(b.phones) + '</div></div>').join('');
+    populateSelects();
+    try { const st = await api('/api/v1/staff'); $('list-staff').innerHTML = (st.staff || []).map((s) => '<div class="row-item"><b>' + esc(s.name) + '</b> (' + esc(s.username) + ') — ' + esc(s.branch_id) + ' · ' + esc(s.role) + (s.has_pin ? ' · PIN ✓' : '') + '</div>').join('') || '<p class="muted">لا يوجد موظفون.</p>'; } catch (e) {}
     try { const au = await api('/api/v1/audit?limit=15'); $('list-audit').innerHTML = (au.logs || []).map((l) => '<div class="row-item"><b>' + esc(l.action) + '</b> · ' + esc(l.summary) + '</div>').join('') || '<p class="muted">لا توجد عمليات.</p>'; } catch (e) {}
     await Promise.all([loadInventoryTab(), loadPosTab(), loadRepairsTab(), loadAccountingTab(), loadGrowthTab()]);
   }
@@ -90,12 +129,29 @@
   });
 
   $('form-setup').addEventListener('submit', async (e) => { e.preventDefault(); try { const d = await api('/api/v1/auth/setup', { method: 'POST', body: JSON.stringify({ name: $('su-name').value, username: $('su-user').value, password: $('su-pass').value }) }); token = d.token; localStorage.setItem(TOKEN_KEY, token); toast('تم إنشاء حساب المدير العام بنجاح'); await loadConsole(); } catch (err) { toast(err.message, true); } });
-  $('form-login').addEventListener('submit', async (e) => { e.preventDefault(); try { const d = await api('/api/v1/auth/login', { method: 'POST', body: JSON.stringify({ username: $('li-user').value, password: $('li-pass').value }) }); token = d.token; localStorage.setItem(TOKEN_KEY, token); toast('مرحباً ' + d.user.name); await loadConsole(); } catch (err) { toast(err.message, true); } });
+  $('form-login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const payload = { username: $('li-user').value, password: $('li-pass').value };
+      const totpVal = ($('li-totp') && $('li-totp').value || '').trim();
+      if (totpVal) payload.totp_code = totpVal;
+      const d = await api('/api/v1/auth/login', { method: 'POST', body: JSON.stringify(payload) });
+      if (d.requires_2fa) {
+        $('li-totp-wrap').classList.remove('hidden');
+        $('li-totp').focus();
+        return toast(d.message || 'أدخل رمز التحقق الثنائي (6 أرقام)', false);
+      }
+      token = d.token; localStorage.setItem(TOKEN_KEY, token);
+      $('li-totp-wrap').classList.add('hidden');
+      if ($('li-totp')) $('li-totp').value = '';
+      toast('مرحباً ' + d.user.name); await loadConsole();
+    } catch (err) { toast(err.message, true); }
+  });
   $('form-currency').addEventListener('submit', async (e) => { e.preventDefault(); try { await api('/api/v1/settings/currency', { method: 'PUT', body: JSON.stringify({ base_currency: $('cur-base').value, usd_to_sar: Number($('cur-usd-sar').value), sar_to_yer: Number($('cur-sar-yer').value) }) }); toast('تم حفظ إعدادات العملة ✓'); await loadConsole(); } catch (err) { toast(err.message, true); } });
   $('form-staff').addEventListener('submit', async (e) => { e.preventDefault(); try { await api('/api/v1/staff', { method: 'POST', body: JSON.stringify({ name: $('st-name').value, username: $('st-user').value, password: $('st-pass').value, pin: $('st-pin').value, branch_id: $('st-branch').value, role: $('st-role').value, max_discount_pct: Number($('st-disc').value) }) }); e.target.reset(); toast('تم إضافة الموظف ✓'); await loadConsole(); } catch (err) { toast(err.message, true); } });
   $('form-product').addEventListener('submit', async (e) => { e.preventDefault(); try { await api('/api/v1/inventory/products', { method: 'POST', body: JSON.stringify({ category_id: $('pr-cat').value, sku: $('pr-sku').value, barcode: $('pr-barcode').value, name: $('pr-name').value, default_condition: $('pr-cond').value, cost_price: Number($('pr-cost').value), retail_price: Number($('pr-retail').value) }) }); e.target.reset(); toast('تمت إضافة الصنف ✓'); await loadInventoryTab(); } catch (err) { toast(err.message, true); } });
   $('form-imei-lookup').addEventListener('submit', async (e) => { e.preventDefault(); try { const d = await api('/api/v1/imei/lookup/' + encodeURIComponent($('imei-q').value.trim())); const u = d.unit; $('imei-result').innerHTML = '<div class="row-item"><b>' + esc(u.product_name) + '</b> — ' + esc(u.imei1) + ' (' + esc(u.status_label) + ')</div>'; } catch (err) { $('imei-result').innerHTML = '<p class="muted">' + esc(err.message) + '</p>'; } });
-  $('form-shift-open').addEventListener('submit', async (e) => { e.preventDefault(); try { const body = { opening_cash_sar: Number($('sh-sar').value), opening_cash_yer: Number($('sh-yer').value), opening_cash_usd: Number($('sh-usd').value) }; if (currentUser && currentUser.is_super_admin) body.branch_id = $('st-branch').value || 'abutamim'; await api('/api/v1/shifts/open', { method: 'POST', body: JSON.stringify(body) }); toast('تم فتح الوردية ✓'); await loadPosTab(); } catch (err) { toast(err.message, true); } });
+  $('form-shift-open').addEventListener('submit', async (e) => { e.preventDefault(); try { const body = { opening_cash_sar: Number($('sh-sar').value), opening_cash_yer: Number($('sh-yer').value), opening_cash_usd: Number($('sh-usd').value) }; if (currentUser && currentUser.is_super_admin) body.branch_id = $('pos-branch').value || 'abutamim'; await api('/api/v1/shifts/open', { method: 'POST', body: JSON.stringify(body) }); toast('تم فتح الوردية ✓'); await loadPosTab(); } catch (err) { toast(err.message, true); } });
   $('form-warranty-verify').addEventListener('submit', async (e) => { e.preventDefault(); try { const d = await api('/api/v1/warranties/verify/' + encodeURIComponent($('wr-q').value.trim())); const w = d.warranty; $('warranty-result').innerHTML = '<div class="row-item"><b>' + esc(w.warranty_no) + '</b> — ' + esc(w.product_name) + ' (' + esc(w.effective_status) + ')' + printLinks('warranty', 'code', w.warranty_no) + '</div>'; } catch (err) { $('warranty-result').innerHTML = '<p class="muted">' + esc(err.message) + '</p>'; } });
   $('form-repair').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -109,5 +165,17 @@
   $('form-expense').addEventListener('submit', async (e) => { e.preventDefault(); try { const body = { category: $('ex-cat').value, currency: $('ex-cur').value, amount: Number($('ex-amt').value), description: $('ex-desc').value }; if (currentUser && currentUser.is_super_admin) body.branch_id = 'abutamim'; await api('/api/v1/accounting/expenses', { method: 'POST', body: JSON.stringify(body) }); e.target.reset(); toast('تم حفظ المصروف ✓'); await loadAccountingTab(); } catch (err) { toast(err.message, true); } });
   $('form-ai').addEventListener('submit', async (e) => { e.preventDefault(); try { const d = await api('/api/v1/ai/ask', { method: 'POST', body: JSON.stringify({ prompt: $('ai-prompt').value }) }); $('ai-answer').innerHTML = '<div class="row-item"><b>[' + esc(d.intent) + ']</b><pre class="ai-pre">' + esc(d.answer) + '</pre></div>'; } catch (err) { toast(err.message, true); } });
   $('btn-logout').addEventListener('click', async () => { try { await api('/api/v1/auth/logout', { method: 'POST' }); } catch (e) {} token = ''; localStorage.removeItem(TOKEN_KEY); $('hdr-user').classList.add('hidden'); $('btn-logout').classList.add('hidden'); showView('view-login'); });
+
+  window.AtErp = {
+    api, toast, esc, printLinks,
+    getUser: () => currentUser,
+    getBranches: () => cachedBranches,
+    reloadConsole: loadConsole,
+    reloadPos: loadPosTab,
+    reloadInventory: loadInventoryTab,
+    reloadGrowth: loadGrowthTab,
+    reloadAccounting: loadAccountingTab,
+  };
+
   (async () => { const st = await api('/api/v1/auth/state'); if (!st.initialized) return showView('view-setup'); if (token) { try { return await loadConsole(); } catch (e) { token = ''; localStorage.removeItem(TOKEN_KEY); } } showView('view-login'); })().catch((e) => toast(e.message, true));
 })();

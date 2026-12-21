@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <title>منظومة أبوتميم للهواتف الذكية — ERP الموحّد (v6.1.5)</title>
+  <title>منظومة أبوتميم للهواتف الذكية — ERP الموحّد (v6.2.0)</title>
   <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
@@ -15,8 +15,8 @@
     <div class="brand">
       <img src="/assets/logo.png" alt="شعار أبوتميم للهواتف الذكية" class="brand-logo" width="46" height="46" />
       <div>
-        <strong>منظومة أبوتميم ERP (v6.1.5)</strong>
-        <small>المراحل 1–6 الموحّدة · الطباعة الحرارية 80mm / A4 · العملة: <span id="hdr-cur">SAR</span></small>
+        <strong>منظومة أبوتميم ERP (v6.2.0)</strong>
+        <small>لوحة تشغيل كاملة (بدون أوامر طرفية) · العملة: <span id="hdr-cur">SAR</span></small>
       </div>
     </div>
     <div class="top-actions">
@@ -28,6 +28,7 @@
   </header>
   <main class="wrap">
     <div id="toast" class="toast hidden" role="status"></div>
+
     <section id="view-setup" class="card auth-card hidden">
       <div class="auth-brand">
         <img src="/assets/logo.png" alt="شعار أبوتميم للهواتف الذكية" width="96" height="96" />
@@ -41,6 +42,7 @@
         <button type="submit" class="btn-primary">إنشاء الحساب وبدء التشغيل</button>
       </form>
     </section>
+
     <section id="view-login" class="card auth-card hidden">
       <div class="auth-brand">
         <img src="/assets/logo.png" alt="شعار أبوتميم للهواتف الذكية" width="96" height="96" />
@@ -50,21 +52,36 @@
       <form id="form-login" class="form-grid">
         <label>اسم المستخدم<input type="text" id="li-user" autocomplete="username" required /></label>
         <label>كلمة المرور<input type="password" id="li-pass" autocomplete="current-password" required /></label>
+        <label id="li-totp-wrap" class="hidden">رمز التحقق الثنائي 2FA (6 أرقام)<input type="text" id="li-totp" inputmode="numeric" maxlength="6" placeholder="123456" /></label>
         <button type="submit" class="btn-primary">دخول</button>
       </form>
     </section>
+
     <section id="view-console" class="hidden">
       <nav class="tabs" aria-label="أقسام النظام">
-        <button type="button" class="tab active" data-tab="core">النواة والفروع</button>
+        <button type="button" class="tab active" data-tab="core">النواة والفروع والأمان</button>
         <button type="button" class="tab" data-tab="inventory">المخزون وIMEI</button>
-        <button type="button" class="tab" data-tab="pos">نقطة البيع POS</button>
+        <button type="button" class="tab" data-tab="pos">نقطة البيع POS والورديات</button>
         <button type="button" class="tab" data-tab="repairs">الصيانة والبرمجة وCRM</button>
         <button type="button" class="tab" data-tab="accounting">المحاسبة واللوحة</button>
-        <button type="button" class="tab" data-tab="growth">المتجر والذكاء والمزامنة</button>
+        <button type="button" class="tab" data-tab="growth">المتجر والترحيل وAndroid</button>
       </nav>
+
+      <!-- TAB 1: CORE, BRANCHES, 2FA, STAFF -->
       <div id="tab-core">
         <div class="grid-3">
-          <div class="card"><h3>🏪 الفروع المعتمدة</h3><div id="list-branches"></div></div>
+          <div class="card">
+            <h3>🏪 الفروع المعتمدة</h3>
+            <div id="list-branches"></div>
+            <hr class="sep" />
+            <h4>🕒 تحديث ساعات وهواتف فرع</h4>
+            <form id="form-branch-edit" class="form-grid">
+              <label>الفرع<select id="br-edit-id"></select></label>
+              <label>ساعات العمل<input type="text" id="br-edit-hours" placeholder="مثال: 8:00 ص – 11:30 م" /></label>
+              <label>الهواتف<input type="text" id="br-edit-phones" placeholder="777057748 / 770937093" /></label>
+              <button type="submit" class="btn-primary">حفظ بيانات الفرع</button>
+            </form>
+          </div>
           <div class="card">
             <h3>💱 العملة الأساسية وأسعار الصرف</h3>
             <form id="form-currency" class="form-grid">
@@ -73,6 +90,15 @@
               <label>1 ريال سعودي (SAR) كم ريال يمني (YER)<input type="number" id="cur-sar-yer" step="0.01" min="0.01" /></label>
               <button type="submit" class="btn-primary">حفظ إعدادات العملة</button>
             </form>
+            <hr class="sep" />
+            <h3>🔐 التحقق الثنائي لحسابك (2FA — TOTP)</h3>
+            <div id="totp-status" class="muted">جارٍ الفحص...</div>
+            <button type="button" id="btn-2fa-setup" class="btn-primary mt-12">توليد مفتاح وQR للتحقق الثنائي</button>
+            <div id="totp-qr-box" class="qr-setup-box hidden mt-12"></div>
+            <form id="form-2fa-verify" class="form-grid hidden mt-12">
+              <label>أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة<input type="text" id="totp-code-in" inputmode="numeric" maxlength="6" placeholder="123456" required /></label>
+              <button type="submit" class="btn-primary">تأكيد وتفعيل 2FA</button>
+            </form>
           </div>
           <div class="card">
             <h3>👥 إضافة موظف (مقيّد بفرع واحد)</h3>
@@ -80,7 +106,7 @@
               <label>الاسم<input type="text" id="st-name" required /></label>
               <label>اسم المستخدم<input type="text" id="st-user" required /></label>
               <label>كلمة المرور<input type="password" id="st-pass" minlength="8" required /></label>
-              <label>رمز PIN للورديات<input type="password" id="st-pin" placeholder="1234" /></label>
+              <label>رمز PIN للورديات (4–6 أرقام)<input type="password" id="st-pin" placeholder="1234" /></label>
               <label>الفرع (إلزامي)<select id="st-branch" required></select></label>
               <label>الدور الوظيفي<select id="st-role"><option value="sales">بائع / مبيعات</option><option value="cashier">كاشير</option><option value="technician">فني صيانة وبرمجة</option><option value="warehouse">أمين مخزن</option><option value="branch_manager">مشرف فرع</option></select></label>
               <label>سقف الخصم %<input type="number" id="st-disc" min="0" max="100" value="10" /></label>
@@ -93,6 +119,8 @@
           <div class="card"><h3>🧾 سجل التدقيق (Audit Log)</h3><div id="list-audit"></div></div>
         </div>
       </div>
+
+      <!-- TAB 2: INVENTORY & IMEI -->
       <div id="tab-inventory" class="hidden">
         <div class="grid-2">
           <div class="card">
@@ -122,18 +150,52 @@
           <div class="card"><h3>📊 أرصدة المخزون</h3><div id="list-stock"></div></div>
         </div>
       </div>
+
+      <!-- TAB 3: POS QUICK CHECKOUT, SHIFTS DUAL-PIN, WARRANTIES -->
       <div id="tab-pos" class="hidden">
         <div class="grid-3">
           <div class="card">
-            <h3>⏱️ فتح وردية POS</h3>
+            <h3>🛒 فاتورة بيع سريعة (POS)</h3>
+            <form id="form-pos-sale" class="form-grid">
+              <label>الفرع (للمدير العام)<select id="pos-branch"></select></label>
+              <label>الصنف<select id="pos-product" required></select></label>
+              <label>الكمية<input type="number" id="pos-qty" min="1" value="1" required /></label>
+              <label>رقم IMEI (للهواتف المسلسلة فقط)<input type="text" id="pos-imei" placeholder="اتركه فارغاً للإكسسوارات" /></label>
+              <label>الخصم %<input type="number" id="pos-disc" min="0" max="100" step="0.5" value="0" /></label>
+              <label>وسيلة الدفع<select id="pos-pay-method"><option value="cash">نقدي</option><option value="kuraimi">الكريمي</option><option value="bank_transfer">تحويل بنكي</option><option value="card">بطاقة</option><option value="wallet">محفظة</option></select></label>
+              <label>عملة الدفع<select id="pos-pay-cur"><option value="SAR">SAR</option><option value="YER">YER</option><option value="USD">USD</option></select></label>
+              <label>المبلغ المدفوع<input type="number" id="pos-pay-amt" min="0.01" step="0.01" required /></label>
+              <label>اسم العميل<input type="text" id="pos-cname" placeholder="عميل نقدي" /></label>
+              <label>هاتف العميل<input type="text" id="pos-cphone" placeholder="777000000" /></label>
+              <button type="submit" class="btn-primary">إصدار فاتورة البيع</button>
+            </form>
+            <div id="pos-sale-res" class="mt-12"></div>
+          </div>
+
+          <div class="card">
+            <h3>⏱️ فتح وإغلاق الوردية (PIN مزدوج)</h3>
             <form id="form-shift-open" class="form-grid">
               <label>افتتاحي (SAR)<input type="number" id="sh-sar" min="0" step="0.01" value="0" /></label>
               <label>افتتاحي (YER)<input type="number" id="sh-yer" min="0" step="1" value="0" /></label>
               <label>افتتاحي (USD)<input type="number" id="sh-usd" min="0" step="0.01" value="0" /></label>
-              <button type="submit" class="btn-primary">فتح وردية</button>
+              <button type="submit" class="btn-primary">فتح وردية جديدة</button>
             </form>
             <div id="shift-status" class="mt-12"></div>
+            <hr class="sep" />
+            <h4>🔒 إغلاق وتسليم الوردية المفتوحة</h4>
+            <form id="form-shift-close" class="form-grid">
+              <label>الوردية المفتوحة<select id="shc-id" required></select></label>
+              <label>رمز PIN المسلّم (closer_pin)<input type="password" id="shc-closer-pin" placeholder="1111" required /></label>
+              <label>رمز PIN المستلم / المشرف (handover_pin)<input type="password" id="shc-handover-pin" placeholder="9999" required /></label>
+              <label>جرد الصندوق الفعلي (SAR)<input type="number" id="shc-sar" min="0" step="0.01" value="0" required /></label>
+              <label>جرد الصندوق الفعلي (YER)<input type="number" id="shc-yer" min="0" step="1" value="0" /></label>
+              <label>جرد الصندوق الفعلي (USD)<input type="number" id="shc-usd" min="0" step="0.01" value="0" /></label>
+              <label>ملاحظات التسليم<input type="text" id="shc-notes" placeholder="تسليم وردية..." /></label>
+              <button type="submit" class="btn-primary">اعتماد إغلاق الوردية</button>
+            </form>
+            <div id="shift-close-res" class="mt-12"></div>
           </div>
+
           <div class="card">
             <h3>🛡️ التحقق وطباعة شهادة الضمان</h3>
             <form id="form-warranty-verify" class="form-grid">
@@ -141,14 +203,18 @@
               <button type="submit" class="btn-primary">تحقق</button>
             </form>
             <div id="warranty-result" class="mt-12"></div>
+            <hr class="sep" />
+            <h3>📅 خطط التقسيط</h3>
+            <div id="list-installments"></div>
           </div>
-          <div class="card"><h3>📅 خطط التقسيط</h3><div id="list-installments"></div></div>
         </div>
         <div class="grid-2">
           <div class="card"><h3>🧾 آخر المبيعات (مع طباعة 80mm / A4)</h3><div id="list-sales"></div></div>
           <div class="card"><h3>⏸️ السلات المعلّقة</h3><div id="list-held"></div></div>
         </div>
       </div>
+
+      <!-- TAB 4: REPAIRS & CRM -->
       <div id="tab-repairs" class="hidden">
         <div class="grid-2">
           <div class="card">
@@ -173,6 +239,8 @@
           <div class="card"><h3>⏳ الأجهزة المهجورة المرشحة</h3><div id="list-abandoned"></div></div>
         </div>
       </div>
+
+      <!-- TAB 5: ACCOUNTING & SMART DASHBOARD -->
       <div id="tab-accounting" class="hidden">
         <div class="grid-2">
           <div class="card"><h3>📈 اللوحة الذكية (SAR)</h3><div id="smart-kpis"></div></div>
@@ -192,29 +260,71 @@
           <div class="card"><h3>⚖️ ميزان المراجعة</h3><div id="trial-balance"></div></div>
         </div>
       </div>
+
+      <!-- TAB 6: STOREFRONT PUBLISHER, JSON MIGRATION, ANDROID RELEASES, AI -->
       <div id="tab-growth" class="hidden">
-        <div class="grid-2">
+        <div class="grid-3">
           <div class="card">
-            <h3>🤖 المساعد الذكي (ERP AI)</h3>
+            <h3>📢 نشر منتج في المتجر العام (`/store`)</h3>
+            <form id="form-sf-publish" class="form-grid">
+              <label>اختر الصنف من الكتالوج<select id="sfp-product" required></select></label>
+              <label>العنوان الظاهر للعملاء<input type="text" id="sfp-title" placeholder="مثال: Samsung S24 Ultra — جديد مختوم" required /></label>
+              <label>شارة مميزة (اختياري)<input type="text" id="sfp-badge" placeholder="الأكثر مبيعاً / عرض خاص" /></label>
+              <label class="chk-row"><input type="checkbox" id="sfp-featured" /> عرض في المنتجات المميزة</label>
+              <label class="chk-row"><input type="checkbox" id="sfp-published" checked /> منشور للجمهور الآن</label>
+              <button type="submit" class="btn-primary">حفظ ونشر في المتجر</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>📥 استيراد وترحيل البيانات (JSON)</h3>
+            <p class="muted">ارفع ملف JSON (وفق قالب `migration-template.json`) واضغط «فحص تجريبي» أولاً ثم «اعتماد الاستيراد».</p>
+            <div class="form-grid">
+              <label>الفرع الافتراضي<select id="mig-branch"></select></label>
+              <label>اختيار ملف JSON<input type="file" id="mig-file" accept=".json,application/json" /></label>
+              <label>أو الصق محتوى JSON مباشرة<textarea id="mig-json" rows="4" placeholder='{"products":[...],"suppliers":[...]}'></textarea></label>
+              <div class="row-actions">
+                <button type="button" id="btn-mig-dry" class="btn-primary">1) فحص تجريبي (Dry-Run)</button>
+                <button type="button" id="btn-mig-commit" class="btn-warn">2) اعتماد الاستيراد الفعلي</button>
+              </div>
+            </div>
+            <div id="mig-result" class="mt-12"></div>
+          </div>
+
+          <div class="card">
+            <h3>📱 نشر إصدار جديد لتطبيق Android</h3>
+            <form id="form-android-rel" class="form-grid">
+              <label>رقم البناء (version_code)<input type="number" id="ar-code" min="1" value="13" required /></label>
+              <label>اسم الإصدار (version_name)<input type="text" id="ar-name" value="6.2.0" required /></label>
+              <label>الحد الأدنى المدعوم<input type="number" id="ar-min" min="1" value="12" required /></label>
+              <label>رابط تنزيل APK المباشر<input type="url" id="ar-url" placeholder="https://.../abu-tamim-v6.2.0.apk" /></label>
+              <label>بصمة SHA-256<input type="text" id="ar-sha" placeholder="اختياري — للتحقق من سلامة الملف" /></label>
+              <label>ملاحظات الإصدار<input type="text" id="ar-notes" placeholder="تحديثات وميزات الإصدار..." /></label>
+              <label class="chk-row"><input type="checkbox" id="ar-force" /> فرض التحديث الإجباري</label>
+              <button type="submit" class="btn-primary">تسجيل إصدار Android</button>
+            </form>
+            <div id="android-ver-box" class="mt-12"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card"><h3>🛍️ طلبات المتجر العام RTL (مع تحديث الحالة)</h3><div id="list-sf-orders"></div></div>
+          <div class="card">
+            <h3>🤖 المساعد الذكي (ERP AI) وتعارضات المزامنة</h3>
             <form id="form-ai" class="form-grid">
               <label>اسأل عن الأرباح، المخزون المنخفض، الديون، الصيانة أو التسعير<input type="text" id="ai-prompt" placeholder="مثال: ما هي الأصناف التي تحتاج إعادة طلب؟" required /></label>
               <button type="submit" class="btn-primary">تحليل فوري</button>
             </form>
             <div id="ai-answer" class="mt-12"></div>
+            <div id="list-ai-insights" class="mt-12"></div>
+            <div id="sync-conflicts-box" class="mt-12"></div>
           </div>
-          <div class="card">
-            <h3>🔄 تعارضات المزامنة وإصدار Android</h3>
-            <div id="sync-conflicts-box"></div>
-            <div id="android-ver-box" class="mt-12"></div>
-          </div>
-        </div>
-        <div class="grid-2">
-          <div class="card"><h3>🛍️ طلبات المتجر العام RTL</h3><div id="list-sf-orders"></div></div>
-          <div class="card"><h3>💡 توصيات الذكاء الاصطناعي للفرع</h3><div id="list-ai-insights"></div></div>
         </div>
       </div>
     </section>
   </main>
+  <script defer src="/qr-svg.js"></script>
   <script defer src="/app.js"></script>
+  <script defer src="/app-ops.js"></script>
 </body>
 </html>
