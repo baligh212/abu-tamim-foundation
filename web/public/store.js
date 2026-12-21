@@ -85,5 +85,27 @@
     e.preventDefault();
     try { const d = await api('/api/v1/storefront/public/orders/track/' + encodeURIComponent($('sf-trk-code').value.trim())); const o = d.order; $('sf-trk-res').innerHTML = '<div class="branch-box"><b>' + esc(o.order_no) + '</b> — ' + esc(o.branch_name) + '<div class="muted">الحالة: <b>' + esc(o.status_label) + '</b> · الإجمالي: ' + o.total_amount + ' ' + esc(o.currency) + '</div></div>'; } catch (err) { $('sf-trk-res').innerHTML = '<p class="muted">' + esc(err.message) + '</p>'; }
   });
+
+  async function loadMaintenancePrices() {
+    try {
+      const d = await api('/api/v1/storefront/public/maintenance-prices');
+      const box = $('sf-maint-prices'); if (!box) return;
+      box.innerHTML = (d.items || []).map((it) => '<div class="mp-card"><div><b>' + esc(it.service) + '</b><div class="muted">' + esc(it.category) + '</div></div><span class="mp-price">' + esc(it.price_sar) + ' SAR</span></div>').join('');
+    } catch (e) {}
+  }
+  if ($('sf-repair-form')) {
+    $('sf-repair-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const qs = new URLSearchParams({ branch_id: $('sf-rep-branch').value, code: $('sf-rep-code').value.trim(), phone: $('sf-rep-phone').value.trim() });
+        const d = await api('/api/v1/storefront/public/repair-status?' + qs.toString());
+        if (!d.found) { $('sf-rep-res').innerHTML = '<div class="branch-box muted">لم يتم العثور على بطاقة صيانة مطابقة — تأكد من الفرع ورقم البطاقة ورقم الهاتف.</div>'; return; }
+        const t = d.ticket;
+        $('sf-rep-res').innerHTML = '<div class="branch-box"><strong>' + esc(t.ticket_no) + ' — ' + esc(t.branch_name) + '</strong><p class="muted">الجهاز: ' + esc(t.device_model || '-') + ' · العطل: ' + esc(t.reported_issue) + '</p><p class="muted">الحالة: <b>' + esc(t.status_label) + '</b>' + (t.total_base > 0 ? (' · التكلفة: <b>' + t.total_base + ' ' + esc(t.base_currency) + '</b>') : '') + '</p></div>';
+      } catch (err) { $('sf-rep-res').innerHTML = '<div class="branch-box muted">' + esc(err.message) + '</div>'; }
+    });
+  }
+  loadMaintenancePrices();
+
   init().catch((e) => toast(e.message, true));
 })();

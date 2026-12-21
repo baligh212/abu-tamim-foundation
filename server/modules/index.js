@@ -53,6 +53,7 @@ function registerModules(app) {
   app.use('/api/v1/storefront', createStorefrontRouter());
   app.use('/api/v1/sync', createSyncRouter());
   app.use('/api/v1/ai', createAiRouter());
+  app.use('/api/agent', createAiRouter());
   app.use('/api/v1/mobile', createMobileRouter());
   app.use('/api/v1/migration', createMigrationRouter());
 }

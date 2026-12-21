@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <title>أبوتميم للهواتف الذكية — المتجر الإلكتروني (عدن)</title>
-  <link rel="stylesheet" href="/store.css?v=6.5.0" />
+  <link rel="stylesheet" href="/store.css?v=6.6.0" />
 </head>
 <body>
   <header class="navbar">
@@ -124,6 +124,17 @@
           <button type="submit" class="btn-primary">تتبع حالة الطلب</button>
         </form>
         <div id="sf-trk-res" class="mt-12"></div>
+        <hr class="sep" />
+        <h3>🔧 استعلام فوري عن حالة الصيانة</h3>
+        <p class="muted">أدخل رقم بطاقة الصيانة ورقم هاتفك معاً لمعرفة حالة جهازك وموعد الاستلام.</p>
+        <form id="sf-repair-form" class="form-grid">
+          <label>الفرع<select id="sf-rep-branch"><option value="abutamim">أبوتميم للهواتف — المنصورة</option><option value="galaxy">جلاكسي فون — البساتين</option></select></label>
+          <label>رقم بطاقة الصيانة (RP-...)<input type="text" id="sf-rep-code" placeholder="RP-20261221-XXXX" required /></label>
+          <label>رقم الهاتف المسجّل<input type="tel" id="sf-rep-phone" placeholder="770937093" required /></label>
+          <button type="submit" class="btn-primary">استعلام عن حالة الصيانة</button>
+        </form>
+        <div id="sf-rep-res" class="mt-12"></div>
+
       </section>
     </div>
 
@@ -151,6 +162,7 @@
       <a href="/erp">دخول الموظفين والإدارة (ERP)</a>
     </div>
   </footer>
-  <script defer src="/store.js?v=6.5.0"></script>
+  <script defer src="/store.js?v=6.6.0"></script>
+<div class="sf-fab-bar"><a class="sf-fab wa" href="https://wa.me/967770937093" target="_blank" rel="noopener">💬 واتساب أبوتميم</a><a class="sf-fab rep" href="#verify-sec">🔧 استعلام صيانة وضمان</a></div>
 </body>
 </html>

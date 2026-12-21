@@ -32,7 +32,7 @@
         const body = { name: $('cu-name').value.trim(), phone: $('cu-phone').value.trim(), whatsapp: $('cu-phone').value.trim(), address: $('cu-addr').value.trim(), credit_limit_base: Number($('cu-limit').value) || 0 };
         if (u && u.is_super_admin) body.branch_id = $('cu-branch').value || 'abutamim';
         const res = await api('/api/v1/crm/customers', { method: 'POST', body: JSON.stringify(body) });
-        e.target.reset(); toast('تم حفظ العميل «' + res.customer.name + '» ✓'); await erp.reloadRepairs();
+        e.target.reset(); toast(res.offline_queued ? res.message : ('تم حفظ العميل «' + res.customer.name + '» ✓')); if (!res.offline_queued) await erp.reloadRepairs();
       } catch (err) { toast(err.message, true); }
     });
 
@@ -90,6 +90,7 @@
         if (st === 'installment') body.installment = { installment_count: Number($('pos-inst-cnt').value) || 3, interval_days: Number($('pos-inst-days').value) || 30 };
         if (u && u.is_super_admin && $('pos-branch').value) body.branch_id = $('pos-branch').value;
         const res = await api('/api/v1/pos/sales', { method: 'POST', body: JSON.stringify(body) });
+        if (res.offline_queued) return toast(res.message);
         const inv = res.invoice; $('pos-imei').value = '';
         $('pos-sale-res').innerHTML = '<div class="row-item"><b>فاتورة: ' + esc(inv.invoice_no) + '</b> — ' + inv.base_total_amount + ' ' + esc(inv.base_currency) + (res.warranties && res.warranties.length ? (' · ضمان: <b>' + esc(res.warranties[0].warranty_no) + '</b>') : '') + '<div class="row-actions">' + printLinks('sale', 'id', inv.id) + '</div></div>';
         toast('تم تسجيل فاتورة البيع ' + inv.invoice_no + ' ✓');

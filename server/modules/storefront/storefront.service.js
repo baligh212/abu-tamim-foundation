@@ -6,6 +6,7 @@ const { uid, nowIso } = require('../../shared/crypto');
 const { getCurrencyConfig, normCurrency, convert, rateBetween } = require('../../shared/currency');
 const { httpError } = require('../../shared/http');
 const { normPhone, roundMoney } = require('../../shared/validators');
+const { last9Phone, cleanMaintenancePrice } = require('../../shared/category-detect');
 const { genCode } = require('../pos/pos.service');
 const { buildWhatsappUrl } = require('../repairs/quotes-abandoned.service');
 const { enrichWarranty } = require('../warranties/warranties.routes');
@@ -263,4 +264,55 @@ async function updateOrderStatus({ orderId, status, notes, actor }) {
   return getPublicOrderTracking(cur.tracking_token);
 }
 
-module.exports = { getPublicBranches, getPublicCatalog, upsertListing, createPublicOrder, getPublicOrderTracking, verifyPublicWarranty, updateOrderStatus };
+
+const DEFAULT_MAINTENANCE_PRICES = [
+  { id: 'mp-screen-sam', service: 'تبديل شاشة سامسونج أصلية / OLED', price_sar: '80 - 450', category: 'هاردوير' },
+  { id: 'mp-screen-iph', service: 'تبديل شاشة آيفون (أصلية / وكالة)', price_sar: '110 - 650', category: 'هاردوير' },
+  { id: 'mp-battery', service: 'تبديل بطارية أصلية مع ضمان', price_sar: '35 - 120', category: 'هاردوير' },
+  { id: 'mp-charge', service: 'إصلاح أو تبديل مدخل الشحن', price_sar: '25 - 75', category: 'هاردوير' },
+  { id: 'mp-flash', service: 'تفليش وتحديث نظام رسمي (سوفتوير)', price_sar: '25 - 60', category: 'برمجة' },
+  { id: 'mp-backup', service: 'نقل البيانات وعمل نسخة احتياطية كاملة', price_sar: '20 - 50', category: 'برمجة' },
+];
+
+async function lookupPublicRepairStatus({ branchId, code, phone }) {
+  const cleanCode = String(code || '').trim().toUpperCase();
+  const cleanPhone9 = last9Phone(phone);
+  const cleanBr = String(branchId || '').trim().toLowerCase();
+  if (!cleanCode || cleanPhone9.length < 7) return { found: false };
+  const params = [cleanCode];
+  let sql = 'SELECT rt.*, b.name AS branch_name FROM repair_tickets rt JOIN branches b ON b.id=rt.branch_id WHERE UPPER(rt.ticket_no)=?';
+  if (cleanBr) { sql += ' AND rt.branch_id=?'; params.push(cleanBr); }
+  const rows = await db.all(sql, params);
+  const match = rows.find((r) => last9Phone(r.customer_phone) === cleanPhone9 || last9Phone(r.customer_whatsapp) === cleanPhone9);
+  if (!match) return { found: false };
+  const { REPAIR_STATUS_LABELS } = require('../../config/constants');
+  return {
+    found: true,
+    ticket: {
+      ticket_no: match.ticket_no,
+      branch_id: match.branch_id,
+      branch_name: match.branch_name,
+      status: match.status,
+      status_label: REPAIR_STATUS_LABELS[match.status] || match.status,
+      device_model: [match.device_brand, match.device_model].filter(Boolean).join(' '),
+      reported_issue: match.reported_issue,
+      total_base: Number(match.total_base) || 0,
+      due_base: Number(match.due_base) || 0,
+      base_currency: match.base_currency || 'SAR',
+      estimated_ready_at: match.estimated_ready_at || '',
+      created_at: match.created_at,
+    },
+  };
+}
+
+async function getPublicMaintenancePrices() {
+  const cfg = await getCurrencyConfig(db);
+  return {
+    base_currency: cfg.baseCurrency,
+    rates: cfg.rates,
+    items: DEFAULT_MAINTENANCE_PRICES.map((x) => ({ ...x, price_sar: cleanMaintenancePrice(x.price_sar) })),
+  };
+}
+
+module.exports = {
+  lookupPublicRepairStatus, getPublicMaintenancePrices, getPublicBranches, getPublicCatalog, upsertListing, createPublicOrder, getPublicOrderTracking, verifyPublicWarranty, updateOrderStatus };

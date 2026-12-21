@@ -8,7 +8,7 @@ const { requireAuth } = require('../../middleware/auth');
 const { enforceBranchScope, assertRecordBranch } = require('../../middleware/branch-scope');
 const { requirePerm } = require('../../middleware/rbac');
 const { writeAudit } = require('../../middleware/audit');
-const { getPublicBranches, getPublicCatalog, upsertListing, createPublicOrder, getPublicOrderTracking, verifyPublicWarranty, updateOrderStatus } = require('./storefront.service');
+const { getPublicBranches, getPublicCatalog, upsertListing, createPublicOrder, getPublicOrderTracking, verifyPublicWarranty, updateOrderStatus, lookupPublicRepairStatus, getPublicMaintenancePrices } = require('./storefront.service');
 
 function createStorefrontRouter() {
   const router = express.Router();
@@ -45,6 +45,15 @@ function createStorefrontRouter() {
     const data = await verifyPublicWarranty(req.params.code);
     if (!data) throw httpError(404, 'لم يُعثر على شهادة ضمان مطابقة');
     res.json({ ok: true, warranty: data });
+  }));
+
+  router.get('/public/repair-status', rateLimit({ windowMs: 60000, max: 30, prefix: 'sf_rep' }), ah(async (req, res) => {
+    const out = await lookupPublicRepairStatus({ branchId: req.query.branch_id || '', code: req.query.code || '', phone: req.query.phone || '' });
+    res.json({ ok: true, ...out });
+  }));
+
+  router.get('/public/maintenance-prices', rateLimit({ windowMs: 60000, max: 60, prefix: 'sf_mp' }), ah(async (req, res) => {
+    res.json({ ok: true, ...(await getPublicMaintenancePrices()) });
   }));
 
   // --- Authenticated Staff Management Endpoints ---

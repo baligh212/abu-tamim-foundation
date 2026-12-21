@@ -6,7 +6,8 @@ const { ah, txh, httpError } = require('../../shared/http');
 const { normImei, isValidCondition } = require('../../shared/validators');
 const { requireAuth } = require('../../middleware/auth');
 const { enforceBranchScope, assertRecordBranch } = require('../../middleware/branch-scope');
-const { requirePerm } = require('../../middleware/rbac');
+const { requirePerm, canViewCostPrice } = require('../../middleware/rbac');
+function maskImeiCost(u, show) { return show ? u : { ...u, cost_amount: null, base_cost_amount: null, cost_hidden: true }; }
 const { writeAudit } = require('../../middleware/audit');
 const { resolveActiveBranch, recordStockMovement } = require('../inventory/stock.service');
 const { formatImeiUnit, registerImeiUnit, appendImeiTimeline, getImeiWithTimeline, validateStatusTransition } = require('./imei.service');
@@ -35,7 +36,8 @@ function createImeiRouter() {
        ORDER BY u.created_at DESC LIMIT ${limit}`,
       params
     );
-    res.json({ ok: true, count: rows.length, units: rows.map(formatImeiUnit) });
+    const show = canViewCostPrice(req.user);
+    res.json({ ok: true, count: rows.length, can_view_cost: show, units: rows.map((r) => maskImeiCost(formatImeiUnit(r), show)) });
   }));
 
   router.get('/lookup/:code', requireAuth, enforceBranchScope, requirePerm('imei', 'read'), ah(async (req, res) => {
@@ -48,14 +50,16 @@ function createImeiRouter() {
       await writeAudit(req, { action: 'cross_branch_blocked', entityType: 'imei_unit', entityId: found.unit.id, branchId: req.user.branch_id, summary: `محاولة استعلام عن جهاز IMEI (${found.unit.imei1}) يتبع فرعاً آخر (${found.unit.branch_id})` });
       throw httpError(403, 'هذا الجهاز مسجّل في فرع آخر خارج نطاقك');
     }
-    res.json({ ok: true, ...found });
+    const show = canViewCostPrice(req.user);
+    res.json({ ok: true, can_view_cost: show, unit: maskImeiCost(found.unit, show), timeline: found.timeline });
   }));
 
   router.get('/:id/timeline', requireAuth, enforceBranchScope, requirePerm('imei', 'read'), ah(async (req, res) => {
     const found = await getImeiWithTimeline('u.id=?', [req.params.id]);
     if (!found) throw httpError(404, 'الجهاز غير موجود');
     if (!assertRecordBranch(req, found.unit.branch_id)) throw httpError(403, 'هذا الجهاز يتبع فرعاً آخر');
-    res.json({ ok: true, ...found });
+    const show = canViewCostPrice(req.user);
+    res.json({ ok: true, can_view_cost: show, unit: maskImeiCost(found.unit, show), timeline: found.timeline });
   }));
 
   router.post('/', requireAuth, enforceBranchScope, requirePerm('imei', 'create'), txh(async (req, res) => {

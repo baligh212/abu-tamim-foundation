@@ -6,6 +6,7 @@ const { requireAuth } = require('../../middleware/auth');
 const { enforceBranchScope } = require('../../middleware/branch-scope');
 const { requirePerm } = require('../../middleware/rbac');
 const { generateInsights, askAssistant } = require('./ai.service');
+const { handleUniversalAgent } = require('./universal-agent.service');
 
 function createAiRouter() {
   const router = express.Router();
@@ -23,6 +24,11 @@ function createAiRouter() {
   router.get('/history', requireAuth, enforceBranchScope, requirePerm('ai', 'read'), ah(async (req, res) => {
     const rows = await db.all('SELECT id, branch_id, intent, prompt_text, response_text, model_mode, created_at FROM ai_conversations WHERE user_id=? ORDER BY created_at DESC LIMIT 30', [req.user.id]);
     res.json({ ok: true, count: rows.length, conversations: rows });
+  }));
+
+  router.post('/universal', requireAuth, enforceBranchScope, requirePerm('ai', 'create'), txh(async (req, res) => {
+    const out = await handleUniversalAgent({ body: req.body, branchId: req.branchScope, actor: req.user });
+    res.json(out);
   }));
 
   return router;

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#154498" />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <title>موافقة تسعيرة الصيانة — أبوتميم للهواتف الذكية</title>
-  <link rel="stylesheet" href="/app.css?v=6.5.0" />
+  <link rel="stylesheet" href="/app.css?v=6.6.0" />
 </head>
 <body>
   <header class="topbar">
@@ -19,21 +19,14 @@
   <main class="wrap">
     <div id="qt-toast" class="toast hidden" role="status"></div>
     <section class="card auth-card">
-      <div class="auth-brand">
-        <img src="/assets/logo.png" alt="شعار أبوتميم" width="80" height="80" />
-        <h2>تسعيرة الصيانة الرسمية</h2>
-        <p class="muted" id="qt-sub">جارٍ تحميل بيانات التسعيرة...</p>
-      </div>
+      <div class="auth-brand"><img src="/assets/logo.png" alt="شعار أبوتميم" width="80" height="80" /><h2>تسعيرة الصيانة الرسمية</h2><p class="muted" id="qt-sub">جارٍ تحميل بيانات التسعيرة...</p></div>
       <div id="qt-details"></div>
       <form id="qt-form" class="form-grid hidden mt-12">
         <label>ملاحظة العميل (اختياري)<input type="text" id="qt-note" placeholder="أوافق على الإصلاح..." /></label>
-        <div class="form-row-2">
-          <button type="button" id="btn-qt-approve" class="btn-warn">✓ موافقة وبدء العمل</button>
-          <button type="button" id="btn-qt-reject" class="btn-primary">✕ رفض التسعيرة</button>
-        </div>
+        <div class="form-row-2"><button type="button" id="btn-qt-approve" class="btn-warn">✓ موافقة وبدء العمل</button><button type="button" id="btn-qt-reject" class="btn-primary">✕ رفض التسعيرة</button></div>
       </form>
     </section>
   </main>
-  <script defer src="/quote.js?v=6.5.0"></script>
+  <script defer src="/quote.js?v=6.6.0"></script>
 </body>
 </html>

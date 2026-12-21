@@ -27,4 +27,12 @@ function requirePerm(moduleName, action) {
     return res.status(403).json({ error: `ليس لديك صلاحية (${permKey}) — راجع المدير` });
   };
 }
-module.exports = { resolveUserPermissions, hasPermission, requirePerm };
+
+function canViewCostPrice(user) {
+  if (!user) return false;
+  if (user.is_super_admin || user.role === 'super_admin' || user.role === 'branch_manager' || user.role === 'warehouse') return true;
+  if (user.permissions && (user.permissions['inventory:cost_view'] || user.permissions['purchases:create'] || user.permissions['accounting:approve'])) return true;
+  return false;
+}
+
+module.exports = { resolveUserPermissions, hasPermission, requirePerm, canViewCostPrice };

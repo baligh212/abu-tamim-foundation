@@ -8,7 +8,8 @@ const { normCurrency } = require('../../shared/currency');
 const { isValidSlug, isValidBarcode, isValidCondition, isValidProductType, roundMoney } = require('../../shared/validators');
 const { requireAuth } = require('../../middleware/auth');
 const { enforceBranchScope } = require('../../middleware/branch-scope');
-const { requirePerm } = require('../../middleware/rbac');
+const { requirePerm, canViewCostPrice } = require('../../middleware/rbac');
+const { detectCategoryFromName } = require('../../shared/category-detect');
 const { writeAudit } = require('../../middleware/audit');
 const { resolveActiveBranch, ensureBranchStock, recordStockMovement } = require('./stock.service');
 
@@ -18,12 +19,13 @@ function parseSpecs(raw) {
   try { return JSON.parse(raw); } catch (e) { return {}; }
 }
 
-function formatProduct(p) {
+function formatProduct(p, showCost = true) {
   return {
     ...p,
     is_serialized: Boolean(p.is_serialized),
     active: Boolean(p.active),
-    cost_price: Number(p.cost_price) || 0,
+    cost_price: showCost ? (Number(p.cost_price) || 0) : null,
+    cost_hidden: !showCost,
     retail_price: Number(p.retail_price) || 0,
     wholesale_price: Number(p.wholesale_price) || 0,
     min_sell_price: Number(p.min_sell_price) || 0,
@@ -91,7 +93,8 @@ function createInventoryRouter() {
       `SELECT p.*, c.name AS category_name FROM products p JOIN categories c ON c.id=p.category_id${w} ORDER BY p.created_at DESC LIMIT ${limit}`,
       params
     );
-    res.json({ ok: true, count: rows.length, products: rows.map(formatProduct) });
+    const showCost = canViewCostPrice(req.user);
+    res.json({ ok: true, count: rows.length, can_view_cost: showCost, products: rows.map((r) => formatProduct(r, showCost)) });
   }));
 
   router.get('/products/:id', requireAuth, requirePerm('inventory', 'read'), ah(async (req, res) => {
@@ -217,19 +220,20 @@ function createInventoryRouter() {
        ORDER BY bs.branch_id ASC, p.name ASC`,
       params
     );
+    const showCost = canViewCostPrice(req.user);
     const items = rows.map((r) => ({
       ...r,
       qty_on_hand: Number(r.qty_on_hand) || 0,
       qty_reserved: Number(r.qty_reserved) || 0,
       qty_in_transit: Number(r.qty_in_transit) || 0,
       reorder_level: Number(r.reorder_level) || 0,
-      avg_cost_base: Number(r.avg_cost_base) || 0,
-      stock_value_base: roundMoney((Number(r.qty_on_hand) || 0) * (Number(r.avg_cost_base) || 0)),
+      avg_cost_base: showCost ? (Number(r.avg_cost_base) || 0) : null,
+      stock_value_base: showCost ? roundMoney((Number(r.qty_on_hand) || 0) * (Number(r.avg_cost_base) || 0)) : null,
       is_low_stock: (Number(r.qty_on_hand) || 0) <= (Number(r.reorder_level) || 0),
       is_serialized: Boolean(r.is_serialized),
     }));
-    const totalValueBase = roundMoney(items.reduce((acc, it) => acc + it.stock_value_base, 0));
-    res.json({ ok: true, count: items.length, total_value_base: totalValueBase, stock: items });
+    const totalValueBase = showCost ? roundMoney(items.reduce((acc, it) => acc + (it.stock_value_base || 0), 0)) : null;
+    res.json({ ok: true, count: items.length, can_view_cost: showCost, total_value_base: totalValueBase, stock: items });
   }));
 
   router.get('/movements', requireAuth, enforceBranchScope, requirePerm('inventory', 'read'), ah(async (req, res) => {
@@ -284,6 +288,26 @@ function createInventoryRouter() {
       after: result.movement,
     });
     res.status(201).json({ ok: true, ...result });
+  }));
+
+
+  router.get('/barcode/:code', requireAuth, enforceBranchScope, requirePerm('inventory', 'read'), ah(async (req, res) => {
+    const raw = String(req.params.code || '').trim();
+    if (!raw) throw httpError(400, 'أدخل الباركود أو SKU أو IMEI');
+    const showCost = canViewCostPrice(req.user);
+    const prod = await db.get('SELECT * FROM products WHERE barcode=? OR LOWER(sku)=LOWER(?) LIMIT 1', [raw, raw]);
+    if (prod) {
+      const stock = req.branchScope
+        ? await db.get('SELECT * FROM branch_stock WHERE branch_id=? AND product_id=?', [req.branchScope, prod.id])
+        : await db.all('SELECT * FROM branch_stock WHERE product_id=?', [prod.id]);
+      return res.json({ ok: true, found: true, match_type: 'product', product: formatProduct(prod, showCost), stock });
+    }
+    const clean = raw.replace(/[\s-]+/g, '');
+    const imei = await db.get('SELECT u.*, p.name AS product_name, p.sku, p.retail_price, p.price_currency FROM imei_units u JOIN products p ON p.id=u.product_id WHERE u.imei1=? OR u.imei2=? OR u.serial_no=? LIMIT 1', [clean, clean, raw.toUpperCase()]);
+    if (imei && (!req.branchScope || imei.branch_id === req.branchScope)) {
+      return res.json({ ok: true, found: true, match_type: 'imei', unit: showCost ? imei : { ...imei, cost_amount: null, base_cost_amount: null } });
+    }
+    res.json({ ok: true, found: false, code: raw, suggested: detectCategoryFromName(raw) });
   }));
 
   return router;

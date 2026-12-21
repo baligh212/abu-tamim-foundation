@@ -186,11 +186,7 @@ public class MainActivity extends Activity {
         if (webView != null) {
             webView.evaluateJavascript(
                     "(function(){return window.AtErp && window.AtErp.handleBack ? window.AtErp.handleBack() : false;})()",
-                    res -> {
-                        if (!"true".equals(res)) {
-                            handleExitDoublePress();
-                        }
-                    }
+                    res -> { if (!"true".equals(res)) handleExitDoublePress(); }
             );
             return;
         }

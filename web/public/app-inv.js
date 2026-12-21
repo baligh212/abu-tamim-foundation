@@ -10,11 +10,11 @@
     function syncProductDropdowns() {
       const prods = erp.getProducts ? (erp.getProducts() || []) : [];
       const serProds = prods.filter((p) => p.is_serialized), nonSerProds = prods.filter((p) => !p.is_serialized);
-      $('im-product').innerHTML = serProds.map((p) => '<option value="' + esc(p.id) + '" data-cost="' + p.cost_price + '" data-wr="' + (p.warranty_days || 365) + '">' + esc(p.name) + ' (' + esc(p.sku) + ')</option>').join('') || '<option value="">أضف هاتفاً مسلسلاً أولاً</option>';
+      $('im-product').innerHTML = serProds.map((p) => '<option value="' + esc(p.id) + '" data-cost="' + (p.cost_price || 0) + '" data-wr="' + (p.warranty_days || 365) + '">' + esc(p.name) + ' (' + esc(p.sku) + ')</option>').join('') || '<option value="">أضف هاتفاً مسلسلاً أولاً</option>';
       if (serProds.length && !Number($('im-cost').value)) $('im-cost').value = String(serProds[0].cost_price || 0);
-      $('adj-product').innerHTML = nonSerProds.map((p) => '<option value="' + esc(p.id) + '" data-cost="' + p.cost_price + '">' + esc(p.name) + ' (' + esc(p.sku) + ')</option>').join('') || '<option value="">أضف إكسسواراً غير مسلسل أولاً</option>';
+      $('adj-product').innerHTML = nonSerProds.map((p) => '<option value="' + esc(p.id) + '" data-cost="' + (p.cost_price || 0) + '">' + esc(p.name) + ' (' + esc(p.sku) + ')</option>').join('') || '<option value="">أضف إكسسواراً غير مسلسل أولاً</option>';
       if (nonSerProds.length && !Number($('adj-cost').value)) $('adj-cost').value = String(nonSerProds[0].cost_price || 0);
-      $('po-product').innerHTML = prods.map((p) => '<option value="' + esc(p.id) + '" data-cost="' + p.cost_price + '">' + esc(p.name) + (p.is_serialized ? ' [IMEI]' : '') + '</option>').join('') || '<option value="">أضف صنفاً للكتالوج أولاً</option>';
+      $('po-product').innerHTML = prods.map((p) => '<option value="' + esc(p.id) + '" data-cost="' + (p.cost_price || 0) + '">' + esc(p.name) + (p.is_serialized ? ' [IMEI]' : '') + '</option>').join('') || '<option value="">أضف صنفاً للكتالوج أولاً</option>';
       if (prods.length && !$('po-cost').value) $('po-cost').value = String(prods[0].cost_price || 0);
     }
 

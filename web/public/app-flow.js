@@ -5,7 +5,6 @@
 
   waitBridge((erp) => {
     const { api, toast, esc, setBadge, openModal, closeModal } = erp;
-
     async function refreshFlows() { await Promise.all([loadTransfers(), loadStocktakes(), loadDebts()]); }
 
     async function loadTransfers() {
@@ -37,7 +36,7 @@
         const d = await api('/api/v1/transfers/' + encodeURIComponent(trId));
         const tr = d.transfer, items = d.items || [];
         const rows = items.map((it) => '<tr><td>' + esc(it.product_name) + (it.imei1 ? '<div class="muted">' + esc(it.imei1) + '</div>' : '') + '</td><td>' + it.expected_qty + '</td><td><b>' + it.scanned_qty + '</b></td><td><span class="pill' + (it.scanned_qty >= it.expected_qty ? ' ok' : ' warn') + '">' + (it.scanned_qty >= it.expected_qty ? 'مطابق' : 'متبقي') + '</span></td></tr>').join('');
-        const scanBox = tr.status === 'in_transit' ? '<form id="m-tr-scan" class="form-grid mt-12"><div class="form-row-2"><label>امسح IMEI أو الباركود أو SKU<input type="text" id="m-tr-code" required /></label><label>الكمية<input type="number" id="m-tr-qty" min="1" value="1" /></label></div><button type="submit" class="btn-primary">تأكيد مسح القطعة</button></form><div class="row-actions mt-12"><button type="button" id="m-tr-recv" class="btn-warn">✓ اعتماد الاستلام</button></div>' : '';
+        const scanBox = tr.status === 'in_transit' ? '<form id="m-tr-scan" class="form-grid mt-12"><div class="form-row-2"><label>امسح IMEI أو الباركود<input type="text" id="m-tr-code" required /></label><label>الكمية<input type="number" id="m-tr-qty" min="1" value="1" /></label></div><button type="submit" class="btn-primary">تأكيد مسح القطعة</button></form><div class="row-actions mt-12"><button type="button" id="m-tr-recv" class="btn-warn">✓ اعتماد الاستلام</button></div>' : '';
         openModal('تحويل ' + tr.transfer_no + ' (' + tr.from_branch_id + ' ← ' + tr.to_branch_id + ')', '<div class="table-wrap"><table class="data-table"><thead><tr><th>الصنف / IMEI</th><th>مرسل</th><th>ممسوح</th><th>الحالة</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + scanBox);
         if ($('m-tr-scan')) {
           $('m-tr-scan').addEventListener('submit', async (ev) => { ev.preventDefault(); try { await api('/api/v1/transfers/' + encodeURIComponent(trId) + '/scan', { method: 'POST', body: JSON.stringify({ code: $('m-tr-code').value.trim(), qty: Number($('m-tr-qty').value) || 1 }) }); toast('تم مسح القطعة ✓'); await openTransferModal(trId); } catch (err) { toast(err.message, true); } });
@@ -74,7 +73,7 @@
         const s = r.session, sum = r.summary || {}, lines = r.lines || [];
         const missCount = lines.reduce((acc, l) => acc + ((l.missing_imeis || []).length), 0);
         const rows = lines.map((it) => '<tr><td>' + esc(it.product_name) + '</td><td>' + it.expected_qty + '</td><td>' + it.counted_qty + '</td><td><b>' + it.variance_qty + '</b></td></tr>').join('');
-        const scanBox = s.status === 'open' ? '<form id="m-stk-scan" class="form-grid mt-12"><div class="form-row-2"><label>امسح IMEI أو الباركود أو SKU<input type="text" id="m-stk-code" required /></label><label>الكمية<input type="number" id="m-stk-qty" min="1" value="1" /></label></div><button type="submit" class="btn-primary">تسجيل المسح</button></form><div class="row-actions mt-12"><button type="button" id="m-stk-approve" class="btn-warn">✓ اعتماد الجرد وتسوية الفروقات</button></div>' : '';
+        const scanBox = s.status === 'open' ? '<form id="m-stk-scan" class="form-grid mt-12"><div class="form-row-2"><label>امسح IMEI أو الباركود<input type="text" id="m-stk-code" required /></label><label>الكمية<input type="number" id="m-stk-qty" min="1" value="1" /></label></div><button type="submit" class="btn-primary">تسجيل المسح</button></form><div class="row-actions mt-12"><button type="button" id="m-stk-approve" class="btn-warn">✓ اعتماد الجرد وتسوية الفروقات</button></div>' : '';
         openModal('جلسة جرد ' + s.session_no + ' (' + s.branch_id + ')', '<div class="row-item">الأصناف: <b>' + (sum.total_lines || 0) + '</b> · مطابق: <b>' + (sum.matched_lines || 0) + '</b> · عجز: <b>' + (sum.shortage_lines || 0) + '</b> · فائض: <b>' + (sum.surplus_lines || 0) + '</b> · مفقود: <b>' + missCount + '</b></div><div class="table-wrap"><table class="data-table"><thead><tr><th>الصنف</th><th>متوقع</th><th>معدود</th><th>الفارق</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + scanBox);
         if ($('m-stk-scan')) {
           $('m-stk-scan').addEventListener('submit', async (ev) => { ev.preventDefault(); try { await api('/api/v1/stocktakes/' + encodeURIComponent(sessId) + '/scan', { method: 'POST', body: JSON.stringify({ code: $('m-stk-code').value.trim(), qty: Number($('m-stk-qty').value) || 1 }) }); toast('تم تسجيل المسح ✓'); await openStocktakeModal(sessId); } catch (err) { toast(err.message, true); } });
