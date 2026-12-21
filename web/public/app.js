@@ -34,11 +34,11 @@
     try {
       const r = await fetch(url, { ...opts, headers });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || ('خطأ ' + r.status));
+      if (!r.ok) { const e = new Error(d.error || ('خطأ ' + r.status)); e.status = r.status; throw e; }
       if (method === 'GET' && !opts._raw && window.AtOffline) window.AtOffline.saveApiSnapshot(url, d);
       return d;
     } catch (err) {
-      const isNetErr = navigator.onLine === false || (err && err.name === 'TypeError');
+      const isNetErr = navigator.onLine === false || (err && (err.name === 'TypeError' || err.status === 502 || err.status === 503 || err.status === 504));
       if (method === 'GET' && isNetErr && window.AtOffline) {
         const local = await window.AtOffline.readOfflineGet(url);
         if (local) return local;
@@ -245,6 +245,7 @@
     await Promise.all([loadInventoryTab(), loadPosTab(), loadRepairsTab(), loadAccountingTab(), loadGrowthTab()]);
     if (window.AtErpFlow && window.AtErpFlow.refresh) await window.AtErpFlow.refresh();
     if (window.AtErpExt && window.AtErpExt.refreshSecurity) await window.AtErpExt.refreshSecurity();
+    if (window.AtV68 && window.AtV68.refreshAll) window.AtV68.refreshAll().catch(() => {});
     // Background Delta Pull into IndexedDB when online so offline DB is always up to date!
     if (navigator.onLine !== false && window.AtOffline) {
       window.AtOffline.syncPull(false).catch(() => {});
@@ -278,7 +279,7 @@
 
   window.AtErp = {
     api, toast, esc, printLinks, setBadge, setToken, openModal, closeModal, openModule, closeWindow, handleBack,
-    getUser: () => currentUser, getBranches: () => cachedBranches, getProducts: () => cachedProducts, getStaff: () => cachedStaff,
+    getToken: () => token, getUser: () => currentUser, getBranches: () => cachedBranches, getProducts: () => cachedProducts, getStaff: () => cachedStaff,
     reloadConsole: loadConsole, reloadPos: loadPosTab, reloadInventory: loadInventoryTab,
     reloadRepairs: loadRepairsTab, reloadGrowth: loadGrowthTab, reloadAccounting: loadAccountingTab,
   };

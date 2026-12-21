@@ -1,7 +1,7 @@
 'use strict';
 const express = require('express');
 const db = require('../../db/client');
-const { ROLE_PRESETS, MODULES, ACTIONS } = require('../../config/constants');
+const { ROLE_PRESETS, MODULES, ACTIONS, EXTRA_PERMS } = require('../../config/constants');
 const { uid, nowIso, hashSecret } = require('../../shared/crypto');
 const { ah, txh } = require('../../shared/http');
 const { isValidUsername, isStrongPassword, isValidEmail, isValidPin, normPhone } = require('../../shared/validators');
@@ -15,7 +15,7 @@ function publicUser(u) {
 }
 function createStaffRouter() {
   const router = express.Router();
-  router.get('/roles-catalog', requireAuth, ah(async (req, res) => { res.json({ ok: true, modules: MODULES, actions: ACTIONS, presets: ROLE_PRESETS }); }));
+  router.get('/roles-catalog', requireAuth, ah(async (req, res) => { res.json({ ok: true, modules: MODULES, actions: ACTIONS, extra_perms: EXTRA_PERMS, presets: ROLE_PRESETS }); }));
   router.get('/', requireAuth, enforceBranchScope, requirePerm('staff', 'read'), ah(async (req, res) => {
     const rows = req.branchScope ? await db.all("SELECT * FROM users WHERE role<>'super_admin' AND branch_id=? ORDER BY created_at DESC", [req.branchScope]) : await db.all("SELECT * FROM users WHERE role<>'super_admin' ORDER BY branch_id ASC, created_at DESC");
     res.json({ ok: true, staff: rows.map(publicUser) });

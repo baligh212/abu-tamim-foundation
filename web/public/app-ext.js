@@ -15,7 +15,7 @@
           if (u && u.is_super_admin) imBody.branch_id = brId;
           const imRes = await api('/api/v1/imei', { method: 'POST', body: JSON.stringify(imBody) });
           const newItem = { product_id: $('ti-new-prod').value, qty: 1 }; if ($('ti-new-imei').value.trim()) newItem.imei1 = $('ti-new-imei').value.trim();
-          const pays = [{ payment_method: 'credit_note', currency: 'SAR', amount: oldVal, reference: 'TRADE-IN:' + imRes.unit.imei1 }];
+          const pays = [{ payment_method: 'credit_note', currency: 'SAR', amount: oldVal, reference_no: 'TRADE-IN:' + imRes.unit.imei1 }];
           if (diffAmt > 0) pays.push({ payment_method: 'cash', currency: 'SAR', amount: diffAmt });
           const saleBody = { sale_type: 'exchange', currency: 'SAR', customer_name: cname, notes: 'استبدال مقابل IMEI: ' + imRes.unit.imei1, items: [newItem], payments: pays };
           if (u && u.is_super_admin) saleBody.branch_id = brId;

@@ -103,7 +103,8 @@ function createInventoryRouter() {
       [req.params.id]
     );
     if (!row) throw httpError(404, 'المنتج غير موجود');
-    res.json({ ok: true, product: formatProduct(row) });
+    const showCost = canViewCostPrice(req.user);
+    res.json({ ok: true, can_view_cost: showCost, product: formatProduct(row, showCost) });
   }));
 
   router.post('/products', requireAuth, requirePerm('inventory', 'create'), txh(async (req, res) => {
@@ -158,7 +159,8 @@ function createInventoryRouter() {
     );
     const created = await db.get('SELECT p.*, c.name AS category_name FROM products p JOIN categories c ON c.id=p.category_id WHERE p.id=?', [id]);
     await writeAudit(req, { action: 'create', entityType: 'product', entityId: id, summary: `إضافة منتج للكتالوج: ${name} (${sku})`, after: formatProduct(created) });
-    res.status(201).json({ ok: true, product: formatProduct(created) });
+    const showCost = canViewCostPrice(req.user);
+    res.status(201).json({ ok: true, product: formatProduct(created, showCost) });
   }));
 
   router.patch('/products/:id', requireAuth, requirePerm('inventory', 'update'), txh(async (req, res) => {
@@ -203,7 +205,8 @@ function createInventoryRouter() {
     );
     const updated = await db.get('SELECT p.*, c.name AS category_name FROM products p JOIN categories c ON c.id=p.category_id WHERE p.id=?', [cur.id]);
     await writeAudit(req, { action: 'update', entityType: 'product', entityId: cur.id, summary: 'تحديث منتج: ' + updated.name, before: cur, after: updated });
-    res.json({ ok: true, product: formatProduct(updated) });
+    const showCost = canViewCostPrice(req.user);
+    res.json({ ok: true, product: formatProduct(updated, showCost) });
   }));
 
   router.get('/stock', requireAuth, enforceBranchScope, requirePerm('inventory', 'read'), ah(async (req, res) => {

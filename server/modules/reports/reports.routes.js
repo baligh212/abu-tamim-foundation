@@ -8,6 +8,7 @@ const { requirePerm } = require('../../middleware/rbac');
 const { writeAudit } = require('../../middleware/audit');
 const { resolveActiveBranch } = require('../inventory/stock.service');
 const { computeBranchReconciliation, saveBranchReconciliation, getBranchesComparison, getSmartDashboard } = require('./reports.service');
+const { computeProfitSeries, profitSeriesToCsv } = require('./profit-reports.service');
 
 function createReportsRouter() {
   const router = express.Router();
@@ -49,6 +50,18 @@ function createReportsRouter() {
   router.get('/branches-comparison', requireAuth, requireSuperAdmin, ah(async (req, res) => {
     const data = await getBranchesComparison({ periodFrom: req.query.from || '', periodTo: req.query.to || '' });
     res.json({ ok: true, ...data });
+  }));
+
+  router.get('/profits', requireAuth, enforceBranchScope, requirePerm('reports:profit_view'), ah(async (req, res) => {
+    const out = await computeProfitSeries({ branchId: req.branchScope, granularity: req.query.granularity || 'daily', periodFrom: req.query.from || '', periodTo: req.query.to || '' });
+    res.json({ ok: true, ...out });
+  }));
+
+  router.get('/profits/export', requireAuth, enforceBranchScope, requirePerm('reports:profit_view'), ah(async (req, res) => {
+    const out = await computeProfitSeries({ branchId: req.branchScope, granularity: req.query.granularity || 'daily', periodFrom: req.query.from || '', periodTo: req.query.to || '' });
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="profits-${out.granularity}.csv"`);
+    res.send(profitSeriesToCsv(out));
   }));
 
   return router;

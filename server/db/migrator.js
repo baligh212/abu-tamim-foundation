@@ -17,6 +17,7 @@ const RLS_TABLES = [
   'repair_tickets', 'repair_status_logs', 'repair_quotes', 'repair_parts_used', 'repair_custody_items', 'repair_payments', 'repair_abandonment_notices', 'customer_notes',
   'accounts', 'journal_entries', 'journal_lines', 'expenses', 'debt_accounts', 'debt_payments', 'payroll_runs', 'payroll_items', 'branch_reconciliations',
   'storefront_listings', 'storefront_orders', 'storefront_order_items', 'offline_sync_batches', 'sync_conflicts', 'ai_conversations', 'android_app_releases', 'data_migration_jobs',
+  'backup_snapshots', 'whatsapp_notifications', 'app_alert_rules',
 ];
 
 function nowIso() { return new Date().toISOString(); }
@@ -71,6 +72,9 @@ async function runMigrations(db) {
     ['expense_auto_approve_limit_base', '200'],
     ['company_name', 'محلات أبوتميم — جلاكسي فون (عدن)'],
     ['storefront_enabled', '1'],
+    ['backup_auto_enabled', '1'],
+    ['backup_interval_hours', '24'],
+    ['backup_retention_count', '14'],
   ]) {
     await db.run('INSERT INTO settings (key,value,updated_by,updated_at) VALUES (?,?,?,?) ON CONFLICT (key) DO NOTHING', [k, v, 'system', t]);
   }
@@ -83,11 +87,17 @@ async function runMigrations(db) {
     }
   }
 
-  const relCount = await db.get('SELECT COUNT(*) AS c FROM android_app_releases');
-  if (Number(relCount && relCount.c) === 0) {
+  const erpRel = await db.get("SELECT id FROM android_app_releases WHERE app_id='net.abutamim.foundation' AND version_code=?", [23]);
+  if (!erpRel) {
     await db.run(
-      "INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,'net.abutamim.foundation',21,'6.7.0',21,0,'','','الإصدار الرسمي v6.7.0 بواجهة تشغيلية كاملة في /erp + 2FA + POS + ترحيل JSON + بناء APK آلي',1,'system',?)",
-      [crypto.randomUUID(), t]
+      "INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,'net.abutamim.foundation',?,?,?,0,'','','الإصدار الرسمي v6.8.0: النسخ الاحتياطي التلقائي + التنبيهات + الأرباح اليومية/الشهرية + التحديث داخل التطبيق + واتساب + صلاحيات دقيقة + مزامنة أسرع',1,'system',?) ON CONFLICT (version_code) DO NOTHING",
+      [crypto.randomUUID(), 23, '6.8.0', 23, t]
+    );
+  }
+  for (const b of DEFAULT_BRANCHES) {
+    await db.run(
+      'INSERT INTO app_alert_rules (branch_id,low_stock_threshold_default,installment_upcoming_days,abandoned_days,notify_on_shift_variance,updated_by,updated_at) VALUES (?,3,7,60,1,?,?) ON CONFLICT (branch_id) DO NOTHING',
+      [b.id, 'system', t]
     );
   }
 

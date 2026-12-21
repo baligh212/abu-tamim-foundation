@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const DB_NAME = 'AbuTamimOfflineDB_v1';
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
 
   const STORES = [
     { name: 'meta', keyPath: 'key', indexes: [] },
@@ -20,7 +20,7 @@
     { name: 'expenses', keyPath: 'id', indexes: ['branch_id', 'status', 'created_at'] },
     { name: 'debt_accounts', keyPath: 'id', indexes: ['branch_id', 'debt_type', 'status'] },
     { name: 'outbox_queue', keyPath: 'client_key', indexes: ['status', 'created_at', 'op_type', 'scope'] },
-    { name: 'api_snapshots', keyPath: 'cache_key', indexes: ['scope'] },
+    { name: 'api_snapshots', keyPath: 'cache_key', indexes: ['scope', 'updated_at'] },
   ];
 
   const ENTITY_STORES = [
@@ -39,12 +39,9 @@
       req.onupgradeneeded = (ev) => {
         const db = ev.target.result;
         for (const spec of STORES) {
-          let os;
-          if (!db.objectStoreNames.contains(spec.name)) {
-            os = db.createObjectStore(spec.name, { keyPath: spec.keyPath });
-          } else {
-            os = req.transaction.objectStore(spec.name);
-          }
+          const os = !db.objectStoreNames.contains(spec.name)
+            ? db.createObjectStore(spec.name, { keyPath: spec.keyPath })
+            : req.transaction.objectStore(spec.name);
           for (const idx of spec.indexes) {
             if (!os.indexNames.contains(idx)) os.createIndex(idx, idx, { unique: false });
           }
@@ -78,16 +75,13 @@
     const db = await open();
     return reqP(db.transaction(storeName, 'readonly').objectStore(storeName).get(key));
   }
-
   async function getAll(storeName) {
     const db = await open();
     return reqP(db.transaction(storeName, 'readonly').objectStore(storeName).getAll());
   }
-
   async function put(storeName, record) {
     return runTx(storeName, 'readwrite', (tx) => { tx.objectStore(storeName).put(record); return record; });
   }
-
   async function putMany(storeName, records) {
     if (!Array.isArray(records) || !records.length) return 0;
     return runTx(storeName, 'readwrite', (tx) => {
@@ -99,55 +93,52 @@
       return records.length;
     });
   }
-
-  async function del(storeName, key) {
-    return runTx(storeName, 'readwrite', (tx) => { tx.objectStore(storeName).delete(key); });
-  }
-
-  async function clearStore(storeName) {
-    return runTx(storeName, 'readwrite', (tx) => { tx.objectStore(storeName).clear(); });
-  }
-
+  async function del(storeName, key) { return runTx(storeName, 'readwrite', (tx) => { tx.objectStore(storeName).delete(key); }); }
+  async function clearStore(storeName) { return runTx(storeName, 'readwrite', (tx) => { tx.objectStore(storeName).clear(); }); }
   async function setMeta(key, value) { return put('meta', { key, value, updated_at: new Date().toISOString() }); }
   async function getMeta(key) { const r = await get('meta', key); return r ? r.value : null; }
 
-  async function applyDeltaBundle(bundle) {
-    if (!bundle || !bundle.delta) return;
+  async function applyDeltaBundle(bundle, durationMs) {
+    if (!bundle || !bundle.delta) return 0;
     const d = bundle.delta;
-    const map = [
-      ['branches', d.branches],
-      ['categories', d.categories],
-      ['products', d.products],
-      ['branch_stock', d.branch_stock],
-      ['imei_units', d.imei_units],
-      ['customers', d.customers],
-      ['suppliers', d.suppliers],
-      ['sales_invoices', d.sales_invoices],
-      ['held_carts', d.held_carts],
-      ['warranties', d.warranties],
-      ['installment_plans', d.installment_plans],
-      ['repair_tickets', d.repairs],
-      ['expenses', d.expenses],
-      ['debt_accounts', d.debt_accounts],
-    ];
-    for (const [store, rows] of map) {
-      if (Array.isArray(rows) && rows.length) await putMany(store, rows);
-    }
-    if (bundle.currency) await setMeta('currency_config', bundle.currency);
-    if (bundle.active_shift !== undefined) await setMeta('active_shift', bundle.active_shift);
-    if (bundle.server_time) await setMeta('last_sync_at', bundle.server_time);
-    if (bundle.branch_id) await setMeta('sync_branch_id', bundle.branch_id);
+    const pairs = [
+      ['branches', d.branches], ['categories', d.categories], ['products', d.products],
+      ['branch_stock', d.branch_stock], ['imei_units', d.imei_units], ['customers', d.customers],
+      ['suppliers', d.suppliers], ['sales_invoices', d.sales_invoices], ['held_carts', d.held_carts],
+      ['warranties', d.warranties], ['installment_plans', d.installment_plans],
+      ['repair_tickets', d.repairs], ['expenses', d.expenses], ['debt_accounts', d.debt_accounts],
+    ].filter(([, rows]) => Array.isArray(rows) && rows.length > 0);
+    const activeStores = pairs.map(([s]) => s);
+    activeStores.push('meta');
+    const now = new Date().toISOString();
+    let written = 0;
+
+    await runTx(activeStores, 'readwrite', (tx) => {
+      for (const [store, rows] of pairs) {
+        const os = tx.objectStore(store);
+        for (const r of rows) {
+          if (store === 'branch_stock' && r && !r.key) r.key = (r.branch_id || '') + ':' + (r.product_id || '');
+          os.put(r);
+          written++;
+        }
+      }
+      const meta = tx.objectStore('meta');
+      if (bundle.currency) meta.put({ key: 'currency_config', value: bundle.currency, updated_at: now });
+      if (bundle.active_shift !== undefined) meta.put({ key: 'active_shift', value: bundle.active_shift, updated_at: now });
+      if (bundle.server_time) meta.put({ key: 'last_sync_at', value: bundle.server_time, updated_at: now });
+      if (bundle.branch_id) meta.put({ key: 'sync_branch_id', value: bundle.branch_id, updated_at: now });
+      if (durationMs !== undefined) meta.put({ key: 'last_sync_duration_ms', value: Math.round(durationMs), updated_at: now });
+    });
+    return written;
   }
 
   async function lookupBarcodeOrImei(code) {
     const raw = String(code || '').trim(), low = raw.toLowerCase(), clean = raw.replace(/[\s-]+/g, '');
-    const prods = await getAll('products');
+    const [prods, stocks, imeis] = await Promise.all([getAll('products'), getAll('branch_stock'), getAll('imei_units')]);
     const prod = prods.find((p) => (p.barcode && p.barcode === raw) || (p.sku && p.sku.toLowerCase() === low));
     if (prod) {
-      const stocks = (await getAll('branch_stock')).filter((s) => s.product_id === prod.id);
-      return { ok: true, found: true, offline: true, match_type: 'product', product: prod, stock: stocks };
+      return { ok: true, found: true, offline: true, match_type: 'product', product: prod, stock: stocks.filter((s) => s.product_id === prod.id) };
     }
-    const imeis = await getAll('imei_units');
     const unit = imeis.find((u) => u.imei1 === clean || u.imei2 === clean || (u.serial_no && u.serial_no.toUpperCase() === raw.toUpperCase()));
     if (unit) {
       const p = prods.find((x) => x.id === unit.product_id);
@@ -165,6 +156,31 @@
     return { ...w, effective_status: (w.status === 'active' && w.end_date < today) ? 'expired' : w.status };
   }
 
+  async function computeOfflineProfitSummary(granularity) {
+    const gran = granularity === 'monthly' ? 'monthly' : 'daily';
+    const [sales, repairs, exps] = await Promise.all([getAll('sales_invoices'), getAll('repair_tickets'), getAll('expenses')]);
+    const map = new Map();
+    const ensure = (k) => {
+      if (!map.has(k)) map.set(k, { period: k, sales_count: 0, sales_revenue_base: 0, returns_base: 0, repairs_count: 0, repairs_revenue_base: 0, total_revenue_base: 0, cogs_base: 0, gross_profit_base: 0, expenses_base: 0, payroll_base: 0, net_profit_base: 0, margin_pct: 0 });
+      return map.get(k);
+    };
+    const keyOf = (dt) => { const d = String(dt || '').slice(0, 10); return !d ? '' : (gran === 'monthly' ? d.slice(0, 7) : d); };
+    for (const s of sales) { if (s.status === 'voided') continue; const b = ensure(keyOf(s.created_at)); b.sales_count++; b.sales_revenue_base += Number(s.base_total_amount) || 0; }
+    for (const r of repairs) { if (!['ready', 'delivered'].includes(r.status)) continue; const b = ensure(keyOf(r.created_at)); b.repairs_count++; b.repairs_revenue_base += Number(r.total_base) || 0; }
+    for (const e of exps) { if (e.status === 'rejected') continue; const b = ensure(keyOf(e.expense_date || e.created_at)); b.expenses_base += Number(e.base_amount) || 0; }
+    const rows = Array.from(map.values()).filter((x) => x.period).sort((a, b) => b.period.localeCompare(a.period));
+    const totals = ensure('TOTAL');
+    for (const r of rows) {
+      r.total_revenue_base = Math.round((r.sales_revenue_base + r.repairs_revenue_base) * 100) / 100;
+      r.net_profit_base = Math.round((r.total_revenue_base - r.expenses_base) * 100) / 100;
+      totals.sales_count += r.sales_count; totals.sales_revenue_base += r.sales_revenue_base;
+      totals.repairs_count += r.repairs_count; totals.repairs_revenue_base += r.repairs_revenue_base;
+      totals.total_revenue_base += r.total_revenue_base; totals.expenses_base += r.expenses_base;
+      totals.net_profit_base += r.net_profit_base;
+    }
+    return { ok: true, offline: true, granularity: gran, base_currency: 'SAR', totals, rows };
+  }
+
   async function applyLocalOptimistic(opType, payload, branchId, clientKey) {
     const now = new Date().toISOString();
     const localId = 'LOC-' + clientKey.slice(-8);
@@ -174,8 +190,7 @@
       const inv = { id: localId, invoice_no: 'OFF-INV-' + clientKey.slice(-5), branch_id: branchId, sale_type: payload.sale_type || 'cash', status: 'offline_pending', customer_name: payload.customer_name || 'عميل نقدي', customer_phone: payload.customer_phone || '', currency: payload.currency || 'SAR', total_amount: total, base_currency: 'SAR', base_total_amount: total, paid_base_amount: total, due_base_amount: 0, created_at: now, updated_at: now };
       await put('sales_invoices', inv);
       for (const it of items) {
-        const sk = branchId + ':' + it.product_id;
-        const st = await get('branch_stock', sk);
+        const st = await get('branch_stock', branchId + ':' + it.product_id);
         if (st) { st.qty_on_hand = Math.max(0, (Number(st.qty_on_hand) || 0) - (Number(it.qty) || 1)); st.updated_at = now; await put('branch_stock', st); }
         if (it.imei1) {
           const allU = await getAll('imei_units');
@@ -187,43 +202,39 @@
     }
     if (opType === 'create_repair') {
       const tk = { id: localId, ticket_no: 'OFF-RP-' + clientKey.slice(-5), branch_id: branchId, customer_name: payload.customer_name || '', customer_phone: payload.customer_phone || '', service_type: payload.service_type || 'hardware', status: 'received', status_label: 'تم الاستلام (أوفلاين)', device_model: payload.device_model || '', reported_issue: payload.reported_issue || '', base_currency: 'SAR', total_base: 0, paid_base: 0, due_base: 0, created_at: now, updated_at: now };
-      await put('repair_tickets', tk);
-      return { ticket: tk };
+      await put('repair_tickets', tk); return { ticket: tk };
     }
     if (opType === 'create_expense') {
       const exp = { id: localId, expense_no: 'OFF-EXP-' + clientKey.slice(-5), branch_id: branchId, category: payload.category || 'other', currency: payload.currency || 'SAR', amount: Number(payload.amount) || 0, base_currency: 'SAR', base_amount: Number(payload.amount) || 0, description: payload.description || '', status: 'pending_sync', created_at: now, updated_at: now };
-      await put('expenses', exp);
-      return { expense: exp };
+      await put('expenses', exp); return { expense: exp };
     }
     if (opType === 'create_customer') {
       const cust = { id: localId, branch_id: branchId, code: 'OFF-CUS-' + clientKey.slice(-4), name: payload.name || '', phone: payload.phone || '', whatsapp: payload.whatsapp || payload.phone || '', address: payload.address || '', credit_limit_base: Number(payload.credit_limit_base) || 0, balance_base: 0, active: 1, created_at: now, updated_at: now };
-      await put('customers', cust);
-      return { customer: cust };
+      await put('customers', cust); return { customer: cust };
     }
     if (opType === 'create_debt') {
       const d = { id: localId, debt_no: 'OFF-DBT-' + clientKey.slice(-5), branch_id: branchId, debt_type: payload.debt_type || 'receivable', party_name: payload.party_name || '', party_phone: payload.party_phone || '', currency: payload.currency || 'SAR', original_amount: Number(payload.original_amount) || 0, base_currency: 'SAR', remaining_base: Number(payload.original_amount) || 0, status: 'open', notes: payload.notes || '', created_at: now, updated_at: now };
-      await put('debt_accounts', d);
-      return { debt: d };
+      await put('debt_accounts', d); return { debt: d };
     }
     if (opType === 'create_held_cart') {
       const c = { id: localId, hold_no: 'OFF-HLD-' + clientKey.slice(-5), branch_id: branchId, customer_name: payload.customer_name || 'عميل نقدي', items: payload.items || [], status: 'held', created_at: now, updated_at: now };
-      await put('held_carts', c);
-      return { cart: c };
+      await put('held_carts', c); return { cart: c };
     }
     return {};
   }
 
   async function getStats() {
+    const db = await open();
+    const tx = db.transaction([...ENTITY_STORES, 'outbox_queue', 'meta'], 'readonly');
     const counts = {};
     let totalRows = 0;
-    for (const s of ENTITY_STORES) {
-      const rows = await getAll(s);
-      counts[s] = rows.length;
-      totalRows += rows.length;
-    }
-    const outbox = await getAll('outbox_queue');
-    const lastSync = await getMeta('last_sync_at');
-    const syncBranch = await getMeta('sync_branch_id');
+    await Promise.all(ENTITY_STORES.map((s) => reqP(tx.objectStore(s).count()).then((n) => { counts[s] = n; totalRows += n; })));
+    const [outbox, lastSyncRec, brRec, durRec] = await Promise.all([
+      reqP(tx.objectStore('outbox_queue').getAll()),
+      reqP(tx.objectStore('meta').get('last_sync_at')),
+      reqP(tx.objectStore('meta').get('sync_branch_id')),
+      reqP(tx.objectStore('meta').get('last_sync_duration_ms')),
+    ]);
     let usageMB = 0, quotaMB = 0;
     try {
       if (navigator.storage && navigator.storage.estimate) {
@@ -232,7 +243,13 @@
         quotaMB = Math.round(((est.quota || 0) / (1024 * 1024)) * 10) / 10;
       }
     } catch (e) {}
-    return { counts, total_rows: totalRows, pending_outbox: outbox.length, outbox, last_sync_at: lastSync, sync_branch_id: syncBranch, usage_mb: usageMB, quota_mb: quotaMB };
+    return {
+      counts, total_rows: totalRows, pending_outbox: outbox.length, outbox,
+      last_sync_at: lastSyncRec ? lastSyncRec.value : null,
+      sync_branch_id: brRec ? brRec.value : null,
+      last_sync_duration_ms: durRec ? durRec.value : null,
+      usage_mb: usageMB, quota_mb: quotaMB,
+    };
   }
 
   async function exportBackupJson() {
@@ -243,19 +260,15 @@
     }
     return data;
   }
-
   async function importBackupJson(dump) {
     if (!dump || !dump.tables || typeof dump.tables !== 'object') throw new Error('ملف النسخة الاحتياطية غير صالح');
     let imported = 0;
     for (const spec of STORES) {
       const rows = dump.tables[spec.name];
-      if (Array.isArray(rows) && rows.length) {
-        imported += await putMany(spec.name, rows);
-      }
+      if (Array.isArray(rows) && rows.length) imported += await putMany(spec.name, rows);
     }
     return imported;
   }
-
   async function clearReadCacheOnly() {
     for (const s of ENTITY_STORES) await clearStore(s);
     await clearStore('api_snapshots');
@@ -265,6 +278,6 @@
   window.AtOfflineDB = {
     DB_NAME, STORES, ENTITY_STORES, open, get, getAll, put, putMany, del, clearStore,
     setMeta, getMeta, applyDeltaBundle, lookupBarcodeOrImei, verifyWarrantyOffline,
-    applyLocalOptimistic, getStats, exportBackupJson, importBackupJson, clearReadCacheOnly,
+    computeOfflineProfitSummary, applyLocalOptimistic, getStats, exportBackupJson, importBackupJson, clearReadCacheOnly,
   };
 })();

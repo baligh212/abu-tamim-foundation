@@ -1,0 +1,91 @@
+'use strict';
+const db = require('../../db/client');
+const { uid, nowIso } = require('../../shared/crypto');
+const { httpError } = require('../../shared/http');
+const { genCode } = require('../pos/pos.service');
+
+function normalizeYemenPhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('00967')) return '967' + digits.slice(5);
+  if (digits.startsWith('967') && digits.length >= 12) return digits.slice(0, 12);
+  if (digits.startsWith('0') && digits.length === 10) return '967' + digits.slice(1);
+  if (digits.length === 9 && /^(70|71|73|77|78)/.test(digits)) return '967' + digits;
+  return digits.length >= 9 ? digits : '';
+}
+
+function buildWaLink(phone, message) {
+  const intl = normalizeYemenPhone(phone);
+  if (!intl) return '';
+  return `https://wa.me/${intl}?text=${encodeURIComponent(String(message || ''))}`;
+}
+
+function renderTemplate(templateType, ctx = {}) {
+  const name = ctx.customer_name || 'عميلنا العزيز';
+  const branch = ctx.branch_name || 'أبوتميم للهواتف الذكية — عدن';
+  switch (templateType) {
+    case 'sale_receipt':
+      return `مرحباً ${name}،\nشكراً لتعاملكم مع ${branch}.\nتم إصدار فاتورتكم رقم: ${ctx.ref_no || '-'}\nالإجمالي: ${ctx.amount || 0} ${ctx.currency || 'SAR'}${ctx.warranty_no ? `\nرقم الضمان: ${ctx.warranty_no}` : ''}\nنسعد بخدمتكم دائماً.`;
+    case 'repair_ready':
+      return `مرحباً ${name}،\nجهازكم (${ctx.device || '-'}) تذكرة رقم (${ctx.ref_no || '-'}) جاهز للاستلام في ${branch}.\nالمبلغ المتبقي: ${ctx.amount || 0} ${ctx.currency || 'SAR'}.\nيرجى إحضار رقم البطاقة عند الاستلام.`;
+    case 'repair_quote':
+      return `مرحباً ${name}،\nتسعيرة صيانة جهازكم (${ctx.device || '-'}) رقم ${ctx.ref_no || '-'}: ${ctx.amount || 0} ${ctx.currency || 'SAR'}.\n${ctx.link ? `للموافقة أو الرفض: ${ctx.link}` : 'يرجى الرد بالموافقة للبدء في الإصلاح.'}`;
+    case 'installment_reminder':
+      return `مرحباً ${name}،\nنود تذكيركم بالقسط المستحق لخطة التقسيط رقم (${ctx.ref_no || '-'}).\nالمبلغ المستحق: ${ctx.amount || 0} ${ctx.currency || 'SAR'}\nتاريخ الاستحقاق: ${ctx.due_date || '-'}\n${branch}.`;
+    case 'debt_reminder':
+      return `مرحباً ${name}،\nتذكير ودي بخصوص الرصيد المستحق (${ctx.ref_no || '-'}) لدى ${branch}.\nالمبلغ المتبقي: ${ctx.amount || 0} ${ctx.currency || 'SAR'}.`;
+    case 'warranty_info':
+      return `مرحباً ${name}،\nبيانات شهادة ضمانكم من ${branch}:\nرقم الضمان: ${ctx.ref_no || '-'}\nصالح حتى: ${ctx.end_date || '-'}\nنتمنى لكم تجربة موفقة.`;
+    default:
+      return String(ctx.message || '').trim();
+  }
+}
+
+async function tryMetaCloudApiSend(intlPhone, text) {
+  const token = String(process.env.WHATSAPP_TOKEN || '').trim();
+  const phoneId = String(process.env.WHATSAPP_PHONE_ID || '').trim();
+  if (!token || !phoneId) return { mode: 'wa_link', status: 'queued', providerId: '', error: '' };
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 9000);
+    const r = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(phoneId)}/messages`, {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ messaging_product: 'whatsapp', to: intlPhone, type: 'text', text: { body: text } }),
+    });
+    clearTimeout(timer);
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.messages && d.messages[0]) {
+      return { mode: 'cloud_api', status: 'sent', providerId: String(d.messages[0].id || ''), error: '' };
+    }
+    return { mode: 'cloud_api', status: 'failed', providerId: '', error: (d.error && d.error.message) || ('HTTP ' + r.status) };
+  } catch (e) {
+    return { mode: 'cloud_api', status: 'failed', providerId: '', error: String(e.message || 'network_error') };
+  }
+}
+
+const VALID_TEMPLATES = ['sale_receipt', 'repair_ready', 'repair_quote', 'installment_reminder', 'debt_reminder', 'warranty_info', 'custom'];
+
+async function sendWhatsAppNotification({ branchId, body, actor }) {
+  const b = body || {};
+  const templateType = VALID_TEMPLATES.includes(String(b.template_type || 'custom')) ? String(b.template_type || 'custom') : 'custom';
+  const intlPhone = normalizeYemenPhone(b.recipient_phone || b.phone);
+  if (!intlPhone) throw httpError(400, 'أدخل رقم هاتف واتساب صالح للعميل');
+  const branch = await db.get('SELECT name FROM branches WHERE id=?', [branchId]);
+  const msgText = String(b.message_text || renderTemplate(templateType, { ...(b.context || {}), customer_name: b.recipient_name, branch_name: branch ? branch.name : '' })).trim().slice(0, 1500);
+  if (!msgText) throw httpError(400, 'نص رسالة واتساب فارغ');
+  const waUrl = buildWaLink(intlPhone, msgText);
+  const autoCloud = b.auto_send !== false;
+  const cloud = autoCloud ? await tryMetaCloudApiSend(intlPhone, msgText) : { mode: 'wa_link', status: 'queued', providerId: '', error: '' };
+  const id = uid(), notifNo = genCode('WA'), t = nowIso();
+  await db.run(
+    `INSERT INTO whatsapp_notifications (
+      id,notif_no,branch_id,customer_id,recipient_name,recipient_phone,template_type,entity_type,entity_id,
+      message_text,whatsapp_url,delivery_mode,status,provider_message_id,error_text,sent_by,sent_by_name,created_at
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    [id, notifNo, branchId, b.customer_id || null, String(b.recipient_name || '').slice(0, 120), intlPhone, templateType, String(b.entity_type || '').slice(0, 40), String(b.entity_id || '').slice(0, 80), msgText, waUrl, cloud.mode, cloud.status, cloud.providerId, cloud.error.slice(0, 300), actor ? actor.id : 'system', actor ? actor.name : 'system', t]
+  );
+  return db.get('SELECT * FROM whatsapp_notifications WHERE id=?', [id]);
+}
+
+module.exports = { normalizeYemenPhone, buildWaLink, renderTemplate, sendWhatsAppNotification, VALID_TEMPLATES };

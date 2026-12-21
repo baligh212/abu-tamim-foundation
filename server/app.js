@@ -29,7 +29,7 @@ function createApp() {
   app.use(securityHeaders);
   app.use(gzipMiddleware);
   app.use(cors({ origin: (o, cb) => (!o || !config.corsOrigins.length || config.corsOrigins.includes(o)) ? cb(null, true) : cb(null, false), credentials: true }));
-  app.use(express.json({ limit: '5mb' }));
+  app.use(express.json({ limit: '10mb' }));
 
   app.get('/api/health', rateLimit({ windowMs: 60000, max: 120, prefix: 'health' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');

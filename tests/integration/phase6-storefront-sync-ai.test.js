@@ -165,9 +165,9 @@ test('3) Smart AI Assistant, Official Android App Bridge & Legacy Data Migration
   const ver = await req('GET', '/api/v1/mobile/version?app_id=net.abutamim.foundation&version_code=11');
   assert.equal(ver.status, 200);
   assert.equal(ver.data.update_available, true);
-  assert.equal(ver.data.force_update, true); // 11 < min_supported 21
+  assert.equal(ver.data.force_update, true); // 11 < min_supported 23
   assert.equal(ver.data.latest.app_id, 'net.abutamim.foundation');
-  assert.equal(ver.data.latest.version_code, 21);
+  assert.equal(ver.data.latest.version_code, 23);
 
   const boot = await req('GET', '/api/v1/mobile/bootstrap', undefined, abuMgrTok);
   assert.equal(boot.status, 200);
@@ -206,7 +206,7 @@ test('3) Smart AI Assistant, Official Android App Bridge & Legacy Data Migration
   }
 });
 
-test('4) Public Warranty, Branded Print Templates (80mm/A4), Logo Assets & Full ERP Console UI (v6.7.0)', async () => {
+test('4) Public Warranty, Branded Print Templates (80mm/A4), Logo Assets & Full ERP Console UI (v6.8.0)', async () => {
   const sh = await req('POST', '/api/v1/shifts/open', { opening_cash_sar: 100 }, abuMgrTok);
   assert.equal(sh.status, 201);
   const sale = await req('POST', '/api/v1/pos/sales', {
@@ -221,7 +221,7 @@ test('4) Public Warranty, Branded Print Templates (80mm/A4), Logo Assets & Full 
   assert.equal(pubWr.data.warranty.warranty_no, wNo);
   assert.equal(pubWr.data.warranty.is_valid, true);
 
-  for (const p of ['/assets/logo.png', '/manifest.webmanifest', '/erp', '/app.js', '/app-ops.js', '/app-inv.js', '/app-flow.js', '/app-ext.js', '/app-db.js', '/app-offline.js', '/app-scan-voice.js', '/sw.js', '/quote', '/quote.js', '/print', '/print.css', '/print.js', '/qr-svg.js']) {
+  for (const p of ['/assets/logo.png', '/manifest.webmanifest', '/erp', '/app.js', '/app-ops.js', '/app-inv.js', '/app-flow.js', '/app-ext.js', '/app-db.js', '/app-offline.js', '/app-scan-voice.js', '/app-v68.js', '/sw.js', '/quote', '/quote.js', '/print', '/print.css', '/print.js', '/qr-svg.js']) {
     const r = await fetch(baseUrl + p);
     assert.equal(r.status, 200, 'Expected 200 for ' + p);
   }
@@ -257,4 +257,42 @@ test('5) Full Offline-First Database Sync (15-table delta pull + create_repair/c
   assert.ok(uni.data.answer);
   const sw = await fetch(baseUrl + '/sw.js');
   assert.equal(sw.status, 200);
+});
+
+test('6) v6.8.0 Upgrades: Backups & Restore, Smart Alerts, Daily/Monthly Profits CSV, WhatsApp Notifs, Audit Filters & Fast Sync', async () => {
+  const bkp = await req('POST', '/api/v1/backups/run', { notes: 'اختبار آلي' }, adminTok);
+  assert.equal(bkp.status, 201);
+  assert.ok(bkp.data.backup.rows_count > 0);
+  const dry = await req('POST', '/api/v1/backups/' + bkp.data.backup.id + '/restore', { mode: 'dry_run' }, adminTok);
+  assert.equal(dry.status, 200);
+  assert.ok(dry.data.report.rows_found > 0);
+
+  const al = await req('GET', '/api/v1/alerts/summary', undefined, abuMgrTok);
+  assert.equal(al.status, 200);
+  assert.ok(typeof al.data.total_count === 'number');
+
+  const prD = await req('GET', '/api/v1/reports/profits?granularity=daily', undefined, abuMgrTok);
+  assert.equal(prD.status, 200);
+  assert.ok(Array.isArray(prD.data.rows));
+  const prM = await req('GET', '/api/v1/reports/profits?granularity=monthly', undefined, abuMgrTok);
+  assert.equal(prM.status, 200);
+
+  const wa = await req('POST', '/api/v1/notifications/whatsapp/send', {
+    recipient_name: 'عميل اختبار', recipient_phone: '770937093', template_type: 'repair_ready',
+    context: { ref_no: 'RP-100', device: 'S24', amount: 120, currency: 'SAR' }, auto_send: false,
+  }, abuMgrTok);
+  assert.equal(wa.status, 201);
+  assert.ok(wa.data.notification.whatsapp_url.startsWith('https://wa.me/967770937093'));
+
+  const au = await req('GET', '/api/v1/audit?action=create&limit=10', undefined, adminTok);
+  assert.equal(au.status, 200);
+  assert.ok(typeof au.data.total === 'number');
+
+  const rels = await req('GET', '/api/v1/mobile/releases', undefined, adminTok);
+  assert.equal(rels.status, 200);
+  assert.ok(rels.data.releases.length >= 1);
+
+  const futurePull = await req('GET', '/api/v1/sync/pull?since=2099-01-01T00:00:00.000Z', undefined, abuMgrTok);
+  assert.equal(futurePull.status, 200);
+  assert.equal(futurePull.data.has_changes, false);
 });

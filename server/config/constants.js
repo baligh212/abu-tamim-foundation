@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '6.7.0';
+const APP_VERSION = '6.8.0';
 
 const DEFAULT_BRANCHES = [
   {
@@ -149,6 +149,17 @@ const MODULES = [
 ];
 const ACTIONS = ['read', 'create', 'update', 'delete', 'approve'];
 
+const EXTRA_PERMS = [
+  { key: 'inventory:cost_view', label: 'عرض أسعار التكلفة وقيمة المخزون' },
+  { key: 'reports:profit_view', label: 'عرض الأرباح الصافية والهوامش' },
+  { key: 'pos:discount_override', label: 'تجاوز سقف الخصم المحدد' },
+  { key: 'whatsapp:send', label: 'إرسال إشعارات واتساب للعملاء' },
+  { key: 'backup:manage', label: 'إدارة النسخ الاحتياطي والاستعادة' },
+  { key: 'audit:export', label: 'تصدير سجل التدقيق (CSV)' },
+];
+const EXTRA_PERM_KEYS = EXTRA_PERMS.map((x) => x.key);
+
+
 function buildPermMap(spec) {
   const out = {};
   for (const m of MODULES) {
@@ -156,6 +167,9 @@ function buildPermMap(spec) {
       const k = `${m}:${a}`;
       out[k] = Boolean(spec === '*' || (spec[m] && (spec[m] === '*' || spec[m].includes(a))));
     }
+  }
+  for (const ek of EXTRA_PERM_KEYS) {
+    out[ek] = Boolean(spec === '*' || (spec._extra && spec._extra.includes(ek)));
   }
   return out;
 }
@@ -170,13 +184,13 @@ const ROLE_PRESETS = {
       imei: ['read', 'create', 'update'], purchases: ['read', 'create', 'update', 'approve'],
       pos: ['read', 'create', 'update', 'approve'], repairs: ['read', 'create', 'update', 'approve'],
       accounting: ['read', 'create', 'update', 'approve'], crm: ['read', 'create', 'update'],
-      reports: ['read', 'create'], audit: ['read'], sync: ['read', 'create', 'approve'], ai: ['read', 'create'],
+      reports: ['read', 'create'], audit: ['read'], sync: ['read', 'create', 'approve'], ai: ['read', 'create'], _extra: ['inventory:cost_view', 'reports:profit_view', 'whatsapp:send', 'audit:export'],
     }),
   },
   sales: {
     label: 'بائع / مبيعات',
     all_branches: false,
-    perms: buildPermMap({ branches: ['read'], inventory: ['read'], imei: ['read'], pos: ['read', 'create'], crm: ['read', 'create', 'update'], sync: ['read', 'create'], ai: ['read', 'create'] }),
+    perms: buildPermMap({ branches: ['read'], inventory: ['read'], imei: ['read'], pos: ['read', 'create'], crm: ['read', 'create', 'update'], sync: ['read', 'create'], ai: ['read', 'create'], _extra: ['whatsapp:send'] }),
   },
   cashier: {
     label: 'كاشير',
@@ -191,7 +205,7 @@ const ROLE_PRESETS = {
   warehouse: {
     label: 'أمين مخزن',
     all_branches: false,
-    perms: buildPermMap({ branches: ['read'], inventory: ['read', 'create', 'update'], imei: ['read', 'create', 'update'], purchases: ['read', 'create', 'update'], sync: ['read', 'create'] }),
+    perms: buildPermMap({ branches: ['read'], inventory: ['read', 'create', 'update'], imei: ['read', 'create', 'update'], purchases: ['read', 'create', 'update'], sync: ['read', 'create'], _extra: ['inventory:cost_view'] }),
   },
 };
 
@@ -204,5 +218,5 @@ module.exports = {
   CUSTODY_ITEM_TYPES, CUSTODY_ITEM_LABELS, ABANDONMENT_DISPOSITIONS,
   EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS,
   STOREFRONT_ORDER_STATUSES, STOREFRONT_ORDER_LABELS,
-  MODULES, ACTIONS, ROLE_PRESETS, buildPermMap,
+  MODULES, ACTIONS, EXTRA_PERMS, EXTRA_PERM_KEYS, ROLE_PRESETS, buildPermMap,
 };

@@ -7,16 +7,17 @@
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <title>أبوتميم للهواتف الذكية — ERP الموحّد (v6.7.0)</title>
-  <link rel="stylesheet" href="/app.css?v=6.7.0" />
+  <title>أبوتميم للهواتف الذكية — ERP الموحّد (v6.8.0)</title>
+  <link rel="stylesheet" href="/app.css?v=6.8.0" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <img src="/assets/logo.png" alt="شعار أبوتميم" class="brand-logo" width="38" height="38" />
-      <div><strong>أبوتميم ERP (v6.7.0)</strong><small>العملة الأساسية: <span id="hdr-cur">SAR</span></small></div>
+      <div><strong>أبوتميم ERP (v6.8.0)</strong><small>العملة الأساسية: <span id="hdr-cur">SAR</span></small></div>
     </div>
     <div class="top-actions">
+      <button type="button" id="btn-alerts-bell" class="bell-btn hidden">🔔 0</button>
       <button type="button" id="net-pill" class="net-pill hidden">● متصل (DB ✓)</button>
       <a href="/print?demo=1" class="btn-ghost" target="_blank" rel="noopener">🖨️ الطباعة</a>
       <a href="/store" class="btn-ghost" target="_blank" rel="noopener">المتجر ↗</a>
@@ -24,6 +25,7 @@
       <button type="button" id="btn-logout" class="btn-ghost hidden">خروج</button>
     </div>
   </header>
+  <div id="update-banner" class="upd-banner hidden"><span>🚀 يتوفر تحديث جديد للمنظومة</span><button type="button" id="btn-apply-upd" class="btn-ghost">تحديث الآن</button></div>
   <main class="wrap">
     <div id="toast" class="toast hidden" role="status"></div>
     <section id="view-setup" class="card auth-card hidden">
@@ -165,16 +167,40 @@
           <div class="sub-pane hidden" data-subpane="rp-aband"><div class="card"><h3>الأجهزة المهجورة المرشحة (+60 يوماً)</h3><div id="list-abandoned"></div></div></div>
         </div>
         <div id="mod-crm" class="mod-pane hidden">
-          <div class="subtabs"><button type="button" class="subtab active" data-subtab="crm-list">قائمة العملاء</button><button type="button" class="subtab" data-subtab="crm-new">+ عميل جديد</button></div>
+          <div class="subtabs"><button type="button" class="subtab active" data-subtab="crm-list">قائمة العملاء</button><button type="button" class="subtab" data-subtab="crm-new">+ عميل جديد</button><button type="button" class="subtab" data-subtab="crm-wa">💬 إشعارات واتساب</button></div>
           <div class="sub-pane" data-subpane="crm-list"><div class="card"><h3>عملاء النطاق (ملف CRM 360°)</h3><div id="list-customers"></div></div></div>
           <div class="sub-pane hidden" data-subpane="crm-new"><div class="card"><h3>إضافة عميل جديد</h3><form id="form-customer-add" class="form-grid"><label>الفرع<select id="cu-branch"></select></label><label>اسم العميل<input type="text" id="cu-name" required /></label><div class="form-row-2"><label>الهاتف / واتساب<input type="tel" id="cu-phone" /></label><label>سقف الآجل (SAR)<input type="number" id="cu-limit" min="0" step="1" value="0" /></label></div><label>العنوان<input type="text" id="cu-addr" placeholder="عدن..." /></label><button type="submit" class="btn-primary">حفظ العميل</button></form></div></div>
+          <div class="sub-pane hidden" data-subpane="crm-wa">
+            <div class="card">
+              <h3>💬 إرسال إشعار واتساب للعميل</h3>
+              <form id="form-wa-send" class="form-grid">
+                <div class="form-row-2"><label>الفرع<select id="wa-branch"></select></label><label>القالب<select id="wa-tpl"><option value="custom">رسالة مخصصة</option><option value="repair_ready">جهاز صيانة جاهز</option><option value="sale_receipt">فاتورة بيع</option><option value="installment_reminder">تذكير قسط</option><option value="debt_reminder">تذكير دين</option><option value="warranty_info">شهادة ضمان</option></select></label></div>
+                <div class="form-row-2"><label>اسم العميل<input type="text" id="wa-name" placeholder="خالد..." /></label><label>رقم الواتساب<input type="tel" id="wa-phone" placeholder="770937093" required /></label></div>
+                <label>نص الرسالة<textarea id="wa-msg" rows="3" placeholder="اكتب رسالتك أو اتركه فارغاً عند استخدام قالب..." required></textarea></label>
+                <button type="submit" class="btn-warn">💬 إرسال عبر واتساب</button>
+              </form>
+            </div>
+            <div class="card"><h3>سجل إشعارات واتساب</h3><div id="list-wa-notifs"></div></div>
+          </div>
         </div>
         <div id="mod-accounting" class="mod-pane hidden">
-          <div class="subtabs"><button type="button" class="subtab active" data-subtab="acc-dash">اللوحة والمطابقة</button><button type="button" class="subtab" data-subtab="acc-exp">المصروفات</button><button type="button" class="subtab" data-subtab="acc-debt">الديون</button><button type="button" class="subtab" data-subtab="acc-pay">الرواتب</button><button type="button" class="subtab" data-subtab="acc-je">القيود اليومية</button></div>
+          <div class="subtabs"><button type="button" class="subtab active" data-subtab="acc-dash">اللوحة والمطابقة</button><button type="button" class="subtab" data-subtab="acc-exp">المصروفات</button><button type="button" class="subtab" data-subtab="acc-debt">الديون</button><button type="button" class="subtab" data-subtab="acc-pay">الرواتب</button><button type="button" class="subtab" data-subtab="acc-profits">📈 الأرباح</button><button type="button" class="subtab" data-subtab="acc-je">القيود اليومية</button></div>
           <div class="sub-pane" data-subpane="acc-dash"><div class="card"><h3>المؤشرات وميزان المراجعة</h3><div id="smart-kpis"></div><div id="trial-balance" class="mt-12"></div><div id="smart-alerts" class="mt-12"></div><div class="row-actions mt-12"><button type="button" id="btn-run-recon" class="btn-soft">📊 مطابقة الفرع</button><button type="button" id="btn-branches-cmp" class="btn-soft">🏪 مقارنة الفروع</button></div><div id="recon-result" class="mt-12"></div></div></div>
           <div class="sub-pane hidden" data-subpane="acc-exp"><div class="card"><h3>تسجيل مصروف / خرج يومي</h3><form id="form-expense" class="form-grid"><label>الفرع<select id="ex-branch"></select></label><label>التصنيف<select id="ex-cat"><option value="hospitality">ضيافة</option><option value="electricity_gen">كهرباء ومولدات</option><option value="rent">إيجار</option><option value="internet">إنترنت</option><option value="transport">مواصلات</option><option value="other">أخرى</option></select></label><div class="form-row-2"><label>العملة<select id="ex-cur"><option value="SAR">SAR</option><option value="YER">YER</option><option value="USD">USD</option></select></label><label>المبلغ<input type="number" id="ex-amt" min="0.01" step="0.01" required /></label></div><label>البيان<input type="text" id="ex-desc" required /></label><button type="submit" class="btn-primary">حفظ المصروف</button></form></div><div class="card"><h3>سجل المصروفات واعتماد المعلّق</h3><div id="list-expenses"></div></div></div>
           <div class="sub-pane hidden" data-subpane="acc-debt"><div class="card"><h3>تسجيل دين (لنا / علينا)</h3><form id="form-debt-create" class="form-grid"><div class="form-row-2"><label>نوع الدين<select id="db-type"><option value="receivable">لنا (مدين)</option><option value="payable">علينا (دائن)</option></select></label><label>الفرع<select id="db-branch"></select></label></div><div class="form-row-2"><label>اسم الطرف<input type="text" id="db-name" required /></label><label>الهاتف<input type="tel" id="db-phone" /></label></div><div class="form-row-2"><label>العملة<select id="db-cur"><option value="SAR">SAR</option><option value="YER">YER</option><option value="USD">USD</option></select></label><label>المبلغ<input type="number" id="db-amt" min="0.01" step="0.01" required /></label></div><label>ملاحظة<input type="text" id="db-notes" /></label><button type="submit" class="btn-primary">تسجيل الدين</button></form></div><div class="card"><h3>الديون المفتوحة</h3><div id="list-debts"></div></div></div>
           <div class="sub-pane hidden" data-subpane="acc-pay"><div class="card"><h3>إنشاء مسير رواتب شهري</h3><form id="form-payroll-create" class="form-grid"><div class="form-row-2"><label>الفرع<select id="py-branch"></select></label><label>الشهر (YYYY-MM)<input type="month" id="py-month" required /></label></div><label>الموظف<select id="py-staff" required></select></label><div class="form-row-2"><label>الراتب الأساسي<input type="number" id="py-sal" min="1" step="0.01" required /></label><label>العملة<select id="py-cur"><option value="SAR">SAR</option><option value="YER">YER</option><option value="USD">USD</option></select></label></div><div class="form-row-2"><label>بدلات / عمولات (SAR)<input type="number" id="py-bonus" min="0" step="0.01" value="0" /></label><label>خصومات (SAR)<input type="number" id="py-ded" min="0" step="0.01" value="0" /></label></div><button type="submit" class="btn-primary">إنشاء مسير الرواتب</button></form></div><div class="card"><h3>مسيرات الرواتب</h3><div id="list-payroll"></div></div></div>
+          <div class="sub-pane hidden" data-subpane="acc-profits">
+            <div class="card">
+              <h3>📈 تقارير الأرباح اليومية والشهرية</h3>
+              <div class="form-row-2 form-grid"><label>من تاريخ<input type="date" id="pr-from" /></label><label>إلى تاريخ<input type="date" id="pr-to" /></label></div>
+              <div class="row-actions mt-12">
+                <button type="button" id="btn-pr-daily" class="btn-primary">📅 تقرير يومي</button>
+                <button type="button" id="btn-pr-monthly" class="btn-soft">🗓️ تقرير شهري</button>
+                <button type="button" id="btn-pr-csv" class="btn-soft">⬇️ تصدير CSV</button>
+              </div>
+              <div id="profit-report-box" class="mt-12"></div>
+            </div>
+          </div>
           <div class="sub-pane hidden" data-subpane="acc-je"><div class="card"><h3>إنشاء قيد محاسبي مزدوج يدوي</h3><form id="form-je-create" class="form-grid"><div class="form-row-2"><label>الفرع<select id="je-branch"></select></label><label>العملة<select id="je-cur"><option value="SAR">SAR</option><option value="YER">YER</option><option value="USD">USD</option></select></label></div><div class="form-row-2"><label>الحساب المدين<select id="je-debit" required></select></label><label>الحساب الدائن<select id="je-credit" required></select></label></div><div class="form-row-2"><label>المبلغ<input type="number" id="je-amt" min="0.01" step="0.01" required /></label><label>البيان<input type="text" id="je-desc" required /></label></div><button type="submit" class="btn-primary">ترحيل القيد المزدوج</button></form></div><div class="card"><h3>آخر القيود اليومية</h3><div id="list-journals"></div></div></div>
         </div>
         <div id="mod-storefront" class="mod-pane hidden">
@@ -183,7 +209,7 @@
           <div class="sub-pane hidden" data-subpane="sf-pub"><div class="card"><h3>نشر منتج في المتجر العام RTL</h3><form id="form-sf-publish" class="form-grid"><label>الصنف من الكتالوج<select id="sfp-product" required></select></label><label>العنوان للعملاء<input type="text" id="sfp-title" required /></label><label>شارة مميزة<input type="text" id="sfp-badge" placeholder="الأكثر مبيعاً / عرض خاص" /></label><label class="chk-row"><input type="checkbox" id="sfp-featured" /> عرض في المميزة</label><label class="chk-row"><input type="checkbox" id="sfp-published" checked /> منشور الآن</label><button type="submit" class="btn-primary">حفظ ونشر</button></form></div></div>
         </div>
         <div id="mod-system" class="mod-pane hidden">
-          <div class="subtabs"><button type="button" class="subtab active" data-subtab="sys-db">💾 قاعدة الأوفلاين</button><button type="button" class="subtab" data-subtab="sys-br">الفروع والصرف</button><button type="button" class="subtab" data-subtab="sys-st">الموظفون</button><button type="button" class="subtab" data-subtab="sys-2fa">الأمان وPIN</button><button type="button" class="subtab" data-subtab="sys-ai">✨ الذكاء والترحيل</button><button type="button" class="subtab" data-subtab="sys-and">Android والتدقيق</button></div>
+          <div class="subtabs"><button type="button" class="subtab active" data-subtab="sys-db">💾 قاعدة الأوفلاين</button><button type="button" class="subtab" data-subtab="sys-br">الفروع والصرف</button><button type="button" class="subtab" data-subtab="sys-st">الموظفون</button><button type="button" class="subtab" data-subtab="sys-2fa">الأمان وPIN</button><button type="button" class="subtab" data-subtab="sys-ai">✨ الذكاء والترحيل</button><button type="button" class="subtab" data-subtab="sys-bkp">🗄️ النسخ الاحتياطي</button><button type="button" class="subtab" data-subtab="sys-and">Android والتدقيق</button></div>
           <div class="sub-pane" data-subpane="sys-db">
             <div class="card">
               <h3>💾 قاعدة البيانات المتكاملة للعمل دون اتصال (IndexedDB + Service Worker)</h3>
@@ -203,7 +229,20 @@
           <div class="sub-pane hidden" data-subpane="sys-st"><div class="card"><h3>إضافة موظف (مقيّد بفرع واحد)</h3><form id="form-staff" class="form-grid"><div class="form-row-2"><label>الاسم<input type="text" id="st-name" required /></label><label>اسم المستخدم<input type="text" id="st-user" required /></label></div><div class="form-row-2"><label>كلمة المرور<input type="password" id="st-pass" minlength="8" required /></label><label>رمز PIN<input type="password" id="st-pin" inputmode="numeric" placeholder="1234" /></label></div><div class="form-row-2"><label>الفرع (إلزامي)<select id="st-branch" required></select></label><label>الدور<select id="st-role"><option value="sales">بائع</option><option value="cashier">كاشير</option><option value="technician">فني صيانة وبرمجة</option><option value="warehouse">أمين مخزن</option><option value="branch_manager">مشرف فرع</option></select></label></div><label>سقف الخصم %<input type="number" id="st-disc" min="0" max="100" value="10" /></label><button type="submit" class="btn-primary">إضافة الموظف</button></form></div><div class="card"><h3>موظفو النطاق</h3><div id="list-staff"></div></div></div>
           <div class="sub-pane hidden" data-subpane="sys-2fa"><div class="card"><h3>التحقق الثنائي (2FA — TOTP)</h3><div id="totp-status" class="muted">جارٍ الفحص...</div><button type="button" id="btn-2fa-setup" class="btn-primary mt-12">توليد مفتاح وQR للتحقق الثنائي</button><div id="totp-qr-box" class="qr-setup-box hidden mt-12"></div><form id="form-2fa-verify" class="form-grid hidden mt-12"><label>رمز التطبيق (6 أرقام)<input type="text" id="totp-code-in" inputmode="numeric" maxlength="6" required /></label><button type="submit" class="btn-primary">تأكيد وتفعيل 2FA</button></form></div><div class="card"><h3>التبديل السريع بالـ PIN وتغيير كلمة المرور</h3><form id="form-pin-switch" class="form-grid"><div class="form-row-2"><label>الفرع<select id="pin-branch"></select></label><label>رمز PIN الموظف<input type="password" id="pin-code" inputmode="numeric" maxlength="6" required /></label></div><button type="submit" class="btn-soft">🔄 تبديل الجلسة بالـ PIN</button></form><hr class="sep" /><form id="form-chg-pass" class="form-grid"><div class="form-row-2"><label>كلمة المرور الحالية<input type="password" id="cp-cur" required /></label><label>كلمة المرور الجديدة<input type="password" id="cp-new" minlength="8" required /></label></div><div class="row-actions"><button type="submit" class="btn-primary">تغيير كلمة المرور</button><button type="button" id="btn-logout-all" class="btn-danger">إنهاء جميع الأجهزة</button></div></form><hr class="sep" /><h4>الحسابات المقفلة مؤقتاً</h4><div id="list-lockouts"></div></div></div>
           <div class="sub-pane hidden" data-subpane="sys-ai"><div class="card"><h3>✨ المساعد الذكي الشامل (Gemini / ERP AI)</h3><form id="form-ai" class="form-grid"><label>اسأل صوتياً أو كتابياً عن الأرباح والمخزون والديون<div class="input-act"><input type="text" id="ai-prompt" placeholder="ما هي الأصناف التي تحتاج إعادة طلب؟" required /><button type="button" id="btn-voice-ai" class="btn-soft" title="تحدث بالعربية">🎤</button></div></label><button type="submit" class="btn-primary">✨ تحليل فوري</button></form><div id="ai-answer" class="mt-12"></div><div id="list-ai-insights" class="mt-12"></div><div id="sync-conflicts-box" class="mt-12"></div></div><div class="card"><h3>استيراد بيانات JSON (جرد افتتاحي)</h3><div class="form-grid"><label>الفرع الافتراضي<select id="mig-branch"></select></label><label>ملف JSON<input type="file" id="mig-file" accept=".json,application/json" /></label><label>أو الصق JSON<textarea id="mig-json" rows="3" placeholder='{"products":[...]}'></textarea></label><div class="row-actions"><button type="button" id="btn-mig-dry" class="btn-primary">1) فحص تجريبي</button><button type="button" id="btn-mig-commit" class="btn-warn">2) اعتماد</button></div></div><div id="mig-result" class="mt-12"></div></div></div>
-          <div class="sub-pane hidden" data-subpane="sys-and"><div class="card"><h3>إصدارات تطبيق Android</h3><form id="form-android-rel" class="form-grid"><div class="form-row-2"><label>version_code<input type="number" id="ar-code" min="1" value="21" required /></label><label>version_name<input type="text" id="ar-name" value="6.7.0" required /></label></div><label>الحد الأدنى المدعوم<input type="number" id="ar-min" min="1" value="12" required /></label><label>رابط تنزيل APK<input type="url" id="ar-url" placeholder="https://.../abu-tamim-v6.7.0.apk" /></label><label>بصمة SHA-256<input type="text" id="ar-sha" /></label><label>ملاحظات الإصدار<input type="text" id="ar-notes" /></label><label class="chk-row"><input type="checkbox" id="ar-force" /> فرض التحديث الإجباري</label><button type="submit" class="btn-primary">تسجيل إصدار Android</button></form><div id="android-ver-box" class="mt-12"></div></div><div class="card"><h3>سجل التدقيق (Audit Log)</h3><div id="list-audit"></div></div></div>
+          <div class="sub-pane hidden" data-subpane="sys-bkp">
+            <div class="card">
+              <h3>🗄️ النسخ الاحتياطي التلقائي والاستعادة</h3>
+              <div id="bkp-sched-status" class="muted">جارٍ تحميل الجدولة...</div>
+              <form id="form-bkp-sched" class="form-grid mt-12">
+                <label class="chk-row"><input type="checkbox" id="bkp-auto-en" checked /> تفعيل النسخ الاحتياطي التلقائي</label>
+                <div class="form-row-2"><label>الفاصل الزمني (ساعات)<input type="number" id="bkp-interval" min="1" max="168" value="24" /></label><label>الاحتفاظ بآخر (عدد نسخ)<input type="number" id="bkp-retain" min="3" max="100" value="14" /></label></div>
+                <div class="row-actions"><button type="submit" class="btn-primary">حفظ الجدولة</button><button type="button" id="btn-bkp-run" class="btn-warn">⚡ إنشاء نسخة الآن</button></div>
+              </form>
+              <div class="form-grid mt-12"><label>📂 استعادة نسخة احتياطية مرفوعة (JSON)<input type="file" id="bkp-upload-file" accept=".json,application/json" /></label></div>
+            </div>
+            <div class="card"><h3>النسخ الاحتياطية المحفوظة</h3><div id="list-backups"></div></div>
+          </div>
+          <div class="sub-pane hidden" data-subpane="sys-and"><div class="card"><h3>إصدارات تطبيق Android</h3><form id="form-android-rel" class="form-grid"><div class="form-row-2"><label>version_code<input type="number" id="ar-code" min="1" value="23" required /></label><label>version_name<input type="text" id="ar-name" value="6.7.0" required /></label></div><label>الحد الأدنى المدعوم<input type="number" id="ar-min" min="1" value="12" required /></label><label>رابط تنزيل APK<input type="url" id="ar-url" placeholder="https://.../abu-tamim-v6.8.0.apk" /></label><label>بصمة SHA-256<input type="text" id="ar-sha" /></label><label>ملاحظات الإصدار<input type="text" id="ar-notes" /></label><label class="chk-row"><input type="checkbox" id="ar-force" /> فرض التحديث الإجباري</label><button type="submit" class="btn-primary">تسجيل إصدار Android</button></form><div class="row-actions mt-12"><button type="button" id="btn-check-upd" class="btn-soft">🔄 فحص التحديثات الآن</button></div><div id="android-ver-box" class="mt-12"></div></div><div class="card"><h3>سجل التدقيق (Audit Log)</h3><div class="form-row-2 form-grid"><label>بحث<input type="text" id="au-q" placeholder="موظف أو ملخص..." /></label><label>الإجراء<select id="au-action"><option value="">الكل</option><option value="create">create</option><option value="update">update</option><option value="approve">approve</option><option value="login">login</option><option value="cross_branch_blocked">cross_branch_blocked</option><option value="account_locked">account_locked</option></select></label></div><div class="form-row-2 form-grid mt-12"><label>من<input type="date" id="au-from" /></label><label>إلى<input type="date" id="au-to" /></label></div><div class="row-actions mt-12"><button type="button" id="btn-au-filter" class="btn-primary">تصفية السجل</button><button type="button" id="btn-au-csv" class="btn-soft">⬇️ تصدير CSV</button></div><div id="list-audit" class="mt-12"></div></div></div>
         </div>
       </div>
     </div>
@@ -214,14 +253,15 @@
       <div id="modal-body" class="modal-body"></div>
     </div>
   </div>
-  <script defer src="/qr-svg.js?v=6.7.0"></script>
-  <script defer src="/app-db.js?v=6.7.0"></script>
-  <script defer src="/app-offline.js?v=6.7.0"></script>
-  <script defer src="/app.js?v=6.7.0"></script>
-  <script defer src="/app-ops.js?v=6.7.0"></script>
-  <script defer src="/app-inv.js?v=6.7.0"></script>
-  <script defer src="/app-flow.js?v=6.7.0"></script>
-  <script defer src="/app-ext.js?v=6.7.0"></script>
-  <script defer src="/app-scan-voice.js?v=6.7.0"></script>
+  <script defer src="/qr-svg.js?v=6.8.0"></script>
+  <script defer src="/app-db.js?v=6.8.0"></script>
+  <script defer src="/app-offline.js?v=6.8.0"></script>
+  <script defer src="/app.js?v=6.8.0"></script>
+  <script defer src="/app-ops.js?v=6.8.0"></script>
+  <script defer src="/app-inv.js?v=6.8.0"></script>
+  <script defer src="/app-flow.js?v=6.8.0"></script>
+  <script defer src="/app-ext.js?v=6.8.0"></script>
+  <script defer src="/app-scan-voice.js?v=6.8.0"></script>
+  <script defer src="/app-v68.js?v=6.8.0"></script>
 </body>
 </html>

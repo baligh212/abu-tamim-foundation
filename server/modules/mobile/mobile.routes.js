@@ -18,7 +18,7 @@ function createMobileRouter() {
     const appId = String(req.query.app_id || 'net.abutamim.foundation').trim();
     const currentCode = Math.max(0, parseInt(req.query.version_code, 10) || 0);
     const latest = await db.get('SELECT * FROM android_app_releases WHERE app_id=? AND active=1 ORDER BY version_code DESC LIMIT 1', [appId]);
-    if (!latest) return res.json({ ok: true, server_version: APP_VERSION, latest: null, update_available: false, force_update: false });
+    if (!latest) return res.json({ ok: true, server_version: APP_VERSION, app_id: appId, latest: null, update_available: false, force_update: false });
     const updateAvailable = currentCode > 0 && Number(latest.version_code) > currentCode;
     const forceUpdate = updateAvailable && (Boolean(latest.force_update) || currentCode < Number(latest.min_supported_version_code));
     res.json({
@@ -67,6 +67,11 @@ function createMobileRouter() {
         ai_ask: '/api/v1/ai/ask',
       },
     });
+  }));
+
+  router.get('/releases', requireAuth, requireSuperAdmin, ah(async (req, res) => {
+    const rows = await db.all('SELECT * FROM android_app_releases ORDER BY version_code DESC LIMIT 50');
+    res.json({ ok: true, count: rows.length, releases: rows });
   }));
 
   // Publish new Android APK release (super_admin only)

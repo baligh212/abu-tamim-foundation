@@ -15,7 +15,18 @@
   // Register Service Worker for full Offline App-Shell loading
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((reg) => {
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              const b = document.getElementById('update-banner');
+              if (b) { b.classList.remove('hidden'); }
+            }
+          });
+        });
+      }).catch(() => {});
     });
   }
 
@@ -86,6 +97,7 @@
       if (clean === '/api/v1/crm/customers') { return { ok: true, offline: true, customers: await db().getAll('customers') }; }
       if (clean === '/api/v1/accounting/expenses') { const rows = await db().getAll('expenses'); return { ok: true, offline: true, expenses: rows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))) }; }
       if (clean === '/api/v1/accounting/debts') { return { ok: true, offline: true, debts: await db().getAll('debt_accounts') }; }
+      if (clean === '/api/v1/reports/profits') { return await db().computeOfflineProfitSummary(url.includes('monthly') ? 'monthly' : 'daily'); }
       if (clean === '/api/v1/purchases/suppliers') { return { ok: true, offline: true, suppliers: await db().getAll('suppliers') }; }
       // Fallback to IndexedDB api_snapshots
       const snap = await db().get('api_snapshots', scopeKey + ':' + url);
@@ -114,8 +126,14 @@
     const qs = new URLSearchParams();
     if (activeBranchId) qs.set('branch_id', activeBranchId);
     if (since) qs.set('since', since);
+    const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
     const bundle = await window.AtErp.api('/api/v1/sync/pull?' + qs.toString(), { _raw: true });
-    await db().applyDeltaBundle(bundle);
+    if (bundle.has_changes === false) {
+      await db().setMeta('last_sync_at', bundle.server_time);
+      await db().setMeta('last_sync_duration_ms', Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0));
+    } else {
+      await db().applyDeltaBundle(bundle, (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
+    }
     await updateIndicator();
     await renderOfflinePanel();
     return bundle;
@@ -247,6 +265,18 @@
     if (window.AtErp) syncPush(window.AtErp.toast, window.AtErp.reloadConsole).catch(() => {});
   });
   window.addEventListener('offline', () => { updateIndicator(); renderOfflinePanel(); });
+
+
+  setInterval(() => {
+    if (navigator.onLine !== false && document.visibilityState === 'visible' && window.AtErp && window.AtErp.getUser && window.AtErp.getUser() && !syncing) {
+      syncPush(null, null).then(() => syncPull(false)).catch(() => {});
+    }
+  }, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && navigator.onLine !== false && window.AtErp && window.AtErp.getUser && window.AtErp.getUser() && !syncing) {
+      syncPush(null, null).catch(() => {});
+    }
+  });
 
   window.AtOffline = { setScope, getOfflineUser, saveApiSnapshot, readOfflineGet, enqueueOfflineWrite, syncPull, syncPush, updateIndicator, renderOfflinePanel };
 })();

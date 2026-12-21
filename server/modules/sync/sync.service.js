@@ -44,9 +44,13 @@ async function pullBranchDelta({ branchId, since = '', actor = null }) {
   const branch_stock = stockRaw.map((s) => ({ ...s, key: `${s.branch_id}:${s.product_id}`, qty_on_hand: Number(s.qty_on_hand) || 0, avg_cost_base: showCost ? (Number(s.avg_cost_base) || 0) : null }));
   const imei_units = imeisRaw.map((u) => ({ ...u, cost_amount: showCost ? (Number(u.cost_amount) || 0) : null, base_cost_amount: showCost ? (Number(u.base_cost_amount) || 0) : null }));
 
+  const totalDeltaRows = products.length + branch_stock.length + imei_units.length + customers.length + sales.length + repairs.length + expenses.length + debts.length + warranties.length;
+  const hasChanges = !sinceIso || totalDeltaRows > 0;
   return {
     branch_id: branchId,
     server_time: nowIso(),
+    has_changes: hasChanges,
+    total_delta_rows: totalDeltaRows,
     since: sinceIso || null,
     currency: { base_currency: cfg.baseCurrency, rates: cfg.rates },
     active_shift: activeShift || null,
