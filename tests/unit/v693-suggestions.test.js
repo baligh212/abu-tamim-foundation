@@ -7,7 +7,7 @@ const { APP_VERSION, EXTRA_PERM_KEYS, ROLE_PRESETS } = require('../../server/con
 const { resolveUserPermissions, hasPermission } = require('../../server/middleware/rbac');
 
 test('v6.9.3 version and finer permissions', () => {
-  assert.equal(APP_VERSION, '6.9.5');
+  assert.equal(APP_VERSION, '6.9.6');
   for (const k of ['alerts:manage', 'notifications:bulk', 'reports:export']) assert.ok(EXTRA_PERM_KEYS.includes(k), k);
   const mgr = { role: 'branch_manager', permissions: resolveUserPermissions('branch_manager', null) };
   assert.ok(hasPermission(mgr, 'alerts:manage') && hasPermission(mgr, 'notifications:bulk'));
@@ -25,8 +25,8 @@ test('v6.9.3 routes and UI are wired', () => {
   assert.match(read('server/modules/reports/reports.routes.js'), /profits\/insights/);
   assert.match(read('server/modules/notifications/whatsapp.routes.js'), /whatsapp\/bulk/);
   assert.match(read('server/modules/sync/sync.service.js'), /table_counts/);
-  assert.match(read('web/public/index.html'), /app-v693\.js\?v=6\.9\.5/);
+  assert.match(read('web/public/index.html'), /app-v693\.js\?v=6\.9\.6/);
   assert.match(read('web/public/app-scan-voice.js'), /data_matrix/);
-  assert.match(read('android/app/build.gradle'), /versionCode 29/);
-  assert.match(read('android-customers/app/build.gradle'), /versionCode 29/);
+  assert.match(read('android/app/build.gradle'), /versionCode 30/);
+  assert.match(read('android-customers/app/build.gradle'), /versionCode 30/);
 });

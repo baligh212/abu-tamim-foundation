@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <title>أبوتميم للهواتف الذكية — المتجر الإلكتروني (عدن)</title>
-  <link rel="stylesheet" href="/store.css?v=6.9.5" />
+  <link rel="stylesheet" href="/store.css?v=6.9.6" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "MobilePhoneStore", "name": "أبوتميم للهواتف الذكية — جلاكسي فون (عدن)", "url": "https://abu-tamim-foundation.fly.dev/", "image": "https://abu-tamim-foundation.fly.dev/assets/logo-og.jpg", "telephone": "+967770937093", "priceRange": "$$", "sameAs": ["https://www.instagram.com/abutamim.atm", "https://www.tiktok.com/@abutamim.atm"], "department": [{"@type": "MobilePhoneStore", "name": "أبوتميم للهواتف الذكية — المنصورة", "telephone": "+967777057748", "address": {"@type": "PostalAddress", "addressLocality": "المنصورة، عدن", "streetAddress": "جولة العمري، شارع السجن، مقابل مستوصف السلام", "addressCountry": "YE"}}, {"@type": "MobilePhoneStore", "name": "جلاكسي فون للهواتف الذكية — البساتين", "telephone": "+967777060766", "address": {"@type": "PostalAddress", "addressLocality": "البساتين، عدن", "streetAddress": "البساتين، السوق", "addressCountry": "YE"}}, {"@type": "MobilePhoneStore", "name": "أبوتميم للتجارة — دار سعد", "telephone": "+967771497714", "address": {"@type": "PostalAddress", "addressLocality": "دار سعد، عدن", "streetAddress": "دار سعد، البساتين، السوق", "addressCountry": "YE"}}]}</script>
 </head>
 <body>
@@ -25,13 +25,7 @@
           <small>جلاكسي فون · أبوتميم للتجارة — عدن</small>
         </div>
       </div>
-      <nav class="nav-links" aria-label="التنقل السريع">
-        <a href="#catalog-sec">المنتجات</a>
-        <a href="#cart-sec">السلة (<span id="nav-cart-count">0</span>)</a>
-        <a href="#verify-sec">الضمان والتتبع</a>
-        <a href="#services-sec">الصيانة والبرمجة</a>
-        <a href="#branches-sec">فروعنا</a>
-      </nav>
+      <nav class="nav-links" aria-label="التنقل السريع"><button type="button" data-open="home">🏠 الرئيسية</button></nav>
       <div class="nav-controls">
         <select id="sf-cur" aria-label="اختر العملة">
           <option value="SAR">ريال سعودي (SAR)</option>
@@ -43,34 +37,26 @@
     </div>
   </header>
 
-  <section class="hero">
-    <div class="hero-inner">
-      <div class="hero-copy">
-        <span class="hero-pill">عدن: المنصورة · البساتين · دار سعد</span>
-        <h1>أبوتميم للهواتف الذكية — أصالة، ضمان إلكتروني، وأسعار مباشرة</h1>
-        <p>تصفّح التوفر اللحظي في فروعنا الثلاثة، اعرض الأسعار مباشرة بالريال السعودي أو اليمني أو الدولار، وأكّد طلبك أو افحص شهادة ضمان جهازك بضغطة زر.</p>
-        <div class="hero-actions">
-          <a href="#catalog-sec" class="btn-light">تصفّح المنتجات الآن</a>
-          <a href="#verify-sec" class="btn-outline">فحص شهادة الضمان</a>
-        </div>
-      </div>
-      <div class="hero-showcase">
-        <div class="hero-emblem">
-          <img src="/assets/logo.png" alt="شعار أبوتميم للهواتف الذكية الرسمي" width="144" height="144" />
-        </div>
-        <div class="hero-stats">
-          <div class="stat-box"><strong>3 فروع</strong><span>المنصورة · البساتين · دار سعد</span></div>
-          <div class="stat-box"><strong>3 عملات</strong><span>تسعير فوري SAR / YER / USD</span></div>
-          <div class="stat-box"><strong>ضمان IMEI</strong><span>تحقق إلكتروني فوري للشهادة</span></div>
-          <div class="stat-box"><strong>صيانة وبرمجة</strong><span>موافقة تسعيرة واتساب وخصوصية تامة</span></div>
-        </div>
+  <section class="hero home-hero" id="home-sec">
+    <div class="home-inner">
+      <img src="/assets/logo.png" alt="شعار أبوتميم للهواتف الذكية الرسمي" class="home-logo" width="120" height="120" />
+      <h1>أبوتميم للهواتف الذكية</h1>
+      <p class="home-sub">عدن · المنصورة · البساتين · دار سعد</p>
+      <div class="icon-grid" role="navigation" aria-label="أقسام المتجر">
+        <button type="button" class="icon-tile" data-open="catalog-sec"><span class="icon-emoji">📱</span><span>المنتجات</span></button>
+        <button type="button" class="icon-tile" data-open="cart-sec"><span class="icon-emoji">🛒</span><span>السلة</span><span class="tile-badge" id="tile-cart-count">0</span></button>
+        <button type="button" class="icon-tile" data-open="verify-sec"><span class="icon-emoji">🛡️</span><span>الضمان والتتبع</span></button>
+        <button type="button" class="icon-tile" data-open="services-sec"><span class="icon-emoji">🔧</span><span>الصيانة والخدمات</span></button>
+        <button type="button" class="icon-tile" data-open="branches-sec"><span class="icon-emoji">🏪</span><span>فروعنا</span></button>
+        <a class="icon-tile" href="https://wa.me/967770937093" target="_blank" rel="noopener"><span class="icon-emoji">💬</span><span>واتساب</span></a>
       </div>
     </div>
   </section>
 
   <main class="container">
+    <div id="sf-backbar" class="backbar hidden"><button type="button" class="btn-back" data-open="home">← الرئيسية</button><strong id="sf-panel-title"></strong></div>
     <div id="sf-toast" class="toast hidden" role="status"></div>
-    <section id="catalog-sec" class="card">
+    <section id="catalog-sec" class="card sf-panel hidden" data-title="">
       <div class="sec-head">
         <div>
           <h2>📱 الكتالوج المتوفر الآن</h2>
@@ -94,7 +80,7 @@
     </section>
 
     <div class="two-col">
-      <section id="cart-sec" class="card">
+      <section id="cart-sec" class="card sf-panel hidden">
         <h2>🛒 سلة الطلب والحجز الفوري</h2>
         <div id="sf-cart-list" class="cart-list"><p class="muted">السلة فارغة — اضغط «أضف للسلة» على أي منتج بالأعلى.</p></div>
         <div class="cart-total-bar"><span>الإجمالي التقديري:</span><strong id="sf-cart-total">0 SAR</strong></div>
@@ -110,7 +96,7 @@
         <div id="ord-result" class="mt-12"></div>
       </section>
 
-      <section id="verify-sec" class="card">
+      <section id="verify-sec" class="card sf-panel hidden">
         <h2>🛡️ التحقق الإلكتروني من الضمان وتتبع الطلبات</h2>
         <p class="muted">تحقّق من صلاحية شهادة الضمان الرسمية الصادرة من محلات أبوتميم باستخدام رقم الضمان أو كود التحقق أو رقم IMEI.</p>
         <form id="sf-warranty-form" class="form-grid">
@@ -128,7 +114,7 @@
       </section>
     </div>
 
-    <section id="services-sec" class="card">
+    <section id="services-sec" class="card sf-panel hidden" data-title="">
       <h2>🔧 خدمات الصيانة والبرمجة والتجارة</h2>
       <div class="services-grid">
         <article class="service-box"><h3>صيانة الهاردوير المتقدمة</h3><p class="muted">تبديل شاشات أصلية، بطاريات، مداخل شحن، وإصلاح اللوحات الأم مع فحص جودة قبل التسليم وإرسال تسعيرة شفافة عبر واتساب قبل بدء العمل.</p></article>
@@ -137,7 +123,7 @@
       </div>
     </section>
 
-    <section id="branches-sec" class="card">
+    <section id="branches-sec" class="card sf-panel hidden" data-title="">
       <h2>🏪 فروع محلات أبوتميم في عدن</h2>
       <div id="sf-branches-list" class="branches-grid"></div>
     </section>
@@ -152,7 +138,7 @@
       <div class="social-links"><a href="https://www.instagram.com/abutamim.atm" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.tiktok.com/@abutamim.atm" target="_blank" rel="noopener">TikTok</a> · <a href="/erp">بوابة الإدارة ERP</a></div>
     </div>
   </footer>
-  <script defer src="/store.js?v=6.9.5"></script>
-<div class="sf-fab-bar"><a class="sf-fab wa" href="https://wa.me/967770937093" target="_blank" rel="noopener">💬 واتساب أبوتميم</a><a class="sf-fab rep" href="#verify-sec">🔧 استعلام صيانة وضمان</a></div>
+  <script defer src="/store.js?v=6.9.6"></script>
+<div class="sf-fab-bar"><a class="sf-fab wa" href="https://wa.me/967770937093" target="_blank" rel="noopener">💬 واتساب أبوتميم</a><button type="button" class="sf-fab rep" data-open="verify-sec">🔧 استعلام صيانة وضمان</button></div>
 </body>
 </html>

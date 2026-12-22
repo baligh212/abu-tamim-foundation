@@ -16,7 +16,7 @@
       count += entry.qty; total = Math.round((total + sub) * 100) / 100;
       rows.push('<div class="cart-row"><div><b>' + esc(entry.item.title) + '</b><div class="muted">' + up + ' ' + esc(cur) + ' × ' + entry.qty + ' = <b>' + sub + ' ' + esc(cur) + '</b></div></div><div class="cart-qty"><button type="button" class="qty-btn" data-act="dec" data-pid="' + esc(pid) + '">-</button><span>' + entry.qty + '</span><button type="button" class="qty-btn" data-act="inc" data-pid="' + esc(pid) + '">+</button></div></div>');
     });
-    $('nav-cart-count').textContent = String(count);
+    const _nc=$('nav-cart-count'); if(_nc)_nc.textContent=String(count); const _tc=$('tile-cart-count'); if(_tc)_tc.textContent=String(count);
     $('sf-cart-total').textContent = total + ' ' + cur;
     $('sf-cart-list').innerHTML = rows.join('') || '<p class="muted">السلة فارغة — اضغط «أضف للسلة» على أي منتج بالأعلى.</p>';
   }
@@ -59,7 +59,7 @@
     }).join('');
     await loadCatalog();
     const qrVerify = new URLSearchParams(window.location.search).get('verify');
-    if (qrVerify) { $('sf-wr-code').value = qrVerify; await runWarrantyVerify(qrVerify); }
+    if (qrVerify) { openPanel('verify-sec'); $('sf-wr-code').value = qrVerify; await runWarrantyVerify(qrVerify); }
   }
 
   $('sf-catalog').addEventListener('click', (e) => { const btn = e.target.closest('.btn-add-cart'); if (!btn) return; const pid = btn.getAttribute('data-pid'); const item = catalogItems.find((x) => x.product_id === pid); if (!item) return; const cur = cart.get(pid); cart.set(pid, { item, qty: cur ? Math.min(20, cur.qty + 1) : 1 }); renderCart(); toast('تمت إضافة «' + item.title + '» إلى السلة ✓'); });
@@ -108,5 +108,17 @@
   if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}); }
   loadMaintenancePrices();
 
+
+  const PANEL_TITLES={'catalog-sec':'📱 المنتجات','cart-sec':'🛒 السلة','verify-sec':'🛡️ الضمان والتتبع والصيانة','services-sec':'🔧 الصيانة والخدمات','branches-sec':'🏪 فروعنا'};
+  function openPanel(id){
+    const home=$('home-sec'), bar=$('sf-backbar');
+    document.querySelectorAll('.sf-panel').forEach((p)=>p.classList.add('hidden'));
+    if(!id||id==='home'){ if(home)home.classList.remove('hidden'); if(bar)bar.classList.add('hidden'); }
+    else{ const p=$(id); if(!p)return; if(home)home.classList.add('hidden'); p.classList.remove('hidden'); if(bar)bar.classList.remove('hidden'); const t=$('sf-panel-title'); if(t)t.textContent=PANEL_TITLES[id]||''; }
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  document.addEventListener('click',(e)=>{ const b=e.target.closest('[data-open]'); if(b) openPanel(b.getAttribute('data-open')); });
+  const _hash=(window.location.hash||'').replace('#','');
+  if(PANEL_TITLES[_hash]) openPanel(_hash);
   init().catch((e) => toast(e.message, true));
 })();

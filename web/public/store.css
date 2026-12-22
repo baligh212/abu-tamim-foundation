@@ -98,3 +98,21 @@ body{padding-bottom:72px}
  .hero-stats{gap:8px}.stat-box{padding:10px}
 }
 @media(max-width:360px){.catalog-grid,.services-grid,.mp-grid{grid-template-columns:1fr}}
+
+/* v6.9.6 — clean icon home, data inside panels */
+.home-hero{padding:30px 16px 34px}
+.home-inner{max-width:640px;margin:0 auto;text-align:center}
+.home-logo{width:120px;height:120px;border-radius:50%;background:#fff;padding:4px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.home-inner h1{margin:12px 0 2px;font-size:1.55rem}
+.home-sub{margin:0 0 22px;color:rgba(255,255,255,.88);font-size:.92rem}
+.icon-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.icon-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:104px;padding:16px 8px;border-radius:18px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.13);color:#fff;font:inherit;font-weight:800;font-size:.95rem;text-decoration:none;cursor:pointer}
+.icon-tile:active{transform:scale(.97)}
+.icon-emoji{font-size:2rem;line-height:1}
+.tile-badge{position:absolute;top:10px;inset-inline-start:10px;background:#F59E0B;color:#111827;border-radius:999px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;padding:0 6px}
+.backbar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.btn-back{background:#154498;color:#fff;border:0;border-radius:999px;padding:9px 18px;font:inherit;font-weight:800;cursor:pointer}
+.nav-links button{background:none;border:0;color:rgba(255,255,255,.92);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;padding:0}
+.sf-fab{border:0;font:inherit;cursor:pointer}
+@media(max-width:640px){.icon-grid{gap:10px}.icon-tile{min-height:96px;font-size:.88rem}.home-logo{width:104px;height:104px}}
+@media(max-width:340px){.icon-grid{grid-template-columns:repeat(2,1fr)}}
