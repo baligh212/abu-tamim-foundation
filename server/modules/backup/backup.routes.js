@@ -6,7 +6,7 @@ const { ah, txh, httpError } = require('../../shared/http');
 const { requireAuth, requireSuperAdmin } = require('../../middleware/auth');
 const { requirePerm } = require('../../middleware/rbac');
 const { writeAudit } = require('../../middleware/audit');
-const { getBackupSchedule, updateBackupSchedule, createBackupSnapshot, readSnapshotBuffer, restoreFromParsedPayload } = require('./backup.service');
+const { getBackupSchedule, updateBackupSchedule, createBackupSnapshot, readSnapshotBuffer, restoreFromParsedPayload, verifyBackupSnapshot } = require('./backup.service');
 
 function createBackupRouter() {
   const router = express.Router();
@@ -37,6 +37,11 @@ function createBackupRouter() {
     res.setHeader('Content-Type', 'application/gzip');
     res.setHeader('Content-Disposition', `attachment; filename="${row.file_name.replace(/\.enc$/, '')}"`);
     res.send(gzBuf);
+  }));
+  router.post('/:id/verify', requireAuth, requirePerm('backup:manage'), ah(async (req, res) => {
+    const report = await verifyBackupSnapshot(req.params.id);
+    await writeAudit(req, { action: 'read', entityType: 'backup_snapshot', entityId: req.params.id, summary: `التحقق من سلامة نسخة ${report.backup_no} (${report.rows_count} سجل)` });
+    res.json({ ok: true, report });
   }));
   router.post('/:id/restore', requireAuth, requireSuperAdmin, ah(async (req, res) => {
     const mode = (req.body && req.body.mode) === 'commit' ? 'commit' : 'dry_run';

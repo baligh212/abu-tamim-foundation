@@ -90,6 +90,8 @@ async function getBackupSchedule() {
     interval_hours: Math.max(1, Math.min(168, Number(map.backup_interval_hours) || 24)),
     retention_count: Math.max(3, Math.min(100, Number(map.backup_retention_count) || 14)),
     last_auto_at: map.backup_last_auto_at || '',
+    next_run_at: (() => { const last = Date.parse(map.backup_last_auto_at || ''); const iv = Math.max(1, Math.min(168, Number(map.backup_interval_hours) || 24)) * 3600000; return map.backup_auto_enabled === '0' ? '' : new Date((Number.isNaN(last) ? Date.now() : last) + iv).toISOString(); })(),
+    overdue: map.backup_auto_enabled !== '0' && (!map.backup_last_auto_at || (Date.now() - Date.parse(map.backup_last_auto_at)) > Math.max(1, Math.min(168, Number(map.backup_interval_hours) || 24)) * 3600000 * 1.5),
     encryption_enabled: Boolean(getEncKey()),
     offsite_configured: Boolean((process.env.BACKUP_TELEGRAM_BOT_TOKEN && process.env.BACKUP_TELEGRAM_CHAT_ID) || process.env.BACKUP_WEBHOOK_URL),
   };
@@ -342,4 +344,11 @@ function startAutoBackupScheduler() {
   }, 15 * 60 * 1000);
   if (typeof autoTimer.unref === 'function') autoTimer.unref();
 }
-module.exports = { getBackupSchedule, updateBackupSchedule, createBackupSnapshot, readSnapshotBuffer, restoreFromParsedPayload, startAutoBackupScheduler };
+async function verifyBackupSnapshot(snapshotId) {
+  const { row, gzBuf } = await readSnapshotBuffer(snapshotId); // SHA-256 checked inside
+  const dump = JSON.parse(zlib.gunzipSync(gzBuf).toString('utf8'));
+  if (!dump || !dump.tables || typeof dump.tables !== 'object') throw httpError(422, 'بنية النسخة غير صالحة');
+  const tables = Object.entries(dump.tables).map(([name, rows]) => ({ name, rows: Array.isArray(rows) ? rows.length : 0 }));
+  return { backup_no: row.backup_no, ok: true, sha256: row.sha256, encrypted: Boolean(row.encrypted), format: dump.format || '', exported_at: dump.exported_at || '', tables_count: tables.length, rows_count: tables.reduce((a, t) => a + t.rows, 0), tables };
+}
+module.exports = { getBackupSchedule, updateBackupSchedule, createBackupSnapshot, readSnapshotBuffer, restoreFromParsedPayload, startAutoBackupScheduler, verifyBackupSnapshot };

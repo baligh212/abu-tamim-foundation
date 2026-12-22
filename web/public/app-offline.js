@@ -121,7 +121,7 @@
       const pqs = new URLSearchParams();
       if (activeBranchId) pqs.set('branch_id', activeBranchId);
       if (cursor) pqs.set('cursor', cursor);
-      pqs.set('limit', '400');
+      pqs.set('limit', '800'); if (page > 0) pqs.set('meta', '0');
       lastBundle = await window.AtErp.api('/api/v1/sync/pull?' + pqs.toString(), { _raw: true });
       if (lastBundle.has_changes === false) {
         await db().setMeta('last_sync_at', lastBundle.server_time);

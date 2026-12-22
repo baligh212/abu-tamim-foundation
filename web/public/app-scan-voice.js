@@ -49,7 +49,7 @@
     $('modal-close').addEventListener('click', stopCamera);
     $('erp-modal').addEventListener('click', (e) => { if (e.target === $('erp-modal')) stopCamera(); });
     async function handleScannedCode(code, targetInputId) {
-      stopCamera(); const clean = String(code || '').trim(); if (!clean) return; scanFeedback();
+      stopCamera(); const clean = String(code || '').trim(); if (!clean) return; scanFeedback(); try { const h = JSON.parse(localStorage.getItem('at_scan_history') || '[]'); h.unshift({ code: clean, at: new Date().toISOString() }); localStorage.setItem('at_scan_history', JSON.stringify(h.slice(0, 10))); } catch (e) {}
       if (targetInputId && $(targetInputId)) { $(targetInputId).value = clean; $(targetInputId).dispatchEvent(new Event('input', { bubbles: true })); closeModal(); toast('تم مسح الكود: ' + clean + ' ✓'); return; }
       try {
         const d = await api('/api/v1/inventory/barcode/' + encodeURIComponent(clean));
@@ -78,7 +78,7 @@
         if (!vid) return stopCamera(); vid.srcObject = activeStream; vid.classList.remove('hidden');
         const tr = activeStream.getVideoTracks()[0]; if (tr && tr.getCapabilities && tr.getCapabilities().torch && $('m-scan-torch')) $('m-scan-torch').classList.remove('hidden');
         if ('BarcodeDetector' in window) {
-          const det = new window.BarcodeDetector({ formats: ['ean_13','ean_8','code_128','code_39','qr_code','upc_a'] });
+          const det = new window.BarcodeDetector({ formats: ['ean_13','ean_8','code_128','code_39','code_93','qr_code','upc_a','upc_e','itf','data_matrix','pdf417','aztec'] });
           if (st) st.textContent = 'وجّه الكاميرا نحو الباركود أو IMEI...';
           scanTimer = setInterval(async () => { if (!vid || vid.readyState < 2) return; try { const r = await det.detect(vid); if (r && r.length && r[0].rawValue) handleScannedCode(r[0].rawValue, targetInputId); } catch (e) {} }, 380);
         } else if (st) st.textContent = 'الكاميرا نشطة — يمكنك التقاط صورة أو استخدام قارئ USB.';
@@ -90,7 +90,7 @@
       $('m-scan-manual').addEventListener('submit', (ev) => { ev.preventDefault(); handleScannedCode($('m-scan-in').value, targetInputId); });
       $('m-scan-flip').addEventListener('click', () => { facing = facing === 'environment' ? 'user' : 'environment'; startStream(targetInputId); });
       $('m-scan-torch').addEventListener('click', async () => { if (!activeStream) return; const tr = activeStream.getVideoTracks()[0]; if (!tr || !tr.applyConstraints) return; torchOn = !torchOn; try { await tr.applyConstraints({ advanced: [{ torch: torchOn }] }); } catch (e) {} });
-      $('m-scan-file').addEventListener('change', async (ev) => { const f = ev.target.files && ev.target.files[0]; if (!f) return; if (!('BarcodeDetector' in window)) return toast('المتصفح لا يدعم قراءة الباركود من الصور', true); try { const bmp = await createImageBitmap(f), det = new window.BarcodeDetector({ formats: ['ean_13','ean_8','code_128','code_39','qr_code','upc_a'] }), r = await det.detect(bmp); if (r && r.length && r[0].rawValue) return handleScannedCode(r[0].rawValue, targetInputId); toast('لم يُعثر على باركود واضح في الصورة', true); } catch (e) { toast('تعذّر قراءة الصورة', true); } });
+      $('m-scan-file').addEventListener('change', async (ev) => { const f = ev.target.files && ev.target.files[0]; if (!f) return; if (!('BarcodeDetector' in window)) return toast('المتصفح لا يدعم قراءة الباركود من الصور', true); try { const bmp = await createImageBitmap(f), det = new window.BarcodeDetector({ formats: ['ean_13','ean_8','code_128','code_39','code_93','qr_code','upc_a','upc_e','itf','data_matrix','pdf417','aztec'] }), r = await det.detect(bmp); if (r && r.length && r[0].rawValue) return handleScannedCode(r[0].rawValue, targetInputId); toast('لم يُعثر على باركود واضح في الصورة', true); } catch (e) { toast('تعذّر قراءة الصورة', true); } });
       if ($('m-scan-in')) $('m-scan-in').focus(); await startStream(targetInputId);
     }
     document.addEventListener('click', (e) => { const b = e.target.closest('.btn-scan-for'); if (b) openScanner(b.getAttribute('data-target')); });

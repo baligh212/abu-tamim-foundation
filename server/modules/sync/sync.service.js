@@ -56,7 +56,7 @@ const SYNC_PULL_TABLES = [
   { key: 'debt_accounts', perm: 'accounting:read', tie: 'id', sql: 'SELECT id,debt_no,branch_id,debt_type,party_name,party_phone,currency,original_amount,base_currency,remaining_base,status,notes,created_at,updated_at FROM debt_accounts WHERE branch_id=?', params: (b) => [b] },
 ];
 
-async function pullBranchDelta({ branchId, since = '', cursor = '', limit = 400, actor = null }) {
+async function pullBranchDelta({ branchId, since = '', cursor = '', limit = 400, actor = null, tables = null, includeMeta = true }) {
   const pageLim = Math.max(50, Math.min(800, parseInt(limit, 10) || 400));
   const showCost = actor ? canViewCostPrice(actor) : true;
   const parsed = parseSyncCursor(cursor || since || '');
@@ -89,12 +89,12 @@ async function pullBranchDelta({ branchId, since = '', cursor = '', limit = 400,
 
   const [cfg, branches, categories, heldCarts, activeShift, openConflicts, tableResults] = await Promise.all([
     getCurrencyConfig(db),
-    actor && actor.is_super_admin ? db.all('SELECT id,code,name,city,address,phones,whatsapp,hours,supports_repair,supports_wholesale,active,updated_at FROM branches WHERE active=1 ORDER BY code ASC') : db.all('SELECT id,code,name,city,address,phones,whatsapp,hours,supports_repair,supports_wholesale,active,updated_at FROM branches WHERE id=?', [branchId]),
-    db.all('SELECT id,code,name,product_type,sort_order,active,updated_at FROM categories WHERE active=1 ORDER BY sort_order ASC'),
+    !includeMeta ? Promise.resolve([]) : (actor && actor.is_super_admin ? db.all('SELECT id,code,name,city,address,phones,whatsapp,hours,supports_repair,supports_wholesale,active,updated_at FROM branches WHERE active=1 ORDER BY code ASC') : db.all('SELECT id,code,name,city,address,phones,whatsapp,hours,supports_repair,supports_wholesale,active,updated_at FROM branches WHERE id=?', [branchId])),
+    includeMeta ? db.all('SELECT id,code,name,product_type,sort_order,active,updated_at FROM categories WHERE active=1 ORDER BY sort_order ASC') : Promise.resolve([]),
     actor && !hasPermission(actor, 'pos:read') ? Promise.resolve([]) : db.all("SELECT id,hold_no,branch_id,customer_id,customer_name,currency,discount_pct,items_json,notes,status,created_at,updated_at FROM held_carts WHERE branch_id=? AND status='held' ORDER BY created_at DESC LIMIT 50", [branchId]),
     actor && !hasPermission(actor, 'pos:read') ? Promise.resolve(null) : db.get("SELECT id,shift_no,branch_id,status,opened_by_name,opening_total_base,base_currency,opened_at FROM pos_shifts WHERE branch_id=? AND status='open' ORDER BY opened_at DESC LIMIT 1", [branchId]),
     db.all("SELECT id,conflict_no,op_type,entity_type,entity_id,reason,status,created_at FROM sync_conflicts WHERE branch_id=? AND status='open' ORDER BY created_at DESC LIMIT 50", [branchId]),
-    Promise.all(SYNC_PULL_TABLES.map(fetchTable)),
+    Promise.all(SYNC_PULL_TABLES.filter((d) => !tables || tables.includes(d.key)).map(fetchTable)),
   ]);
 
   const byKey = {};
@@ -104,6 +104,7 @@ async function pullBranchDelta({ branchId, since = '', cursor = '', limit = 400,
     totalDeltaRows += r.rows.length;
     if (r.hasMore) hasMore = true;
   }
+  for (const d of SYNC_PULL_TABLES) if (!byKey[d.key]) byKey[d.key] = [];
   const products = byKey.products.map((p) => ({ ...p, is_serialized: Boolean(p.is_serialized), cost_price: showCost ? (Number(p.cost_price) || 0) : null, retail_price: Number(p.retail_price) || 0 }));
   const branch_stock = byKey.branch_stock.map((s) => ({ ...s, key: `${s.branch_id}:${s.product_id}`, qty_on_hand: Number(s.qty_on_hand) || 0, avg_cost_base: showCost ? (Number(s.avg_cost_base) || 0) : null }));
   const imei_units = byKey.imei_units.map((u) => ({ ...u, cost_amount: showCost ? (Number(u.cost_amount) || 0) : null, base_cost_amount: showCost ? (Number(u.base_cost_amount) || 0) : null }));
@@ -118,7 +119,7 @@ async function pullBranchDelta({ branchId, since = '', cursor = '', limit = 400,
       held_carts: heldCarts, warranties: byKey.warranties, installment_plans: byKey.installment_plans,
       repairs: byKey.repairs, expenses: byKey.expenses, debt_accounts: byKey.debt_accounts,
     },
-    open_conflicts_count: openConflicts.length, open_conflicts: openConflicts,
+    open_conflicts_count: includeMeta ? openConflicts.length : 0, open_conflicts: includeMeta ? openConflicts : [], table_counts: Object.fromEntries(Object.entries(byKey).map(([k, v]) => [k, v.length])),
   };
 }
 async function recordConflict({ batchId, branchId, clientKey, opType, entityType, entityId = '', clientVersion = '', serverVersion = '', clientPayload = {}, serverPayload = {}, reason = '' }) {

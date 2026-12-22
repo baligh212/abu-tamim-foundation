@@ -81,4 +81,17 @@ function verifyMetaSignature(rawBody, signatureHeader, appSecret) {
   return provided.length === expected.length && crypto.timingSafeEqual(provided, expected);
 }
 
-module.exports = { normalizeYemenPhone, buildWaLink, renderTemplate, sendWhatsAppNotification, VALID_TEMPLATES, verifyMetaSignature };
+async function sendWhatsAppBulk({ branchId, body, actor }) {
+  const b = body || {}, list = Array.isArray(b.recipients) ? b.recipients.slice(0, 50) : [];
+  if (!list.length) throw httpError(400, 'أضف مستلماً واحداً على الأقل (الحد 50)');
+  const seen = new Set(), results = [];
+  for (const r of list) {
+    const phone = normalizeYemenPhone(r && (r.recipient_phone || r.phone));
+    if (!phone || seen.has(phone)) { results.push({ phone: phone || '', status: 'skipped_duplicate_or_invalid' }); continue; }
+    seen.add(phone);
+    try { const n = await sendWhatsAppNotification({ branchId, actor, body: { ...b, recipient_phone: phone, recipient_name: r.recipient_name || r.name || '', customer_id: r.customer_id || null, context: { ...(b.context || {}), ...(r.context || {}) }, auto_send: b.auto_send === true } }); results.push({ phone, status: n.status, notif_no: n.notif_no, whatsapp_url: n.whatsapp_url }); }
+    catch (e) { results.push({ phone, status: 'failed', error: e.message }); }
+  }
+  return { total: list.length, queued_or_sent: results.filter((x) => x.notif_no).length, results };
+}
+module.exports = { normalizeYemenPhone, buildWaLink, renderTemplate, sendWhatsAppNotification, sendWhatsAppBulk, VALID_TEMPLATES, verifyMetaSignature };

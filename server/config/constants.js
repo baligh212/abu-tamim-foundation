@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '6.9.2';
+const APP_VERSION = '6.9.3';
 
 const DEFAULT_BRANCHES = [
   {
@@ -157,6 +157,9 @@ const EXTRA_PERMS = [
   { key: 'backup:manage', label: 'إدارة النسخ الاحتياطي والاستعادة' },
   { key: 'audit:export', label: 'تصدير سجل التدقيق (CSV)' },
   { key: 'hr:manage', label: 'إدارة العمولات والسلف والحضور' },
+  { key: 'alerts:manage', label: 'إرسال تنبيهات المخزون والأقساط داخل النظام' },
+  { key: 'notifications:bulk', label: 'إرسال إشعارات واتساب جماعية للعملاء' },
+  { key: 'reports:export', label: 'تصدير تقارير الأرباح' },
 ];
 const EXTRA_PERM_KEYS = EXTRA_PERMS.map((x) => x.key);
 
@@ -185,7 +188,7 @@ const ROLE_PRESETS = {
       imei: ['read', 'create', 'update'], purchases: ['read', 'create', 'update', 'approve'],
       pos: ['read', 'create', 'update', 'approve'], repairs: ['read', 'create', 'update', 'approve'],
       accounting: ['read', 'create', 'update', 'approve'], crm: ['read', 'create', 'update'],
-      reports: ['read', 'create'], audit: ['read'], sync: ['read', 'create', 'approve'], ai: ['read', 'create'], _extra: ['inventory:cost_view', 'reports:profit_view', 'whatsapp:send', 'audit:export', 'hr:manage'],
+      reports: ['read', 'create'], audit: ['read'], sync: ['read', 'create', 'approve'], ai: ['read', 'create'], _extra: ['inventory:cost_view', 'reports:profit_view', 'whatsapp:send', 'audit:export', 'hr:manage', 'alerts:manage', 'notifications:bulk', 'reports:export'],
     }),
   },
   sales: {
@@ -221,7 +224,7 @@ const ROLE_PRESETS = {
   warehouse: {
     label: 'أمين مخزن',
     all_branches: false,
-    perms: buildPermMap({ branches: ['read'], inventory: ['read', 'create', 'update'], imei: ['read', 'create', 'update'], purchases: ['read', 'create', 'update'], sync: ['read', 'create'], _extra: ['inventory:cost_view'] }),
+    perms: buildPermMap({ branches: ['read'], inventory: ['read', 'create', 'update'], imei: ['read', 'create', 'update'], purchases: ['read', 'create', 'update'], sync: ['read', 'create'], _extra: ['inventory:cost_view', 'alerts:manage'] }),
   },
 };
 

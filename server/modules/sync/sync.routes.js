@@ -14,7 +14,7 @@ function createSyncRouter() {
 
   router.get('/pull', requireAuth, enforceBranchScope, requirePerm('sync', 'read'), ah(async (req, res) => {
     const branch = await resolveActiveBranch(req, req.query.branch_id);
-    const data = await pullBranchDelta({ branchId: branch.id, since: req.query.since || '', cursor: req.query.cursor || '', limit: req.query.limit || 400, actor: req.user });
+    const data = await pullBranchDelta({ branchId: branch.id, since: req.query.since || '', cursor: req.query.cursor || '', limit: req.query.limit || 800, actor: req.user, tables: req.query.tables ? String(req.query.tables).split(',').map((s) => s.trim()).filter(Boolean) : null, includeMeta: req.query.meta !== '0' });
     res.json({ ok: true, ...data });
   }));
 

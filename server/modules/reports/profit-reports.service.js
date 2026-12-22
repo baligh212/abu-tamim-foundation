@@ -41,4 +41,15 @@ function profitSeriesToCsv(report) {
   const mk = (r, lbl) => [lbl || r.period, r.sales_count, r.sales_revenue_base, r.returns_base, r.repairs_revenue_base, r.total_revenue_base, r.cogs_base, r.gross_profit_base, r.expenses_base, r.payroll_base, r.net_profit_base, r.margin_pct, report.base_currency].map(esc).join(',');
   return '\uFEFF' + hdr + '\n' + report.rows.map((r) => mk(r)).join('\n') + '\n' + mk(report.totals, 'TOTAL');
 }
-module.exports = { computeProfitSeries, profitSeriesToCsv };
+async function computeProfitInsights({ branchId = null, granularity = 'daily' } = {}) {
+  const g = granularity === 'monthly' ? 'monthly' : 'daily';
+  const cur = await computeProfitSeries({ branchId, granularity: g });
+  const days = g === 'monthly' ? 180 : 30;
+  const prev = await computeProfitSeries({ branchId, granularity: g, periodFrom: adenDateStr(-days * 2), periodTo: adenDateStr(-days - 1) });
+  const pct = (a, b) => b ? roundMoney(((a - b) / Math.abs(b)) * 100) : (a ? 100 : 0);
+  const sorted = [...cur.rows].sort((a, b) => b.net_profit_base - a.net_profit_base);
+  return { granularity: g, base_currency: cur.base_currency, current: cur.totals, previous: prev.totals,
+    change_pct: { revenue: pct(cur.totals.total_revenue_base, prev.totals.total_revenue_base), net_profit: pct(cur.totals.net_profit_base, prev.totals.net_profit_base), sales_count: pct(cur.totals.sales_count, prev.totals.sales_count) },
+    best_period: sorted[0] || null, worst_period: sorted[sorted.length - 1] || null, rows: cur.rows };
+}
+module.exports = { computeProfitSeries, profitSeriesToCsv, computeProfitInsights };

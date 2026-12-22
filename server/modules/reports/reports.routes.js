@@ -8,7 +8,7 @@ const { requirePerm } = require('../../middleware/rbac');
 const { writeAudit } = require('../../middleware/audit');
 const { resolveActiveBranch } = require('../inventory/stock.service');
 const { computeBranchReconciliation, saveBranchReconciliation, getBranchesComparison, getSmartDashboard } = require('./reports.service');
-const { computeProfitSeries, profitSeriesToCsv } = require('./profit-reports.service');
+const { computeProfitSeries, profitSeriesToCsv, computeProfitInsights } = require('./profit-reports.service');
 const { computeAdvancedAnalytics } = require('./analytics.service');
 const { getCustomerStatement, getSupplierStatement, getShiftZReport } = require('./statements.service');
 
@@ -56,6 +56,7 @@ function createReportsRouter() {
 
   router.get('/profits', requireAuth, enforceBranchScope, requirePerm('reports:profit_view'), ah(async (req, res) => { res.json({ ok: true, ...(await computeProfitSeries({ branchId: req.branchScope, granularity: req.query.granularity || 'daily', periodFrom: req.query.from || '', periodTo: req.query.to || '' })) }); }));
   router.get('/profits/export', requireAuth, enforceBranchScope, requirePerm('reports:profit_view'), ah(async (req, res) => { const out = await computeProfitSeries({ branchId: req.branchScope, granularity: req.query.granularity || 'daily', periodFrom: req.query.from || '', periodTo: req.query.to || '' }); res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', `attachment; filename="profits-${out.granularity}.csv"`); res.send(profitSeriesToCsv(out)); }));
+  router.get('/profits/insights', requireAuth, enforceBranchScope, requirePerm('reports:profit_view'), ah(async (req, res) => { res.json({ ok: true, ...(await computeProfitInsights({ branchId: req.branchScope, granularity: req.query.granularity || 'daily' })) }); }));
   router.get('/analytics', requireAuth, enforceBranchScope, requirePerm('reports:profit_view'), ah(async (req, res) => { res.json({ ok: true, ...(await computeAdvancedAnalytics({ branchId: req.branchScope, days: req.query.days || 30 })) }); }));
   router.get('/statements/customer/:id', requireAuth, enforceBranchScope, requirePerm('crm', 'read'), ah(async (req, res) => { const d = await getCustomerStatement(req.params.id); if (!assertRecordBranch(req, d.customer.branch_id)) return res.status(403).json({ error: 'يتبع فرعاً آخر' }); res.json({ ok: true, ...d }); }));
   router.get('/statements/supplier/:id', requireAuth, requirePerm('purchases', 'read'), ah(async (req, res) => { res.json({ ok: true, ...(await getSupplierStatement(req.params.id)) }); }));

@@ -8,7 +8,7 @@ const { requirePerm } = require('../../middleware/rbac');
 const { writeAudit } = require('../../middleware/audit');
 const { resolveActiveBranch } = require('../inventory/stock.service');
 const crypto = require('node:crypto');
-const { sendWhatsAppNotification, VALID_TEMPLATES, normalizeYemenPhone, verifyMetaSignature } = require('./whatsapp.service');
+const { sendWhatsAppNotification, sendWhatsAppBulk, VALID_TEMPLATES, normalizeYemenPhone, verifyMetaSignature } = require('./whatsapp.service');
 const { pushInAppNotification } = require('./in-app-notif.service');
 const { respondToQuote } = require('../repairs/quotes-abandoned.service');
 
@@ -27,6 +27,12 @@ function createNotificationsRouter() {
     const notif = await sendWhatsAppNotification({ branchId: branch.id, body: b, actor: req.user });
     await writeAudit(req, { action: 'create', entityType: 'whatsapp_notification', entityId: notif.id, branchId: branch.id, summary: `إشعار واتساب (${notif.template_type}) إلى ${notif.recipient_phone}` });
     res.status(201).json({ ok: true, notification: notif });
+  }));
+  router.post('/whatsapp/bulk', requireAuth, enforceBranchScope, requirePerm('notifications:bulk'), ah(async (req, res) => {
+    const b = req.body || {}, branch = await resolveActiveBranch(req, b.branch_id);
+    const out = await sendWhatsAppBulk({ branchId: branch.id, body: b, actor: req.user });
+    await writeAudit(req, { action: 'create', entityType: 'whatsapp_bulk', entityId: branch.id, branchId: branch.id, summary: `إشعارات واتساب جماعية: ${out.queued_or_sent}/${out.total}` });
+    res.status(201).json({ ok: true, ...out });
   }));
   router.patch('/whatsapp/:id/opened', requireAuth, enforceBranchScope, requirePerm('whatsapp:send'), ah(async (req, res) => {
     const cur = await db.get('SELECT * FROM whatsapp_notifications WHERE id=?', [req.params.id]);
@@ -86,7 +92,12 @@ function createNotificationsRouter() {
     const rows = await db.all('SELECT * FROM in_app_notifications' + (conds.length ? ' WHERE ' + conds.join(' AND ') : '') + ' ORDER BY created_at DESC LIMIT 50', params);
     res.json({ ok: true, unread_count: rows.filter((r) => !Number(r.is_read)).length, notifications: rows });
   }));
-  router.post('/in-app/:id/read', requireAuth, ah(async (req, res) => { await db.run('UPDATE in_app_notifications SET is_read=1 WHERE id=?', [req.params.id]); res.json({ ok: true }); }));
+  router.post('/in-app/:id/read', requireAuth, enforceBranchScope, ah(async (req, res) => {
+    const n = await db.get('SELECT * FROM in_app_notifications WHERE id=?', [req.params.id]);
+    if (!n) throw httpError(404, 'الإشعار غير موجود');
+    if (!req.user.is_super_admin && ((n.branch_id && req.branchScope && n.branch_id !== req.branchScope) || (n.target_user_id && n.target_user_id !== req.user.id))) throw httpError(403, 'هذا الإشعار ليس موجهاً إليك');
+    await db.run('UPDATE in_app_notifications SET is_read=1 WHERE id=?', [req.params.id]); res.json({ ok: true });
+  }));
   router.post('/in-app/read-all', requireAuth, enforceBranchScope, ah(async (req, res) => {
     if (req.branchScope) await db.run('UPDATE in_app_notifications SET is_read=1 WHERE branch_id=?', [req.branchScope]);
     else await db.run('UPDATE in_app_notifications SET is_read=1');

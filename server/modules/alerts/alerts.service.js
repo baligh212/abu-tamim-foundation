@@ -43,4 +43,21 @@ async function getAlertsSummary({ branchId = null }) {
   const totalCount = outOfStock.length + lowStock.length + overdueEnriched.length + pendingExp.length + pendingQuotes.length + inTransit.length + abandoned.count + unreadInApp.length;
   return { scope_branch_id: branchId || 'ALL', base_currency: cfg.baseCurrency, today, rules, total_count: totalCount, critical_count: outOfStock.length + overdueEnriched.length, out_of_stock: outOfStock, low_stock: lowStock, overdue_installments: overdueEnriched, upcoming_installments: upcomingEnriched, pending_expenses: pendingExp, pending_quotes: pendingQuotes, transfers_in_transit: inTransit, abandoned_candidates: abandoned.candidates || [], in_app_notifications: unreadInApp };
 }
-module.exports = { getAlertRules, updateAlertRules, getAlertsSummary };
+async function dispatchCriticalAlerts({ branchId = null, actor = null } = {}) {
+  const s = await getAlertsSummary({ branchId });
+  const items = [];
+  for (const x of s.out_of_stock) items.push({ branch_id: x.branch_id, severity: 'critical', event_type: 'stock_out', title: `نفد المخزون: ${x.product_name}`, body: `${x.branch_name} — ${x.sku || ''}`, entity_type: 'product', entity_id: String(x.product_id) });
+  for (const x of s.low_stock) items.push({ branch_id: x.branch_id, severity: 'medium', event_type: 'stock_low', title: `مخزون منخفض: ${x.product_name}`, body: `${x.branch_name} — المتبقي ${x.qty_on_hand}`, entity_type: 'product', entity_id: String(x.product_id) });
+  for (const x of s.overdue_installments) items.push({ branch_id: x.branch_id, severity: 'critical', event_type: 'installment_overdue', title: `قسط متأخر: ${x.customer_name}`, body: `${x.plan_no} — مستحق ${x.due_date} — المتبقي ${x.due_rem} ${s.base_currency}`, entity_type: 'installment_plan', entity_id: String(x.plan_id) });
+  let created = 0, skipped = 0;
+  const since = new Date(Date.now() - 86400000).toISOString();
+  for (const it of items.slice(0, 100)) {
+    const dup = await db.get('SELECT id FROM in_app_notifications WHERE branch_id=? AND event_type=? AND entity_type=? AND entity_id=? AND created_at>=? LIMIT 1', [it.branch_id, it.event_type, it.entity_type, it.entity_id, since]);
+    if (dup) { skipped++; continue; }
+    await db.run('INSERT INTO in_app_notifications (id,branch_id,target_role,target_user_id,severity,event_type,title,body,entity_type,entity_id,is_read,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,0,?)',
+      [require('../../shared/crypto').uid(), it.branch_id, 'branch_manager', '', it.severity, it.event_type, it.title.slice(0,180), it.body.slice(0,500), it.entity_type, it.entity_id, nowIso()]);
+    created++;
+  }
+  return { created, skipped_duplicates: skipped, candidates: items.length, critical_count: s.critical_count, total_count: s.total_count };
+}
+module.exports = { getAlertRules, updateAlertRules, getAlertsSummary, dispatchCriticalAlerts };
