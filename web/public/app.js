@@ -103,6 +103,12 @@
   $('launcher-filter').addEventListener('input', () => {
     const q = $('launcher-filter').value.trim().toLowerCase();
     document.querySelectorAll('#launcher-grid .app-tile').forEach((t) => t.classList.toggle('hidden', Boolean(q && !(t.textContent + ' ' + (t.getAttribute('data-keys') || '')).toLowerCase().includes(q))));
+    let label = null; let visible = 0;
+    document.querySelectorAll('#launcher-grid > *').forEach((el) => {
+      if (el.classList.contains('grid-group-label')) { if (label) label.classList.toggle('hidden', visible === 0); label = el; visible = 0; }
+      else if (el.classList.contains('app-tile') && !el.classList.contains('hidden')) visible += 1;
+    });
+    if (label) label.classList.toggle('hidden', visible === 0);
   });
 
   function populateSelects() {

@@ -79,3 +79,22 @@ body{padding-bottom:72px}
 
 .prod-img{width:100%;height:165px;object-fit:cover;border-radius:11px;background:#EAF2FF;margin-bottom:4px}
 .social-links{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* v6.9.5 — clean organized store grid */
+.catalog-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;align-items:stretch}
+.prod-card{height:100%;border-radius:18px;box-shadow:0 4px 16px rgba(10,37,64,.05)}
+.prod-img{height:auto;aspect-ratio:4/3}
+.services-grid,.branches-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:stretch}
+.service-box,.branch-box{height:100%;border-radius:16px}
+.mp-grid{align-items:stretch}.mp-card{height:100%}
+@media(max-width:640px){
+ .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .prod-card{padding:10px;gap:6px;border-radius:15px}
+ .prod-img{aspect-ratio:1/1;border-radius:10px}
+ .prod-card .price{font-size:1rem}.prod-badge,.stock-pill{font-size:.68rem;padding:2px 7px}
+ .services-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .branches-grid{grid-template-columns:1fr;gap:10px}
+ .service-box{padding:11px}.mp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .hero-stats{gap:8px}.stat-box{padding:10px}
+}
+@media(max-width:360px){.catalog-grid,.services-grid,.mp-grid{grid-template-columns:1fr}}

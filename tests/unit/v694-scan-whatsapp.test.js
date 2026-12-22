@@ -6,7 +6,7 @@ const path = require('node:path');
 const { APP_VERSION } = require('../../server/config/constants');
 const wa = require('../../server/modules/notifications/whatsapp.service');
 
-test('v6.9.4 version', () => assert.equal(APP_VERSION, '6.9.4'));
+test('v6.9.5 version', () => assert.equal(APP_VERSION, '6.9.5'));
 
 test('whatsapp personalize/schedule/catalog', () => {
   assert.equal(wa.personalize('مرحباً {name}', 'سالم'), 'مرحباً سالم');
@@ -19,7 +19,7 @@ test('whatsapp personalize/schedule/catalog', () => {
   assert.equal(typeof wa.retryWhatsAppNotification, 'function');
 });
 
-test('v6.9.4 scan + whatsapp wiring', () => {
+test('v6.9.5 scan + whatsapp wiring', () => {
   const root = path.resolve(__dirname, '../..');
   const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
   assert.match(read('web/public/app-scan-voice.js'), /AbuTamimScanner/);
@@ -29,9 +29,9 @@ test('v6.9.4 scan + whatsapp wiring', () => {
   assert.match(read('server/modules/notifications/whatsapp.routes.js'), /whatsapp\/customers/);
   assert.match(read('server/modules/notifications/whatsapp.routes.js'), /dispatch-due/);
   assert.match(read('server/db/migrations/009_v694_scan_whatsapp.sql'), /whatsapp_opt_in/);
-  assert.match(read('web/public/index.html'), /app-v694\.js\?v=6\.9\.4/);
-  assert.match(read('android/app/build.gradle'), /versionCode 28/);
-  assert.match(read('android-customers/app/build.gradle'), /versionCode 28/);
+  assert.match(read('web/public/index.html'), /app-v694\.js\?v=6\.9\.5/);
+  assert.match(read('android/app/build.gradle'), /versionCode 29/);
+  assert.match(read('android-customers/app/build.gradle'), /versionCode 29/);
   // webhook stays fail-closed / untouched by this update
   assert.match(read('server/modules/notifications/whatsapp.routes.js'), /WHATSAPP_APP_SECRET is not configured/);
 });
