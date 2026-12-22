@@ -1,13 +1,13 @@
 'use strict';
-const CACHE_NAME = 'abu-tamim-shell-v6.9.3';
+const CACHE_NAME = 'abu-tamim-shell-v6.9.4';
 const SHELL_ASSETS = [
   '/erp', '/store', '/print', '/quote',
-  '/app.css?v=6.9.3', '/store.css?v=6.9.3', '/print.css?v=6.9.3',
-  '/qr-svg.js?v=6.9.3', '/app-db.js?v=6.9.3', '/app-offline.js?v=6.9.3',
-  '/app.js?v=6.9.3', '/app-ops.js?v=6.9.3', '/app-inv.js?v=6.9.3',
-  '/app-flow.js?v=6.9.3', '/app-ext.js?v=6.9.3', '/app-scan-voice.js?v=6.9.3',
-  '/app-v68.js?v=6.9.3', '/app-v69.js?v=6.9.3', '/app-v693.js?v=6.9.3',
-  '/store.js?v=6.9.3', '/print.js?v=6.9.3', '/quote.js?v=6.9.3',
+  '/app.css?v=6.9.4', '/store.css?v=6.9.4', '/print.css?v=6.9.4',
+  '/qr-svg.js?v=6.9.4', '/app-db.js?v=6.9.4', '/app-offline.js?v=6.9.4',
+  '/app.js?v=6.9.4', '/app-ops.js?v=6.9.4', '/app-inv.js?v=6.9.4',
+  '/app-flow.js?v=6.9.4', '/app-ext.js?v=6.9.4', '/app-scan-voice.js?v=6.9.4',
+  '/app-v68.js?v=6.9.4', '/app-v69.js?v=6.9.4', '/app-v693.js?v=6.9.4', '/app-v694.js?v=6.9.4',
+  '/store.js?v=6.9.4', '/print.js?v=6.9.4', '/quote.js?v=6.9.4',
   '/manifest.webmanifest', '/assets/logo.png', '/favicon.png', '/icon-192.png', '/icon-512.png',
 ];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE_NAME).then((c) => Promise.allSettled(SHELL_ASSETS.map((u) => c.add(u)))).then(() => self.skipWaiting())); });

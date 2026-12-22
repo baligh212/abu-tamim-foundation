@@ -48,6 +48,10 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.core.content.FileProvider;
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
@@ -110,12 +114,14 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new AndroidPrintBridge(), "AndroidPrint");
         webView.addJavascriptInterface(new AndroidUpdateBridge(), "AndroidUpdate");
         webView.addJavascriptInterface(new AndroidBluetoothPrintBridge(), "AndroidBluetoothPrint");
+        webView.addJavascriptInterface(new AndroidScannerBridge(), "AbuTamimScanner");
     }
     private void removeBridges() {
         if (webView == null) return;
         webView.removeJavascriptInterface("AndroidPrint");
         webView.removeJavascriptInterface("AndroidUpdate");
         webView.removeJavascriptInterface("AndroidBluetoothPrint");
+        webView.removeJavascriptInterface("AbuTamimScanner");
     }
     private WebResourceResponse blockedResponse() {
         return new WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", null,
@@ -194,6 +200,40 @@ public class MainActivity extends Activity {
                     runOnUiThread(() -> Toast.makeText(MainActivity.this, "تعذّرت طباعة البلوتوث — استخدم زر الطباعة العادي", Toast.LENGTH_LONG).show());
                 } finally { try { if (sock != null) sock.close(); } catch (Exception ignored) {} }
             }).start();
+        }
+    }
+
+    public class AndroidScannerBridge {
+        @JavascriptInterface public void scan(final String targetInputId) {
+            if (!isTrustedPage()) return;
+            runOnUiThread(() -> {
+                if (!isTrustedPage() || webView == null) return;
+                try {
+                    GmsBarcodeScannerOptions options = new GmsBarcodeScannerOptions.Builder()
+                        .setBarcodeFormats(Barcode.FORMAT_ALL_FORMATS)
+                        .enableAutoZoom()
+                        .build();
+                    GmsBarcodeScanner scanner = GmsBarcodeScanning.getClient(MainActivity.this, options);
+                    scanner.startScan()
+                        .addOnSuccessListener(barcode -> {
+                            String raw = barcode == null ? "" : barcode.getRawValue();
+                            if (raw == null) raw = "";
+                            String js = "window.__abuNativeScanResult && window.__abuNativeScanResult("
+                                + JSONObject.quote(raw) + "," + JSONObject.quote(targetInputId == null ? "" : targetInputId) + ");";
+                            if (isTrustedPage() && webView != null) webView.evaluateJavascript(js, null);
+                        })
+                        .addOnCanceledListener(() -> { /* user cancelled: stay on page */ })
+                        .addOnFailureListener(e -> {
+                            String js = "window.__abuNativeScanError && window.__abuNativeScanError("
+                                + JSONObject.quote("تعذّر المسح الأصلي — جرّب كاميرا الويب") + ");";
+                            if (isTrustedPage() && webView != null) webView.evaluateJavascript(js, null);
+                        });
+                } catch (Exception e) {
+                    String js = "window.__abuNativeScanError && window.__abuNativeScanError("
+                        + JSONObject.quote("الماسح الأصلي غير متاح — جرّب كاميرا الويب") + ");";
+                    if (isTrustedPage() && webView != null) webView.evaluateJavascript(js, null);
+                }
+            });
         }
     }
 

@@ -8,13 +8,13 @@ const { requirePerm } = require('../../middleware/rbac');
 const { writeAudit } = require('../../middleware/audit');
 const { resolveActiveBranch } = require('../inventory/stock.service');
 const crypto = require('node:crypto');
-const { sendWhatsAppNotification, sendWhatsAppBulk, VALID_TEMPLATES, normalizeYemenPhone, verifyMetaSignature } = require('./whatsapp.service');
+const { sendWhatsAppNotification, sendWhatsAppBulk, sendWhatsAppToCustomers, dispatchDueWhatsAppNotifications, retryWhatsAppNotification, VALID_TEMPLATES, TEMPLATE_CATALOG, normalizeYemenPhone, verifyMetaSignature } = require('./whatsapp.service');
 const { pushInAppNotification } = require('./in-app-notif.service');
 const { respondToQuote } = require('../repairs/quotes-abandoned.service');
 
 function createNotificationsRouter() {
   const router = express.Router();
-  router.get('/meta', requireAuth, ah(async (req, res) => { res.json({ ok: true, cloud_api_configured: Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID), templates: VALID_TEMPLATES }); }));
+  router.get('/meta', requireAuth, ah(async (req, res) => { res.json({ ok: true, cloud_api_configured: Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID), templates: VALID_TEMPLATES, template_catalog: TEMPLATE_CATALOG, segments: ['all','debtors','overdue_installments','repair_ready'] }); }));
   router.get('/whatsapp', requireAuth, enforceBranchScope, requirePerm('crm', 'read'), ah(async (req, res) => {
     const conds = [], params = [];
     if (req.branchScope) { conds.push('branch_id=?'); params.push(req.branchScope); }
@@ -33,6 +33,40 @@ function createNotificationsRouter() {
     const out = await sendWhatsAppBulk({ branchId: branch.id, body: b, actor: req.user });
     await writeAudit(req, { action: 'create', entityType: 'whatsapp_bulk', entityId: branch.id, branchId: branch.id, summary: `إشعارات واتساب جماعية: ${out.queued_or_sent}/${out.total}` });
     res.status(201).json({ ok: true, ...out });
+  }));
+
+  router.post('/whatsapp/customers', requireAuth, enforceBranchScope, requirePerm('notifications:bulk'), ah(async (req, res) => {
+    const b = req.body || {}, branch = await resolveActiveBranch(req, b.branch_id);
+    const out = await sendWhatsAppToCustomers({ branchId: branch.id, body: b, actor: req.user });
+    await writeAudit(req, { action: 'create', entityType: 'whatsapp_customer_campaign', entityId: out.campaign_key, branchId: branch.id, summary: `إشعارات واتساب للعملاء (${out.segment}): ${out.queued_or_sent}/${out.total}` });
+    res.status(201).json({ ok: true, ...out });
+  }));
+  router.post('/whatsapp/dispatch-due', requireAuth, enforceBranchScope, requirePerm('notifications:bulk'), ah(async (req, res) => {
+    const branch = await resolveActiveBranch(req, (req.body || {}).branch_id);
+    const out = await dispatchDueWhatsAppNotifications({ branchId: branch.id, limit: (req.body || {}).limit });
+    res.json({ ok: true, ...out });
+  }));
+  router.post('/whatsapp/:id/retry', requireAuth, enforceBranchScope, requirePerm('whatsapp:send'), ah(async (req, res) => {
+    const branch = await resolveActiveBranch(req, (req.body || {}).branch_id);
+    const notification = await retryWhatsAppNotification({ branchId: branch.id, id: req.params.id });
+    res.json({ ok: true, notification });
+  }));
+  router.get('/whatsapp/stats', requireAuth, enforceBranchScope, requirePerm('crm', 'read'), ah(async (req, res) => {
+    const branch = await resolveActiveBranch(req, req.query.branch_id);
+    const byStatus = await db.all('SELECT status,COUNT(*) AS c FROM whatsapp_notifications WHERE branch_id=? GROUP BY status', [branch.id]);
+    const due = await db.get("SELECT COUNT(*) AS c FROM whatsapp_notifications WHERE branch_id=? AND status IN ('queued','failed') AND (scheduled_at='' OR scheduled_at<=?)", [branch.id, new Date().toISOString()]);
+    const scheduled = await db.get("SELECT COUNT(*) AS c FROM whatsapp_notifications WHERE branch_id=? AND status='queued' AND scheduled_at>?", [branch.id, new Date().toISOString()]);
+    const opted = await db.get('SELECT COUNT(*) AS c FROM customers WHERE branch_id=? AND active=1 AND whatsapp_opt_in=1', [branch.id]);
+    res.json({ ok: true, by_status: byStatus, due_count: Number(due.c || 0), scheduled_count: Number(scheduled.c || 0), opted_in_customers: Number(opted.c || 0), cloud_api_configured: Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID) });
+  }));
+  router.patch('/whatsapp/customers/:id/opt-in', requireAuth, enforceBranchScope, requirePerm('crm', 'update'), ah(async (req, res) => {
+    const branch = await resolveActiveBranch(req, (req.body || {}).branch_id);
+    const c = await db.get('SELECT id,branch_id FROM customers WHERE id=?', [req.params.id]);
+    if (!c) throw httpError(404, 'العميل غير موجود');
+    if (c.branch_id !== branch.id) throw httpError(403, 'العميل يتبع فرعاً آخر');
+    const on = (req.body || {}).opt_in === true || (req.body || {}).opt_in === 1;
+    await db.run('UPDATE customers SET whatsapp_opt_in=?,whatsapp_opt_out_at=?,updated_at=? WHERE id=?', [on ? 1 : 0, on ? '' : new Date().toISOString(), new Date().toISOString(), c.id]);
+    res.json({ ok: true, customer_id: c.id, whatsapp_opt_in: on ? 1 : 0 });
   }));
   router.patch('/whatsapp/:id/opened', requireAuth, enforceBranchScope, requirePerm('whatsapp:send'), ah(async (req, res) => {
     const cur = await db.get('SELECT * FROM whatsapp_notifications WHERE id=?', [req.params.id]);

@@ -16,6 +16,15 @@
     if (PHONE_RE.test(s)) return { cat: 'phones', type: 'phone', ser: true, label: 'هواتف ذكية (IMEI)' };
     return { cat: 'accessories', type: 'accessory', ser: false, label: 'إكسسوارات' };
   }
+  function normalizeDigits(v) { return String(v || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); }
+  function imeiLuhnOk(v) { const d = String(v || ''); if (!/^\d{15}$/.test(d)) return false; let sum = 0; for (let i = 0; i < 15; i++) { let n = Number(d[i]); if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; } sum += n; } return sum % 10 === 0; }
+  function extractScanCode(raw) {
+    const text = normalizeDigits(raw).trim();
+    const imei = text.replace(/\D/g, '').match(/\d{15}/);
+    // IMEI labels often include extra text; prefer a valid 15-digit IMEI.
+    if (imei && (/imei/i.test(text) || /^\d[\d\s-]*$/.test(text))) return imei[0];
+    return text.replace(/^IMEI\s*[:#]?\s*/i, '').trim();
+  }
   function scanFeedback() {
     try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
     try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const c = new AC(), o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 1040; g.gain.value = 0.08; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.09); } catch (e) {}
@@ -44,12 +53,15 @@
     }
     if ($('btn-voice-home')) $('btn-voice-home').addEventListener('click', () => startVoice('launcher-filter'));
     if ($('btn-voice-ai')) $('btn-voice-ai').addEventListener('click', () => startVoice('ai-prompt', 'form-ai'));
-    let activeStream = null, scanTimer = null, facing = 'environment', torchOn = false;
+    let activeStream = null, scanTimer = null, facing = 'environment', torchOn = false, lastScan = { code: '', at: 0 };
     function stopCamera() { if (scanTimer) { clearInterval(scanTimer); scanTimer = null; } if (activeStream) { activeStream.getTracks().forEach((t) => t.stop()); activeStream = null; } torchOn = false; }
     $('modal-close').addEventListener('click', stopCamera);
     $('erp-modal').addEventListener('click', (e) => { if (e.target === $('erp-modal')) stopCamera(); });
     async function handleScannedCode(code, targetInputId) {
-      stopCamera(); const clean = String(code || '').trim(); if (!clean) return; scanFeedback(); try { const h = JSON.parse(localStorage.getItem('at_scan_history') || '[]'); h.unshift({ code: clean, at: new Date().toISOString() }); localStorage.setItem('at_scan_history', JSON.stringify(h.slice(0, 10))); } catch (e) {}
+      stopCamera(); const clean = extractScanCode(code); if (!clean) return;
+      const nowMs = Date.now(); if (lastScan.code === clean && nowMs - lastScan.at < 1500) return; lastScan = { code: clean, at: nowMs };
+      if (/^\d{15}$/.test(clean) && !imeiLuhnOk(clean)) toast('تنبيه: رقم IMEI لا يجتاز تحقق Luhn — تأكد من الرقم', true);
+      scanFeedback(); try { const h = JSON.parse(localStorage.getItem('at_scan_history') || '[]'); h.unshift({ code: clean, at: new Date().toISOString() }); localStorage.setItem('at_scan_history', JSON.stringify(h.slice(0, 10))); } catch (e) {}
       if (targetInputId && $(targetInputId)) { $(targetInputId).value = clean; $(targetInputId).dispatchEvent(new Event('input', { bubbles: true })); closeModal(); toast('تم مسح الكود: ' + clean + ' ✓'); return; }
       try {
         const d = await api('/api/v1/inventory/barcode/' + encodeURIComponent(clean));
@@ -84,7 +96,16 @@
         } else if (st) st.textContent = 'الكاميرا نشطة — يمكنك التقاط صورة أو استخدام قارئ USB.';
       } catch (e) { if (st) st.textContent = 'لم يتم منح إذن الكاميرا — يمكنك رفع صورة أو الكتابة أدناه.'; }
     }
+    window.__abuNativeScanResult = (code, targetInputId) => { if (code) handleScannedCode(code, targetInputId || ''); };
+    window.__abuNativeScanError = (msg) => { toast(msg || 'تعذّر المسح الأصلي — جرّب كاميرا الويب', true); openWebScanner(window.__abuScanTarget || ''); };
     async function openScanner(targetInputId) {
+      window.__abuScanTarget = targetInputId || '';
+      if (window.AbuTamimScanner && typeof window.AbuTamimScanner.scan === 'function') {
+        try { window.AbuTamimScanner.scan(targetInputId || ''); return; } catch (e) { /* fall through to web camera */ }
+      }
+      return openWebScanner(targetInputId);
+    }
+    async function openWebScanner(targetInputId) {
       stopCamera();
       openModal('📷 ماسح الباركود والـ IMEI الذكي', '<video id="m-scan-vid" class="scan-video hidden" autoplay playsinline muted></video><div id="m-scan-status" class="muted">جارٍ تهيئة الكاميرا...</div><div class="row-actions mt-12"><button type="button" id="m-scan-flip" class="btn-soft">🔄 تبديل الكاميرا</button><button type="button" id="m-scan-torch" class="btn-soft hidden">🔦 الفلاش</button><label class="btn-soft scan-file-lbl">📸 التقاط صورة<input type="file" id="m-scan-file" accept="image/*" capture="environment" class="hidden" /></label></div><form id="m-scan-manual" class="form-grid mt-12"><label>الكود / الباركود / IMEI<input type="text" id="m-scan-in" placeholder="امسح بقارئ USB أو أدخل يدوياً" required /></label><button type="submit" class="btn-primary">اعتماد الكود</button></form>');
       $('m-scan-manual').addEventListener('submit', (ev) => { ev.preventDefault(); handleScannedCode($('m-scan-in').value, targetInputId); });
@@ -97,6 +118,6 @@
     if ($('fab-scan-btn')) $('fab-scan-btn').addEventListener('click', () => openScanner(''));
     if ($('fab-ai-btn')) $('fab-ai-btn').addEventListener('click', () => { openModule('system', true); const sysPane = $('mod-system'); if (sysPane) { sysPane.querySelectorAll('.subtab').forEach((t) => t.classList.toggle('active', t.getAttribute('data-subtab') === 'sys-ai')); sysPane.querySelectorAll('.sub-pane').forEach((p) => p.classList.toggle('hidden', p.getAttribute('data-subpane') !== 'sys-ai')); } if ($('ai-prompt')) $('ai-prompt').focus(); });
     if ($('net-pill')) $('net-pill').addEventListener('click', () => { if (window.AtOffline) { if (navigator.onLine !== false) window.AtOffline.syncPush(toast, erp.reloadConsole).catch((e) => toast(e.message, true)); openModule('system', true); } });
-    window.AtScanVoice = { openScanner, startVoice, stopCamera };
+    window.AtScanVoice = { openScanner, openWebScanner, startVoice, stopCamera, extractScanCode, imeiLuhnOk, normalizeDigits };
   });
 })();
