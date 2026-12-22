@@ -130,3 +130,12 @@ body{padding-bottom:72px}
 .sf-win-body .sf-panel{margin:0}
 body.sf-win-open{overflow:hidden}
 @media(max-width:640px){.sf-win-overlay{padding:0}.sf-win-sheet{height:100%;max-height:100vh;border-radius:0}.sf-win-body{padding:10px}}
+
+/* v6.9.8 — all icons/data navigation in grids, no sideways swipe */
+.icon-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.nav-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;flex-wrap:wrap}
+.cat-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+.cat-chips .chip{white-space:normal;text-align:center}
+.sf-fab-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:640px){.nav-links{overflow:visible;flex-wrap:wrap}.cat-chips{overflow:visible;flex-wrap:wrap}}
+@media(max-width:340px){.icon-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}

@@ -67,6 +67,11 @@
   $('modal-close').addEventListener('click', closeModal);
   $('erp-modal').addEventListener('click', (e) => { if (e.target === $('erp-modal')) closeModal(); });
 
+  function decorateSubtabIcons() {
+    const icons = [[/فاتورة|بيع|سلة/,'🧾'],[/مستعمل|شراء/,'📱'],[/استبدال/,'🔄'],[/ضمان|تقسيط/,'🛡️'],[/مرتجع/,'↩️'],[/مخزون|كتالوج|أصناف|اصناف/,'📦'],[/imei|أجهزة|اجهزة/i,'📲'],[/مورد|مشتريات/,'🚚'],[/تحويل|فروع/,'🏪'],[/جرد/,'📋'],[/صيانة|برمجة/,'🔧'],[/عميل|عملاء|crm/i,'👥'],[/محاسبة|مصروف|ديون|رواتب|قيود|أرباح|ارباح/,'💰'],[/متجر|طلبات/,'🛒'],[/إعداد|اعداد|نظام|أمان|امان/,'⚙️'],[/نسخ|احتياطي|مزامنة|أوفلاين|اوفلاين/,'☁️'],[/واتساب|إشعار|اشعار|تنبيه/,'💬'],[/مسح|باركود/,'📷'],[/تقرير|تقارير|مؤشر/,'📊'],[/وردية|صندوق/,'🕒']];
+    document.querySelectorAll('.subtab').forEach((t) => { const hit = icons.find(([re]) => re.test(t.textContent)); t.setAttribute('data-icon', hit ? hit[1] : '▦'); });
+  }
+  decorateSubtabIcons();
   function activateSubtab(pane, subId) {
     if (!pane) return;
     const tabs = pane.querySelectorAll('.subtab'), panes = pane.querySelectorAll('.sub-pane');
