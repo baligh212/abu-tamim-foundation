@@ -116,3 +116,17 @@ body{padding-bottom:72px}
 .sf-fab{border:0;font:inherit;cursor:pointer}
 @media(max-width:640px){.icon-grid{gap:10px}.icon-tile{min-height:96px;font-size:.88rem}.home-logo{width:104px;height:104px}}
 @media(max-width:340px){.icon-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* v6.9.7 icon windows (customers) */
+.sf-win-overlay{position:fixed;inset:0;z-index:80;background:rgba(10,37,64,.55);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px}
+.sf-win-overlay.hidden{display:none}
+.sf-win-sheet{width:100%;max-width:940px;height:92vh;max-height:900px;background:#f4f7fc;border-radius:22px;box-shadow:0 24px 64px rgba(10,37,64,.35);display:flex;flex-direction:column;overflow:hidden;animation:sfWinIn .18s ease}
+@keyframes sfWinIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.sf-win-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#154498,#0d2f66);color:#fff}
+.sf-win-head h2{flex:1;margin:0;font-size:1.05rem;text-align:center}
+.sf-win-btn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:7px 13px;font:inherit;font-weight:700;cursor:pointer}
+.sf-win-close{font-size:1.15rem;line-height:1;padding:5px 12px}
+.sf-win-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px}
+.sf-win-body .sf-panel{margin:0}
+body.sf-win-open{overflow:hidden}
+@media(max-width:640px){.sf-win-overlay{padding:0}.sf-win-sheet{height:100%;max-height:100vh;border-radius:0}.sf-win-body{padding:10px}}

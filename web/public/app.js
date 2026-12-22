@@ -7,6 +7,7 @@
   let cachedProducts = [], cachedBranches = [], cachedCategories = [], cachedCustomers = [], cachedStaff = [];
 
   const MOD_TITLES = {
+    insights694: '✨ التنبيهات والإشعارات وواتساب العملاء',
     pos: 'نقطة البيع POS والاستبدال والمرتجعات',
     shifts: 'الورديات وتسليم الصندوق',
     inventory: 'الكتالوج والمخزون والحركات',
@@ -76,6 +77,9 @@
   function openModule(modId, pushHist) {
     const pane = $('mod-' + modId); if (!pane) return;
     $('win-title').textContent = MOD_TITLES[modId] || modId;
+    const _tile = document.querySelector('.app-tile[data-open="' + modId + '"] .tile-sub');
+    if ($('win-sub')) $('win-sub').textContent = _tile ? _tile.textContent : '';
+    document.dispatchEvent(new CustomEvent('erp:module-open', { detail: { modId } }));
     document.querySelectorAll('#win-body .mod-pane').forEach((p) => p.classList.toggle('hidden', p !== pane));
     activateSubtab(pane);
     $('win-overlay').classList.remove('hidden');
@@ -94,6 +98,10 @@
   }
 
   $('launcher-grid').addEventListener('click', (e) => { const tile = e.target.closest('.app-tile'); if (tile) openModule(tile.getAttribute('data-open'), true); });
+  document.querySelectorAll('.kpi-tile[data-open]').forEach((t) => {
+    t.addEventListener('click', () => openModule(t.getAttribute('data-open'), true));
+    t.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModule(t.getAttribute('data-open'), true); } });
+  });
   $('btn-win-close').addEventListener('click', closeWindow);
   $('win-overlay').addEventListener('click', (e) => { if (e.target === $('win-overlay')) closeWindow(); });
   $('btn-win-refresh').addEventListener('click', () => loadConsole().then(() => toast('تم تحديث البيانات ✓')).catch((e) => toast(e.message, true)));

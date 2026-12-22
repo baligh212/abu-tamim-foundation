@@ -109,15 +109,39 @@
   loadMaintenancePrices();
 
 
-  const PANEL_TITLES={'catalog-sec':'📱 المنتجات','cart-sec':'🛒 السلة','verify-sec':'🛡️ الضمان والتتبع والصيانة','services-sec':'🔧 الصيانة والخدمات','branches-sec':'🏪 فروعنا'};
+  const PANEL_TITLES={'catalog-sec':'📱 المنتجات','cart-sec':'🛒 السلة والطلب','verify-sec':'🛡️ الضمان والتتبع والصيانة','services-sec':'🔧 الصيانة والخدمات','branches-sec':'🏪 فروعنا'};
+  // v6.9.7: every icon opens its own window containing that section's data;
+  // the clean icon home stays behind it. Panels are moved (not cloned) so
+  // forms, cart state and listeners are preserved.
+  const panelHome={};
+  document.querySelectorAll('.sf-panel').forEach((p)=>{ panelHome[p.id]={parent:p.parentNode,next:p.nextSibling}; });
+  let openPanelId=null;
+  function closeWindow(){
+    const ov=$('sf-win-overlay');
+    if(openPanelId){ const p=$(openPanelId), h=panelHome[openPanelId];
+      if(p&&h){ p.classList.add('hidden'); h.parent.insertBefore(p,h.next); } openPanelId=null; }
+    if(ov)ov.classList.add('hidden');
+    document.body.classList.remove('sf-win-open');
+    if(window.location.hash) history.replaceState(null,'',window.location.pathname+window.location.search);
+  }
   function openPanel(id){
-    const home=$('home-sec'), bar=$('sf-backbar');
-    document.querySelectorAll('.sf-panel').forEach((p)=>p.classList.add('hidden'));
-    if(!id||id==='home'){ if(home)home.classList.remove('hidden'); if(bar)bar.classList.add('hidden'); }
-    else{ const p=$(id); if(!p)return; if(home)home.classList.add('hidden'); p.classList.remove('hidden'); if(bar)bar.classList.remove('hidden'); const t=$('sf-panel-title'); if(t)t.textContent=PANEL_TITLES[id]||''; }
-    window.scrollTo({top:0,behavior:'smooth'});
+    if(!id||id==='home'){ closeWindow(); window.scrollTo({top:0,behavior:'smooth'}); return; }
+    const p=$(id); if(!p||!PANEL_TITLES[id])return;
+    if(openPanelId&&openPanelId!==id) closeWindow();
+    $('sf-win-body').appendChild(p);
+    p.classList.remove('hidden');
+    $('sf-win-title').textContent=PANEL_TITLES[id];
+    $('sf-win-overlay').classList.remove('hidden');
+    $('sf-win-body').scrollTop=0;
+    document.body.classList.add('sf-win-open');
+    openPanelId=id;
+    try{ history.replaceState(null,'','#'+id); }catch(e){}
   }
   document.addEventListener('click',(e)=>{ const b=e.target.closest('[data-open]'); if(b) openPanel(b.getAttribute('data-open')); });
+  const _ov=$('sf-win-overlay');
+  if(_ov)_ov.addEventListener('click',(e)=>{ if(e.target===_ov) closeWindow(); });
+  document.addEventListener('keydown',(e)=>{ if(e.key==='Escape'&&openPanelId) closeWindow(); });
+  window.addEventListener('popstate',()=>{ if(openPanelId) closeWindow(); });
   const _hash=(window.location.hash||'').replace('#','');
   if(PANEL_TITLES[_hash]) openPanel(_hash);
   init().catch((e) => toast(e.message, true));

@@ -3,10 +3,11 @@
   const $ = (id) => document.getElementById(id);
   function waitBridge(cb) { if (window.AtErp) return cb(window.AtErp); setTimeout(() => waitBridge(cb), 50); }
   waitBridge((erp) => {
-    const { api, toast, esc, openModal } = erp;
+    const { api, toast, esc, openModule } = erp;
     async function show() {
-      openModal('📷💚 تحديث v6.9.4 — مسح الكاميرا وإشعارات واتساب العملاء',
-        '<div id="v694-stats" class="muted">جارٍ التحميل…</div>'
+      openModule('insights694', true);
+      $('v694-pane').innerHTML =
+        '<div class="card"><h3>📷💚 مسح الكاميرا وإشعارات واتساب العملاء</h3><div id="v694-stats" class="muted">جارٍ التحميل…</div>'
         + '<div class="row-actions mt-12"><button type="button" id="v694-scan" class="btn-primary">📷 مسح باركود / IMEI بالكاميرا</button>'
         + '<button type="button" id="v694-dispatch" class="btn-soft">⏰ إرسال المستحقة الآن</button></div>'
         + '<form id="v694-campaign" class="form-grid mt-12">'
@@ -16,7 +17,7 @@
         + '<label>جدولة (اختياري)<input type="datetime-local" id="v694-when" /></label>'
         + '<label class="chk-row"><input type="checkbox" id="v694-auto" /> إرسال تلقائي عبر WhatsApp Cloud API (إن كان مهيأً؛ وإلا روابط wa.me)</label>'
         + '<button type="submit" class="btn-primary">💚 تجهيز/إرسال للعملاء</button></form>'
-        + '<div id="v694-out" class="mt-12"></div>');
+        + '<div id="v694-out" class="mt-12"></div></div>';
       try {
         const st = await api('/api/v1/notifications/whatsapp/stats').catch(() => null);
         if ($('v694-stats')) $('v694-stats').innerHTML = st
