@@ -20,6 +20,7 @@
     crm: 'العملاء CRM 360°',
     accounting: 'المحاسبة والمصروفات والديون والرواتب',
     storefront: 'إدارة المتجر الإلكتروني RTL',
+    employees: '👥 الموظفون — إدارة وصلاحيات وفروع',
     system: 'الإدارة وقاعدة البيانات أوفلاين والأمان',
   };
 
@@ -27,6 +28,10 @@
   const REPAIR_STATUS_LABELS = { received:'تم الاستلام', diagnosing:'قيد الفحص والتشخيص', awaiting_quote_approval:'بانتظار موافقة العميل على التسعيرة', approved:'تمت الموافقة على التسعيرة', in_progress:'قيد الإصلاح / البرمجة', waiting_parts:'بانتظار قطع غيار', quality_check:'فحص الجودة', ready:'جاهز للتسليم', delivered:'تم التسليم للعميل', rejected:'مرفوض من العميل', unrepairable:'غير قابل للإصلاح', abandoned:'جهاز مهجور', cancelled:'ملغى' };
   const repairStatusLabel = (status, label) => (label && /[\u0600-\u06FF]/.test(label) ? label : (REPAIR_STATUS_LABELS[status] || label || status || ''));
   window.AtRepairStatusLabels = REPAIR_STATUS_LABELS; window.AtRepairStatusLabel = repairStatusLabel;
+  const ROLE_LABELS = { super_admin:'المدير العام', branch_manager:'مشرف فرع', sales:'بائع', cashier:'كاشير', technician:'فني صيانة وبرمجة', warehouse:'أمين مخزن', service_advisor:'استقبال صيانة', repair_technician:'فني هاردوير', software_technician:'فني برمجة' };
+  const roleLabel = (r) => ROLE_LABELS[r] || r || '';
+  const branchLabel = (id) => { const b = cachedBranches.find((x) => x.id === id); return b ? b.name : id; };
+  window.AtRoleLabels = ROLE_LABELS; window.AtRoleLabel = roleLabel;
   function toast(msg, isErr) {
     const el = $('toast'); if (!el) return;
     el.textContent = msg; el.classList.toggle('err', Boolean(isErr)); el.classList.remove('hidden');
@@ -261,7 +266,9 @@
     $('list-branches').innerHTML = cachedBranches.map((b) => '<div class="row-item"><b>' + esc(b.name) + '</b> (' + esc(b.code) + ')<div class="muted">' + esc(b.address) + (b.hours ? ' · ' + esc(b.hours) : '') + ' · ' + esc(b.phones) + '</div></div>').join('');
     try {
       const st = await api('/api/v1/staff'); cachedStaff = st.staff || [];
-      $('list-staff').innerHTML = cachedStaff.map((s) => '<div class="row-item"><b>' + esc(s.name) + '</b> (' + esc(s.username) + ') — ' + esc(s.branch_id) + ' · ' + esc(s.role) + (s.has_pin ? ' · PIN ✓' : '') + ' <span class="pill' + (s.active ? ' ok' : ' err') + '">' + (s.active ? 'نشط' : 'موقوف') + '</span>' + (currentUser.is_super_admin ? '<div class="row-actions"><button type="button" class="btn-print btn-staff-toggle" data-sid="' + esc(s.id) + '" data-next="' + (s.active ? '0' : '1') + '">' + (s.active ? 'إيقاف الحساب' : 'تفعيل الحساب') + '</button></div>' : '') + '</div>').join('') || '<p class="muted">لا يوجد موظفون.</p>';
+      setBadge('bdg-emp', cachedStaff.length);
+      if ($('card-staff-add')) $('card-staff-add').classList.toggle('hidden', !currentUser.is_super_admin);
+      $('list-staff').innerHTML = cachedStaff.map((s) => '<div class="row-item"><b>' + esc(s.name) + '</b> (' + esc(s.username) + ')<div class="muted">🏪 ' + esc(branchLabel(s.branch_id)) + ' · ' + esc(roleLabel(s.role)) + ' · سقف الخصم ' + (s.max_discount_pct || 0) + '%' + (s.has_pin ? ' · PIN ✓' : ' · بدون PIN') + '</div> <span class="pill' + (s.active ? ' ok' : ' err') + '">' + (s.active ? 'نشط' : 'موقوف') + '</span>' + (currentUser.is_super_admin ? '<div class="row-actions"><button type="button" class="btn-print btn-staff-edit" data-sid="' + esc(s.id) + '">✏️ تعديل الفرع والدور</button><button type="button" class="btn-print btn-staff-perms" data-sid="' + esc(s.id) + '">🔐 الصلاحيات</button><button type="button" class="btn-print btn-staff-toggle" data-sid="' + esc(s.id) + '" data-next="' + (s.active ? '0' : '1') + '">' + (s.active ? 'إيقاف الحساب' : 'تفعيل الحساب') + '</button></div>' : '') + '</div>').join('') || '<p class="muted">لا يوجد موظفون بعد — أضف أول موظف من النموذج أعلاه.</p>';
     } catch (e) {}
     populateSelects();
     if (window.AtErpOps && window.AtErpOps.syncBranch) window.AtErpOps.syncBranch();
