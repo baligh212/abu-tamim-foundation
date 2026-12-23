@@ -10,7 +10,7 @@ test('v6.10.2 repair statuses Arabic labels, API values unchanged',()=>{
  assert.doesNotMatch(flow,/awaiting_quote_approval','approved'/);
  assert.match(routes,/status_label: REPAIR_STATUS_LABELS\[r\.status\]/);
  assert.match(quote,/بانتظار ردك على التسعيرة/);
- assert.match(rd('server/config/constants.js'),/6\.10\.4/);
- assert.match(rd('android/app/build.gradle'),/versionCode 38/);
- assert.match(rd('android-customers/app/build.gradle'),/versionCode 38/);
+ assert.match(rd('server/config/constants.js'),/6.10.5/);
+ assert.match(rd('android/app/build.gradle'),/versionCode 39/);
+ assert.match(rd('android-customers/app/build.gradle'),/versionCode 39/);
 });

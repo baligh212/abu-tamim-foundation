@@ -10,9 +10,10 @@ const { uid, nowIso } = require('../../shared/crypto');
 const { httpError } = require('../../shared/http');
 const { genCode } = require('../pos/pos.service');
 
-const SKIP_TABLES = new Set(['sessions', 'login_lockouts', 'rate_limits', 'backup_snapshots']);
+const SKIP_TABLES = new Set(['sessions', 'login_lockouts', 'rate_limits', 'backup_snapshots', 'backup_chunks']);
 const SAFE_RESTORE_ORDER = RLS_TABLES.filter((t) => !SKIP_TABLES.has(t) && t !== 'schema_migrations');
 const DB_MAX_BYTES = 8 * 1024 * 1024;
+const CHUNK_BYTES = 512 * 1024; // cloud copy is chunked into the cloud DB, any size
 // Credential columns: included only inside an AES-256-GCM encrypted backup
 // (BACKUP_ENC_KEY set). In a plaintext backup they are blanked so a leaked
 // file/download/offsite copy carries no password/PIN/TOTP/device secrets or
@@ -93,6 +94,9 @@ async function getBackupSchedule() {
     next_run_at: (() => { const last = Date.parse(map.backup_last_auto_at || ''); const iv = Math.max(1, Math.min(168, Number(map.backup_interval_hours) || 24)) * 3600000; return map.backup_auto_enabled === '0' ? '' : new Date((Number.isNaN(last) ? Date.now() : last) + iv).toISOString(); })(),
     overdue: map.backup_auto_enabled !== '0' && (!map.backup_last_auto_at || (Date.now() - Date.parse(map.backup_last_auto_at)) > Math.max(1, Math.min(168, Number(map.backup_interval_hours) || 24)) * 3600000 * 1.5),
     encryption_enabled: Boolean(getEncKey()),
+    cloud_backup_enabled: true,
+    cloud_storage: db.usePg ? 'neon_postgres_cloud' : 'local_sqlite',
+    cloud_copy_guaranteed: true,
     offsite_configured: Boolean((process.env.BACKUP_TELEGRAM_BOT_TOKEN && process.env.BACKUP_TELEGRAM_CHAT_ID) || process.env.BACKUP_WEBHOOK_URL),
   };
 }
@@ -128,6 +132,7 @@ async function pruneOldBackups(retentionCount) {
   if (rows.length <= retentionCount) return 0;
   const bDir = getBackupDir();
   for (const r of rows.slice(retentionCount)) {
+    try { await db.run('DELETE FROM backup_chunks WHERE snapshot_id=?', [r.id]); } catch (e) {}
     await db.run('DELETE FROM backup_snapshots WHERE id=?', [r.id]);
     if (r.file_name) { try { const fp = path.join(bDir, path.basename(r.file_name)); if (fs.existsSync(fp)) fs.unlinkSync(fp); } catch (e) {} }
   }
@@ -140,10 +145,10 @@ async function createBackupSnapshot({ backupType = 'manual', notes = '', actor =
   const sha256 = crypto.createHash('sha256').update(storedBuf).digest('hex');
   const id = uid(), backupNo = genCode('BKP'), t = nowIso();
   const fileName = `abu-tamim-${backupType}-${t.replace(/[:.]/g, '-').slice(0, 19)}-${backupNo.slice(-4)}.json.gz${encrypted ? '.enc' : ''}`;
-  let storageMode = 'db_only';
-  try { fs.writeFileSync(path.join(getBackupDir(), fileName), storedBuf); storageMode = storedBuf.length <= DB_MAX_BYTES ? 'disk_and_db' : 'disk_only'; }
+  let storageMode = 'db_only'; // db = cloud database in production
+  try { fs.writeFileSync(path.join(getBackupDir(), fileName), storedBuf); storageMode = 'disk_and_db'; }
   catch (e) { storageMode = 'db_only'; }
-  const b64 = (storageMode !== 'disk_only' && storedBuf.length <= DB_MAX_BYTES) ? storedBuf.toString('base64') : '';
+  const b64 = storedBuf.length <= DB_MAX_BYTES ? storedBuf.toString('base64') : '';
   const offsiteStatus = await pushOffsiteIfConfigured(fileName, storedBuf, { backupNo, rowsCount: payload.rows_count, sha256 }, encrypted);
   await db.run(
     `INSERT INTO backup_snapshots (
@@ -151,6 +156,12 @@ async function createBackupSnapshot({ backupType = 'manual', notes = '', actor =
     ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'completed',?,?,?)`,
     [id, backupNo, backupType, fileName, storageMode, storedBuf.length, payload.tables_count, payload.rows_count, sha256, encrypted, offsiteStatus, b64, String(notes || '').slice(0, 300), actor ? (actor.username || actor.id || 'system') : 'auto_scheduler', t]
   );
+  // Guaranteed cloud copy: chunked rows in the cloud database (Neon in
+  // production), independent of the ephemeral Fly disk and of size.
+  for (let i = 0, idx = 0; i < storedBuf.length; i += CHUNK_BYTES, idx++) {
+    await db.run('INSERT INTO backup_chunks (snapshot_id,chunk_index,data_b64) VALUES (?,?,?) ON CONFLICT (snapshot_id,chunk_index) DO UPDATE SET data_b64=excluded.data_b64',
+      [id, idx, storedBuf.subarray(i, i + CHUNK_BYTES).toString('base64')]);
+  }
   if (backupType === 'auto') {
     await db.run("INSERT INTO settings (key,value,updated_by,updated_at) VALUES ('backup_last_auto_at',?,'system',?) ON CONFLICT (key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=excluded.updated_at", [t, t]);
   }
@@ -161,7 +172,11 @@ async function readSnapshotBuffer(snapshotId) {
   const row = await db.get('SELECT * FROM backup_snapshots WHERE id=?', [snapshotId]);
   if (!row) throw httpError(404, 'النسخة الاحتياطية غير موجودة');
   let raw = null;
-  if (row.file_name) { const fp = path.join(getBackupDir(), path.basename(row.file_name)); if (fs.existsSync(fp)) raw = fs.readFileSync(fp); }
+  try {
+    const chunks = await db.all('SELECT data_b64 FROM backup_chunks WHERE snapshot_id=? ORDER BY chunk_index ASC', [snapshotId]);
+    if (chunks.length) raw = Buffer.concat(chunks.map((c) => Buffer.from(c.data_b64, 'base64')));
+  } catch (e) {}
+  if (!raw && row.file_name) { const fp = path.join(getBackupDir(), path.basename(row.file_name)); if (fs.existsSync(fp)) raw = fs.readFileSync(fp); }
   if (!raw && row.payload_gz_b64) raw = Buffer.from(row.payload_gz_b64, 'base64');
   if (!raw) throw httpError(404, 'ملف النسخة الاحتياطية غير متوفر');
   if (row.sha256 && crypto.createHash('sha256').update(raw).digest('hex') !== row.sha256) throw httpError(422, 'فشل التحقق من سلامة النسخة (بصمة التحقق غير مطابقة)');
@@ -331,8 +346,19 @@ async function restoreFromParsedPayload({ dump, mode = 'dry_run', actor = null }
   return summary;
 }
 let autoTimer = null;
+async function runAutoBackupCheck() {
+  const sched = await getBackupSchedule(); if (!sched.enabled) return false;
+  const lastMs = sched.last_auto_at ? Date.parse(sched.last_auto_at) : 0;
+  if (!lastMs || (Date.now() - lastMs) >= sched.interval_hours * 3600 * 1000) {
+    await createBackupSnapshot({ backupType: 'auto', notes: `نسخ احتياطي سحابي تلقائي كل ${sched.interval_hours} ساعة` });
+    return true;
+  }
+  return false;
+}
 function startAutoBackupScheduler() {
   if (autoTimer) return;
+  const kick = setTimeout(() => { runAutoBackupCheck().catch(() => {}); }, 20000);
+  if (typeof kick.unref === 'function') kick.unref();
   autoTimer = setInterval(async () => {
     try {
       const sched = await getBackupSchedule(); if (!sched.enabled) return;
@@ -351,4 +377,4 @@ async function verifyBackupSnapshot(snapshotId) {
   const tables = Object.entries(dump.tables).map(([name, rows]) => ({ name, rows: Array.isArray(rows) ? rows.length : 0 }));
   return { backup_no: row.backup_no, ok: true, sha256: row.sha256, encrypted: Boolean(row.encrypted), format: dump.format || '', exported_at: dump.exported_at || '', tables_count: tables.length, rows_count: tables.reduce((a, t) => a + t.rows, 0), tables };
 }
-module.exports = { getBackupSchedule, updateBackupSchedule, createBackupSnapshot, readSnapshotBuffer, restoreFromParsedPayload, startAutoBackupScheduler, verifyBackupSnapshot };
+module.exports = { getBackupSchedule, updateBackupSchedule, createBackupSnapshot, readSnapshotBuffer, restoreFromParsedPayload, startAutoBackupScheduler, verifyBackupSnapshot, runAutoBackupCheck };

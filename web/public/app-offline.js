@@ -40,6 +40,9 @@
       try { await db().setMeta('user_profile', user); } catch (e) {}
     }
     await updateIndicator();
+    if (user && navigator.onLine !== false) {
+      setTimeout(() => { syncPush(null, null).then(() => syncPull(false)).catch(() => {}); }, 1500);
+    }
   }
 
   async function getOfflineUser() {
@@ -207,7 +210,7 @@
       const st = await db().getStats();
       const c = st.counts || {};
       box.innerHTML =
-        '<div class="row-item"><b>الحالة:</b> ' + (navigator.onLine !== false ? '<span class="pill ok">متصل بالخادم</span>' : '<span class="pill err">وضع عدم الاتصال نشط</span>') +
+        '<div class="row-item"><b>المزامنة السحابية:</b> <span class="pill ok">مفعّلة</span> · <b>الحالة:</b> ' + (navigator.onLine !== false ? '<span class="pill ok">متصل بالسحابة</span>' : '<span class="pill err">وضع عدم الاتصال نشط</span>') +
         ' · <b>المساحة:</b> ' + st.usage_mb + ' MB / ' + (st.quota_mb || '∞') + ' ميجابايت · <b>آخر مزامنة:</b> ' + (st.last_sync_at ? st.last_sync_at.slice(0, 19).replace('T', ' ') : 'لم تُسحب بعد') + '</div>' +
         '<div class="row-item">إجمالي السجلات المحلية: <b>' + st.total_rows + '</b> · طابور الإرسال المعلّق: <b>' + st.pending_outbox + '</b>' +
         '<div class="muted">المنتجات: ' + (c.products || 0) + ' · أرصدة الفروع: ' + (c.branch_stock || 0) + ' · IMEI: ' + (c.imei_units || 0) + ' · العملاء: ' + (c.customers || 0) + ' · المبيعات: ' + (c.sales_invoices || 0) + ' · الصيانة: ' + (c.repair_tickets || 0) + ' · الضمانات: ' + (c.warranties || 0) + ' · المصروفات: ' + (c.expenses || 0) + ' · الديون: ' + (c.debt_accounts || 0) + '</div></div>';

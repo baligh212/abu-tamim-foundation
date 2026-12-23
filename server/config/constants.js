@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '6.10.4';
+const APP_VERSION = '6.10.5';
 
 const DEFAULT_BRANCHES = [
   {

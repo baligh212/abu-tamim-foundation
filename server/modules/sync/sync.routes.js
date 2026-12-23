@@ -12,6 +12,20 @@ const { pullBranchDelta, pushOfflineBatch, resolveSyncConflict } = require('./sy
 function createSyncRouter() {
   const router = express.Router();
 
+  router.get('/status', requireAuth, enforceBranchScope, requirePerm('sync', 'read'), ah(async (req, res) => {
+    const branch = await resolveActiveBranch(req, req.query.branch_id);
+    const [lastBatch, conflicts, cloudSetting, backupSetting, lastBackup] = await Promise.all([
+      db.get('SELECT batch_no,device_id,ops_count,applied_count,duplicate_count,conflict_count,status,created_at FROM offline_sync_batches WHERE branch_id=? ORDER BY created_at DESC LIMIT 1', [branch.id]).catch(() => null),
+      db.get("SELECT COUNT(*) AS c FROM sync_conflicts WHERE branch_id=? AND status='open'", [branch.id]).catch(() => ({ c: 0 })),
+      db.get("SELECT value FROM settings WHERE key='cloud_sync_enabled'").catch(() => null),
+      db.get("SELECT value FROM settings WHERE key='cloud_backup_enabled'").catch(() => null),
+      db.get('SELECT backup_no,storage_mode,encrypted,offsite_status,size_bytes,rows_count,created_at FROM backup_snapshots ORDER BY created_at DESC LIMIT 1').catch(() => null),
+    ]);
+    res.json({ ok: true, cloud_sync_enabled: !cloudSetting || cloudSetting.value !== '0', cloud_backup_enabled: !backupSetting || backupSetting.value !== '0',
+      cloud_storage: db.usePg ? 'neon_postgres_cloud' : 'local_sqlite', branch_id: branch.id, server_time: new Date().toISOString(),
+      last_sync_batch: lastBatch || null, open_conflicts: Number(conflicts && conflicts.c) || 0, last_cloud_backup: lastBackup || null });
+  }));
+
   router.get('/pull', requireAuth, enforceBranchScope, requirePerm('sync', 'read'), ah(async (req, res) => {
     const branch = await resolveActiveBranch(req, req.query.branch_id);
     const data = await pullBranchDelta({ branchId: branch.id, since: req.query.since || '', cursor: req.query.cursor || '', limit: req.query.limit || 800, actor: req.user, tables: req.query.tables ? String(req.query.tables).split(',').map((s) => s.trim()).filter(Boolean) : null, includeMeta: req.query.meta !== '0' });

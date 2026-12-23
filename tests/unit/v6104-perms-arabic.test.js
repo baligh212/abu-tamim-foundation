@@ -1,7 +1,7 @@
 const test=require('node:test');const assert=require('node:assert');const fs=require('node:fs');const path=require('node:path');
 const root=path.join(__dirname,'../..');const rd=(p)=>fs.readFileSync(path.join(root,p),'utf8');
 const {MODULES,ACTIONS,MODULE_LABELS,ACTION_LABELS,buildPermMap}=require('../../server/config/constants');
-test('v6.10.4 all permissions toggle and arabic labels',()=>{
+test('v6.10.5 all permissions toggle and arabic labels',()=>{
  for(const m of MODULES) assert.match(MODULE_LABELS[m],/[\u0600-\u06FF]/,'module label '+m);
  for(const a of ACTIONS) assert.match(ACTION_LABELS[a],/[\u0600-\u06FF]/,'action label '+a);
  const all=buildPermMap('*'); assert.ok(Object.values(all).every(Boolean),'all perms on');
@@ -13,7 +13,7 @@ test('v6.10.4 all permissions toggle and arabic labels',()=>{
  const html=rd('web/public/index.html');
  assert.doesNotMatch(html,/<option value="create">create<\/option>/);
  assert.doesNotMatch(html,/العملاء CRM|نظام ERP|بوابة الإدارة ERP/);
- assert.match(rd('server/config/constants.js'),/6\.10\.4/);
- assert.match(rd('android/app/build.gradle'),/versionCode 38/);
- assert.match(rd('android-customers/app/build.gradle'),/versionCode 38/);
+ assert.match(rd('server/config/constants.js'),/6\.10\.5/);
+ assert.match(rd('android/app/build.gradle'),/versionCode 39/);
+ assert.match(rd('android-customers/app/build.gradle'),/versionCode 39/);
 });
