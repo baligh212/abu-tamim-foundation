@@ -1,0 +1,2 @@
+const test=require('node:test');const assert=require('node:assert');const fs=require('node:fs');
+test('v6.10.2 instant window skeleton + lazy module loading',()=>{const app=fs.readFileSync('web/public/app.js','utf8');assert.match(app,/win-skeleton/);assert.match(app,/loadModuleData/);assert.match(app,/restoreEssentialCache/);assert.doesNotMatch(app,/await Promise\.all\(\[loadInventoryTab/);const css=fs.readFileSync('web/public/app.css','utf8');assert.doesNotMatch(css,/backdrop-filter/);});

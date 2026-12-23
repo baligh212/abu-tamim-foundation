@@ -5,6 +5,7 @@
   let token = localStorage.getItem(TOKEN_KEY) || '';
   let currentUser = null;
   let cachedProducts = [], cachedBranches = [], cachedCategories = [], cachedCustomers = [], cachedStaff = [];
+  let currentModule = '', consoleLoaded = false; const moduleLoaded = {}, moduleLoading = {};
 
   const MOD_TITLES = {
     insights694: '✨ التنبيهات والإشعارات وواتساب العملاء',
@@ -95,7 +96,9 @@
     if ($('win-sub')) $('win-sub').textContent = _tile ? _tile.textContent : '';
     document.dispatchEvent(new CustomEvent('erp:module-open', { detail: { modId } }));
     document.querySelectorAll('#win-body .mod-pane').forEach((p) => p.classList.toggle('hidden', p !== pane));
-    activateSubtab(pane);
+    activateSubtab(pane); currentModule = modId;
+    if (!moduleLoaded[modId] && !pane.querySelector('.win-skeleton')) pane.insertAdjacentHTML('afterbegin', '<div class="win-skeleton" aria-label="جارٍ التحميل"><span></span><span></span><span></span></div>');
+    requestAnimationFrame(() => loadModuleData(modId));
     $('win-overlay').classList.remove('hidden');
     $('win-body').scrollTop = 0;
     document.body.classList.add('win-open');
@@ -118,7 +121,7 @@
   });
   $('btn-win-close').addEventListener('click', closeWindow);
   $('win-overlay').addEventListener('click', (e) => { if (e.target === $('win-overlay')) closeWindow(); });
-  $('btn-win-refresh').addEventListener('click', () => loadConsole().then(() => toast('تم تحديث البيانات ✓')).catch((e) => toast(e.message, true)));
+  $('btn-win-refresh').addEventListener('click', () => refreshCurrentModule().then(() => toast('تم تحديث البيانات ✓')).catch((e) => toast(e.message, true)));
   $('win-body').addEventListener('click', (e) => { const btn = e.target.closest('.subtab'); if (btn) activateSubtab(btn.closest('.mod-pane'), btn.getAttribute('data-subtab')); });
   window.addEventListener('popstate', () => { if (!$('erp-modal').classList.contains('hidden')) return closeModal(); if (!$('win-overlay').classList.contains('hidden')) closeWindow(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') handleBack(); });
@@ -253,36 +256,58 @@
     } catch (e) {}
   }
 
+
+  function renderStaff() {
+    setBadge('bdg-emp', cachedStaff.length);
+    if ($('card-staff-add') && currentUser) $('card-staff-add').classList.toggle('hidden', !currentUser.is_super_admin);
+    if ($('list-staff')) $('list-staff').innerHTML = cachedStaff.map((s) => '<div class="row-item"><b>' + esc(s.name) + '</b> (' + esc(s.username) + ')<div class="muted">🏪 ' + esc(branchLabel(s.branch_id)) + ' · ' + esc(roleLabel(s.role)) + ' · سقف الخصم ' + (s.max_discount_pct || 0) + '%' + (s.has_pin ? ' · PIN ✓' : ' · بدون PIN') + '</div> <span class="pill' + (s.active ? ' ok' : ' err') + '">' + (s.active ? 'نشط' : 'موقوف') + '</span>' + (currentUser && currentUser.is_super_admin ? '<div class="row-actions"><button type="button" class="btn-print btn-staff-edit" data-sid="' + esc(s.id) + '">✏️ تعديل الفرع والدور</button><button type="button" class="btn-print btn-staff-perms" data-sid="' + esc(s.id) + '">🔐 الصلاحيات</button><button type="button" class="btn-print btn-staff-toggle" data-sid="' + esc(s.id) + '" data-next="' + (s.active ? '0' : '1') + '">' + (s.active ? 'إيقاف الحساب' : 'تفعيل الحساب') + '</button></div>' : '') + '</div>').join('') || '<p class="muted">لا يوجد موظفون بعد — أضف أول موظف من النموذج أعلاه.</p>';
+  }
+  function saveEssentialCache() { try { localStorage.setItem('at_erp_essential_v1', JSON.stringify({ branches: cachedBranches, staff: cachedStaff })); } catch (e) {} }
+  function restoreEssentialCache() { try { const d = JSON.parse(localStorage.getItem('at_erp_essential_v1') || '{}'); if (Array.isArray(d.branches)) cachedBranches = d.branches; if (Array.isArray(d.staff)) cachedStaff = d.staff; } catch (e) {} }
+  async function loadEmployeesData() {
+    const [br, st] = await Promise.all([api('/api/v1/branches').catch(() => null), api('/api/v1/staff').catch(() => null)]);
+    if (br) cachedBranches = br.branches || cachedBranches;
+    if (st) cachedStaff = st.staff || [];
+    renderStaff(); populateSelects(); saveEssentialCache();
+    if (window.AtV69 && window.AtV69.refreshAll) window.AtV69.refreshAll().catch(() => {});
+  }
+  async function loadModuleData(modId, force) {
+    if (!consoleLoaded || moduleLoading[modId] || (moduleLoaded[modId] && !force)) return;
+    moduleLoading[modId] = true;
+    try {
+      if (['inventory','imei','purchases','transfers','stocktakes'].includes(modId)) await loadInventoryTab();
+      else if (['pos','shifts'].includes(modId)) await loadPosTab();
+      else if (['repairs','crm'].includes(modId)) await loadRepairsTab();
+      else if (modId === 'accounting') await loadAccountingTab();
+      else if (modId === 'storefront' || modId === 'system') await loadGrowthTab();
+      else if (modId === 'employees') await loadEmployeesData();
+      else if (window.AtV68 && window.AtV68.refreshAll) await window.AtV68.refreshAll();
+      moduleLoaded[modId] = true;
+    } catch (e) {} finally {
+      moduleLoading[modId] = false;
+      const pane = $('mod-' + modId); const sk = pane && pane.querySelector('.win-skeleton'); if (sk) sk.remove();
+    }
+  }
+  async function refreshCurrentModule() { if (currentModule) { moduleLoaded[currentModule] = false; return loadModuleData(currentModule, true); } return loadConsole(); }
   async function loadConsole() {
     currentUser = (await api('/api/v1/auth/me')).user;
     if (window.AtOffline) await window.AtOffline.setScope(currentUser);
     $('hdr-user').textContent = currentUser.name + ' (' + (currentUser.is_super_admin ? 'المدير العام' : currentUser.branch_id) + ')';
     $('hdr-user').classList.remove('hidden'); $('btn-logout').classList.remove('hidden'); showView('view-console');
     if ($('totp-status')) $('totp-status').textContent = currentUser.totp_enabled ? 'الحالة: التحقق الثنائي مفعّل ومؤمّن ✓' : 'الحالة: غير مفعّل بعد — يُنصح بتفعيله فوراً';
-    const [br, cur] = await Promise.all([api('/api/v1/branches'), api('/api/v1/settings/currency')]);
-    cachedBranches = br.branches || [];
+    restoreEssentialCache(); renderStaff(); populateSelects();
+    const [br, cur, st] = await Promise.all([api('/api/v1/branches'), api('/api/v1/settings/currency'), api('/api/v1/staff').catch(() => null)]);
+    cachedBranches = br.branches || []; if (st) cachedStaff = st.staff || [];
     setBadge('bdg-core', cachedBranches.length + ' فروع', currentUser.totp_enabled ? 'ok' : 'warn');
     $('hdr-cur').textContent = cur.base_currency; $('cur-base').value = cur.base_currency; $('cur-usd-sar').value = cur.rates.usdToSar; $('cur-sar-yer').value = cur.rates.sarToYer;
     $('list-branches').innerHTML = cachedBranches.map((b) => '<div class="row-item"><b>' + esc(b.name) + '</b> (' + esc(b.code) + ')<div class="muted">' + esc(b.address) + (b.hours ? ' · ' + esc(b.hours) : '') + ' · ' + esc(b.phones) + '</div></div>').join('');
-    try {
-      const st = await api('/api/v1/staff'); cachedStaff = st.staff || [];
-      setBadge('bdg-emp', cachedStaff.length);
-      if ($('card-staff-add')) $('card-staff-add').classList.toggle('hidden', !currentUser.is_super_admin);
-      $('list-staff').innerHTML = cachedStaff.map((s) => '<div class="row-item"><b>' + esc(s.name) + '</b> (' + esc(s.username) + ')<div class="muted">🏪 ' + esc(branchLabel(s.branch_id)) + ' · ' + esc(roleLabel(s.role)) + ' · سقف الخصم ' + (s.max_discount_pct || 0) + '%' + (s.has_pin ? ' · PIN ✓' : ' · بدون PIN') + '</div> <span class="pill' + (s.active ? ' ok' : ' err') + '">' + (s.active ? 'نشط' : 'موقوف') + '</span>' + (currentUser.is_super_admin ? '<div class="row-actions"><button type="button" class="btn-print btn-staff-edit" data-sid="' + esc(s.id) + '">✏️ تعديل الفرع والدور</button><button type="button" class="btn-print btn-staff-perms" data-sid="' + esc(s.id) + '">🔐 الصلاحيات</button><button type="button" class="btn-print btn-staff-toggle" data-sid="' + esc(s.id) + '" data-next="' + (s.active ? '0' : '1') + '">' + (s.active ? 'إيقاف الحساب' : 'تفعيل الحساب') + '</button></div>' : '') + '</div>').join('') || '<p class="muted">لا يوجد موظفون بعد — أضف أول موظف من النموذج أعلاه.</p>';
-    } catch (e) {}
-    populateSelects();
+    renderStaff();
+    populateSelects(); saveEssentialCache(); consoleLoaded = true;
     if (window.AtErpOps && window.AtErpOps.syncBranch) window.AtErpOps.syncBranch();
-    try { const au = await api('/api/v1/audit?limit=15'); $('list-audit').innerHTML = (au.logs || []).map((l) => '<div class="row-item"><b>' + esc(l.action) + '</b> · ' + esc(l.summary) + '</div>').join('') || '<p class="muted">لا توجد عمليات.</p>'; } catch (e) {}
-    await Promise.all([loadInventoryTab(), loadPosTab(), loadRepairsTab(), loadAccountingTab(), loadGrowthTab()]);
-    if (window.AtErpFlow && window.AtErpFlow.refresh) await window.AtErpFlow.refresh();
-    if (window.AtErpExt && window.AtErpExt.refreshSecurity) await window.AtErpExt.refreshSecurity();
-    if (window.AtV68 && window.AtV68.refreshAll) window.AtV68.refreshAll().catch(() => {});
-    if (window.AtV69 && window.AtV69.refreshAll) window.AtV69.refreshAll().catch(() => {});
-    // Background Delta Pull into IndexedDB when online so offline DB is always up to date!
-    if (navigator.onLine !== false && window.AtOffline) {
-      window.AtOffline.syncPull(false).catch(() => {});
-      window.AtOffline.renderOfflinePanel();
-    }
+    if (currentModule) loadModuleData(currentModule);
+    // Heavy sections load lazily on first open; only idle background sync remains.
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 2500));
+    idle(() => { if (navigator.onLine !== false && window.AtOffline) { window.AtOffline.syncPull(false).catch(() => {}); window.AtOffline.renderOfflinePanel(); } });
   }
 
   $('form-setup').addEventListener('submit', async (e) => { e.preventDefault(); try { const d = await api('/api/v1/auth/setup', { method: 'POST', body: JSON.stringify({ name: $('su-name').value, username: $('su-user').value, password: $('su-pass').value }) }); setToken(d.token); toast('تم إنشاء حساب المدير العام بنجاح'); await loadConsole(); } catch (err) { toast(err.message, true); } });

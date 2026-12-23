@@ -133,14 +133,14 @@ async function runMigrations(db) {
     }
   }
   for (const [appId, notes] of [
-    ['net.abutamim.foundation', 'v6.10.1: قسم موظفين واضح بالشبكة — إدارة وصلاحيات وفروع'],
-    ['net.abutamim.foundation.customers', 'متجر أبوتميم للعملاء v6.10.1 — قسم موظفين واضح بالشبكة'],
+    ['net.abutamim.foundation', 'v6.10.2: قسم موظفين واضح بالشبكة — إدارة وصلاحيات وفروع'],
+    ['net.abutamim.foundation.customers', 'متجر أبوتميم للعملاء v6.10.2 — قسم موظفين واضح بالشبكة'],
   ]) {
-    const ex = await db.get('SELECT id FROM android_app_releases WHERE app_id=? AND version_code=?', [appId, 35]);
+    const ex = await db.get('SELECT id FROM android_app_releases WHERE app_id=? AND version_code=?', [appId, 36]);
     if (!ex) {
       await db.run(
         "INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,?,?,?,?,0,'','',?,1,'system',?) ON CONFLICT (app_id, version_code) DO NOTHING",
-        [crypto.randomUUID(), appId, 35, '6.10.1', 24, notes, t]
+        [crypto.randomUUID(), appId, 36, '6.10.2', 24, notes, t]
       );
     }
   }
