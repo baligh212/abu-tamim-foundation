@@ -56,7 +56,7 @@ async function processReturnOrExchange({ branchId, body, actor }) {
   }
 
   const returnType = String(b.return_type || 'return').trim();
-  if (!['return', 'exchange'].includes(returnType)) throw httpError(400, 'نوع العملية يجب أن يكون return أو exchange');
+  if (!['return', 'exchange'].includes(returnType)) throw httpError(400, 'نوع العملية يجب أن يكون مرتجعاً أو استبدالاً');
 
   const itemsIn = Array.isArray(b.items) ? b.items : [];
   if (!itemsIn.length) throw httpError(400, 'حدد بنداً واحداً على الأقل للإرجاع');
@@ -133,7 +133,7 @@ async function processReturnOrExchange({ branchId, body, actor }) {
   let replacementTotalBase = 0;
   if (returnType === 'exchange') {
     const repItems = Array.isArray(b.replacement_items) ? b.replacement_items : [];
-    if (!repItems.length) throw httpError(400, 'عملية الاستبدال تتطلب تحديد الأصناف البديلة (replacement_items)');
+    if (!repItems.length) throw httpError(400, 'عملية الاستبدال تتطلب تحديد الأصناف البديلة');
 
     const extraPayments = Array.isArray(b.payments) ? b.payments : [];
     replacementSale = await checkoutSale({

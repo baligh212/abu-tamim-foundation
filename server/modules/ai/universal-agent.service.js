@@ -74,7 +74,7 @@ async function handleUniversalAgent({ body, branchId, actor }) {
     throw httpError(400, `Unsupported MCP method: ${b.method}`);
   }
   const prompt = String((b.message && b.message.text) || b.prompt || b.question || b.query || b.text || b.input || '').trim();
-  if (!prompt) throw httpError(400, 'أدخل نص الاستعلام (prompt / message / query)');
+  if (!prompt) throw httpError(400, 'أدخل نص الاستعلام');
   const channel = String(b.channel || (b.message && b.message.chat ? 'telegram' : 'rest')).trim();
   const baseRes = await askAssistant({ branchId, prompt, actor });
   const enhanced = await callExternalLlmIfConfigured(prompt, baseRes.answer);

@@ -108,7 +108,7 @@ async function createRepairTicket({ branchId, body, actor }) {
   }
 
   const serviceType = String(b.service_type || 'hardware').trim();
-  if (!REPAIR_SERVICE_TYPES.includes(serviceType)) throw httpError(400, 'نوع الخدمة يجب أن يكون hardware أو software أو both');
+  if (!REPAIR_SERVICE_TYPES.includes(serviceType)) throw httpError(400, 'نوع الخدمة يجب أن يكون صيانة أو برمجة أو كليهما');
 
   const reportedIssue = String(b.reported_issue || '').trim().slice(0, 500);
   if (!reportedIssue) throw httpError(400, 'أدخل وصف العطل أو خدمة البرمجة المطلوبة');
@@ -233,7 +233,7 @@ async function updateRepairTicket({ ticketId, body, actor, canApprove }) {
   const b = body || {};
   const nextStatus = b.status !== undefined ? String(b.status).trim() : cur.status;
   if (!REPAIR_STATUSES.includes(nextStatus)) throw httpError(400, 'حالة التذكرة غير صالحة');
-  if (nextStatus === 'abandoned' && !canApprove) throw httpError(403, 'تحويل جهاز إلى مهجور يتطلب صلاحية (repairs:approve)');
+  if (nextStatus === 'abandoned' && !canApprove) throw httpError(403, 'تحويل جهاز إلى مهجور يتطلب صلاحية (الصيانة — اعتماد)');
 
   const cfg = await getCurrencyConfig(db);
   let laborBase = Number(cur.labor_fee_base) || 0;
@@ -280,9 +280,9 @@ async function updateRepairTicket({ ticketId, body, actor, canApprove }) {
   if (nextStatus === 'delivered' && cur.status !== 'delivered') {
     if (totals.due_base > 0.01) {
       if (!b.allow_credit_delivery) {
-        throw httpError(400, `لا يمكن تسليم الجهاز قبل سداد المتبقي (${totals.due_base} ${cur.base_currency}) — أو تمرير allow_credit_delivery بموافقة المشرف`);
+        throw httpError(400, `لا يمكن تسليم الجهاز قبل سداد المتبقي (${totals.due_base} ${cur.base_currency}) — أو التسليم الآجل بموافقة المشرف`);
       }
-      if (!canApprove) throw httpError(403, 'التسليم بالآجل يتطلب صلاحية (repairs:approve)');
+      if (!canApprove) throw httpError(403, 'التسليم بالآجل يتطلب صلاحية (الصيانة — اعتماد)');
       if (cur.customer_id) {
         const cust = await db.get('SELECT balance_base FROM customers WHERE id=?', [cur.customer_id]);
         if (cust) await db.run('UPDATE customers SET balance_base=?, updated_at=? WHERE id=?', [roundMoney((Number(cust.balance_base) || 0) + totals.due_base), t, cur.customer_id]);

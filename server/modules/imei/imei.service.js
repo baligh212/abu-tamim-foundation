@@ -52,14 +52,14 @@ async function registerImeiUnit({
   const cleanSerial = String(serialNo || '').trim().toUpperCase();
 
   if (!isValidImei(clean1)) {
-    throw httpError(400, `رقم IMEI غير صالح (${imei1}) — يجب أن يتكون من 15 رقماً ويطابق رقم التحقق Luhn`);
+    throw httpError(400, `رقم IMEI غير صالح (${imei1}) — يجب أن يتكون من 15 رقماً ويطابق رقم التحقق`);
   }
   if (clean2) {
     if (!isValidImei(clean2)) throw httpError(400, `رقم IMEI2 غير صالح (${imei2})`);
     if (clean2 === clean1) throw httpError(400, 'لا يمكن تطابق IMEI1 و IMEI2 لنفس الجهاز');
   }
   if (cleanSerial && !isValidSerial(cleanSerial)) {
-    throw httpError(400, 'صيغة الرقم التسلسلي (Serial) غير صحيحة');
+    throw httpError(400, 'صيغة الرقم التسلسلي غير صحيحة');
   }
   if (!isValidCondition(condition)) {
     throw httpError(400, 'حالة الجهاز غير صحيحة (يجب اختيار إحدى الحالات الـ 5)');

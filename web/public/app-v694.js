@@ -15,19 +15,19 @@
         + '<label>القالب<select id="v694-template"><option value="custom">رسالة مخصصة</option><option value="sale_receipt">إيصال بيع</option><option value="repair_ready">الجهاز جاهز</option><option value="installment_reminder">تذكير قسط</option><option value="debt_reminder">تذكير رصيد</option><option value="warranty_info">الضمان</option></select></label>'
         + '<label>نص الرسالة ({name} = اسم العميل)<input type="text" id="v694-msg" placeholder="مرحباً {name}، لدينا تحديث لكم من أبوتميم" /></label>'
         + '<label>جدولة (اختياري)<input type="datetime-local" id="v694-when" /></label>'
-        + '<label class="chk-row"><input type="checkbox" id="v694-auto" /> إرسال تلقائي عبر WhatsApp Cloud API (إن كان مهيأً؛ وإلا روابط wa.me)</label>'
+        + '<label class="chk-row"><input type="checkbox" id="v694-auto" /> إرسال تلقائي عبر واتساب للأعمال (إن كان مهيأً؛ وإلا روابط واتساب)</label>'
         + '<button type="submit" class="btn-primary">💚 تجهيز/إرسال للعملاء</button></form>'
         + '<div id="v694-out" class="mt-12"></div></div>';
       try {
         const st = await api('/api/v1/notifications/whatsapp/stats').catch(() => null);
         if ($('v694-stats')) $('v694-stats').innerHTML = st
-          ? '<div class="row-item">💚 عملاء موافقون: <b>' + st.opted_in_customers + '</b> · مستحقة الآن: <b>' + st.due_count + '</b> · مجدولة: <b>' + st.scheduled_count + '</b> · Cloud API: <b>' + (st.cloud_api_configured ? 'مهيأ' : 'غير مهيأ (روابط wa.me)') + '</b></div>'
+          ? '<div class="row-item">💚 عملاء موافقون: <b>' + st.opted_in_customers + '</b> · مستحقة الآن: <b>' + st.due_count + '</b> · مجدولة: <b>' + st.scheduled_count + '</b> · Cloud API: <b>' + (st.cloud_api_configured ? 'مهيأ' : 'غير مهيأ (روابط واتساب)') + '</b></div>'
           : 'تعذّر جلب إحصائيات واتساب.';
       } catch (e) { if ($('v694-stats')) $('v694-stats').textContent = e.message; }
       if ($('v694-scan')) $('v694-scan').addEventListener('click', () => { if (window.AtScanVoice) window.AtScanVoice.openScanner(''); });
       if ($('v694-dispatch')) $('v694-dispatch').addEventListener('click', async () => {
         try { const r = await api('/api/v1/notifications/whatsapp/dispatch-due', { method: 'POST', body: '{}' });
-          toast('فحص ' + r.checked + ' · أُرسل ' + r.sent + ' · روابط بانتظار الفتح ' + r.queued_links + (r.cloud_api_configured ? '' : ' (Cloud API غير مهيأ)') + ' ✓');
+          toast('فحص ' + r.checked + ' · أُرسل ' + r.sent + ' · روابط بانتظار الفتح ' + r.queued_links + (r.cloud_api_configured ? '' : ' (الإرسال التلقائي غير مهيأ)') + ' ✓');
         } catch (e) { toast(e.message, true); }
       });
       if ($('v694-campaign')) $('v694-campaign').addEventListener('submit', async (ev) => {
@@ -40,8 +40,8 @@
           }) });
           toast('جهّز ' + r.queued_or_sent + '/' + r.total + ' إشعاراً ✓');
           if ($('v694-out')) $('v694-out').innerHTML = r.results.slice(0, 50).map((x) => x.whatsapp_url
-            ? '<div class="row-item"><a href="' + esc(x.whatsapp_url) + '" target="_blank" rel="noopener">💚 ' + esc(x.name || x.phone) + ' — ' + esc(x.status) + '</a></div>'
-            : '<div class="row-item">' + esc(x.name || x.phone || '') + ' — ' + esc(x.status) + '</div>').join('');
+            ? '<div class="row-item"><a href="' + esc(x.whatsapp_url) + '" target="_blank" rel="noopener">💚 ' + esc(x.name || x.phone) + ' — ' + esc((window.AtArLabel||((v)=>v))(x.status)) + '</a></div>'
+            : '<div class="row-item">' + esc(x.name || x.phone || '') + ' — ' + esc((window.AtArLabel||((v)=>v))(x.status)) + '</div>').join('');
         } catch (e) { toast(e.message, true); }
       });
     }

@@ -56,7 +56,7 @@ function createCrmRouter() {
       ]
     );
     const created = await db.get('SELECT * FROM customers WHERE id=?', [id]);
-    await writeAudit(req, { action: 'create', entityType: 'customer', entityId: id, branchId: branch.id, summary: `إضافة عميل (CRM): ${name} (${code})`, after: created });
+    await writeAudit(req, { action: 'create', entityType: 'customer', entityId: id, branchId: branch.id, summary: `إضافة عميل: ${name} (${code})`, after: created });
     res.status(201).json({ ok: true, customer: { ...created, credit_limit_base: Number(created.credit_limit_base), balance_base: 0, active: true } });
   }));
 

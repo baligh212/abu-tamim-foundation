@@ -212,7 +212,7 @@
         handoverText = d.summary_text + (notes ? '\nملاحظات: ' + notes : '');
         if ($('st-hand-wa')) $('st-hand-wa').href = 'https://wa.me/?text=' + encodeURIComponent(handoverText);
         out.innerHTML = '<pre class="ai-pre">' + esc(handoverText) + '</pre>'
-          + (d.payments.length ? '<div class="row-item"><b>المدفوعات:</b> ' + d.payments.map((p) => esc(p.payment_method) + ' ' + esc(p.amount) + ' ' + esc(p.currency)).join(' · ') + '</div>' : '');
+          + (d.payments.length ? '<div class="row-item"><b>المدفوعات:</b> ' + d.payments.map((p) => esc((window.AtArLabel||((v)=>v))(p.payment_method)) + ' ' + esc(p.amount) + ' ' + esc(p.currency)).join(' · ') + '</div>' : '');
       } catch (err) { out.innerHTML = '<p class="muted">' + esc(err.message) + '</p>'; }
     }
     if ($('btn-st-hand')) $('btn-st-hand').addEventListener('click', loadHandover);

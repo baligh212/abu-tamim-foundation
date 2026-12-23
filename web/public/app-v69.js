@@ -11,7 +11,7 @@
       let sub = 0;
       itemsBox.innerHTML = cartItems.map((it, idx) => { const line = Math.round(it.unit_price * it.qty * 100) / 100; sub += line; return '<div class="row-item"><b>' + esc(it.name) + '</b> × ' + it.qty + (it.imei1 ? (' [' + esc(it.imei1) + ']') : '') + ' = <b>' + line + ' ' + esc(cur) + '</b> <button type="button" class="btn-print btn-mc-rm-it" data-idx="' + idx + '">✕</button></div>'; }).join('') || '<p class="muted">السلة فارغة — أضف صنفاً أو أكثر بالأعلى.</p>';
       const net = Math.round(sub * (1 - disc / 100) * 100) / 100, paidSum = Math.round(cartPays.reduce((a, p) => a + p.amount, 0) * 100) / 100;
-      if (paysBox) paysBox.innerHTML = cartPays.map((p, idx) => '<div class="row-item">' + esc(p.payment_method) + ' — <b>' + p.amount + ' ' + esc(p.currency) + '</b> <button type="button" class="btn-print btn-mc-rm-pay" data-idx="' + idx + '">✕</button></div>').join('') || '<p class="muted">لم تُضف دفعات مقسّمة (اختياري).</p>';
+      if (paysBox) paysBox.innerHTML = cartPays.map((p, idx) => '<div class="row-item">' + esc((window.AtArLabel||((v)=>v))(p.payment_method)) + ' — <b>' + p.amount + ' ' + esc(p.currency) + '</b> <button type="button" class="btn-print btn-mc-rm-pay" data-idx="' + idx + '">✕</button></div>').join('') || '<p class="muted">لم تُضف دفعات مقسّمة (اختياري).</p>';
       if (totBox) totBox.innerHTML = 'المجموع: <b>' + sub + '</b> · بعد الخصم: <b>' + net + ' ' + esc(cur) + '</b> · المدفوع: <b>' + paidSum + '</b>';
     }
     function syncV69Selects() {
@@ -20,7 +20,7 @@
       for (const id of ['mc-branch', 'up-branch', 'hr-branch']) if ($(id) && !$(id).options.length) $(id).innerHTML = brOpts;
       if ($('mc-product')) $('mc-product').innerHTML = prods.map((p) => '<option value="' + esc(p.id) + '" data-price="' + p.retail_price + '" data-name="' + esc(p.name) + '">' + esc(p.name) + ' (' + p.retail_price + ' ' + esc(p.price_currency) + ')</option>').join('') || '<option value="">أضف صنفاً أولاً</option>';
       if ($('up-product')) $('up-product').innerHTML = prods.filter((p) => p.is_serialized).map((p) => '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>').join('') || '<option value="">أضف هاتفاً مسلسلاً أولاً</option>';
-      if ($('hr-staff')) $('hr-staff').innerHTML = staff.map((s) => '<option value="' + esc(s.id) + '">' + esc(s.name) + ' (' + esc(s.branch_id) + ')</option>').join('') || '<option value="">أضف موظفاً أولاً</option>';
+      if ($('hr-staff')) $('hr-staff').innerHTML = staff.map((s) => '<option value="' + esc(s.id) + '">' + esc(s.name) + ' (' + esc((window.AtBranchLabel||((v)=>v))(s.branch_id)) + ')</option>').join('') || '<option value="">أضف موظفاً أولاً</option>';
       if ($('hr-month') && !$('hr-month').value) $('hr-month').value = new Date().toISOString().slice(0, 7);
     }
     if ($('btn-mc-add-item')) $('btn-mc-add-item').addEventListener('click', () => { const sel = $('mc-product'); if (!sel || !sel.value) return; const opt = sel.selectedOptions[0]; cartItems.push({ product_id: sel.value, name: opt.getAttribute('data-name') || opt.textContent, unit_price: Number(opt.getAttribute('data-price')) || 0, qty: Math.max(1, Number($('mc-qty').value) || 1), imei1: ($('mc-imei').value || '').trim() }); $('mc-imei').value = ''; $('mc-qty').value = '1'; renderPosCart(); });
@@ -97,7 +97,7 @@
     document.addEventListener('click', (e) => {
       const b = e.target.closest('.btn-conf-diff'); if (!b) return;
       const conf = (window._atLastConflicts || []).find((x) => x.id === b.getAttribute('data-cid')); if (!conf) return;
-      openModal('🔍 مقارنة تعارض المزامنة — ' + conf.conflict_no, '<div class="row-item"><b>السبب:</b> ' + esc(conf.reason) + '</div><div class="diff-grid mt-12"><div><h4>نسخة الجهاز (Client)</h4><pre class="ai-pre">' + esc(conf.client_payload_json || '{}') + '</pre></div><div><h4>نسخة الخادم (Server)</h4><pre class="ai-pre">' + esc(conf.server_payload_json || '{}') + '</pre></div></div>');
+      openModal('🔍 مقارنة تعارض المزامنة — ' + conf.conflict_no, '<div class="row-item"><b>السبب:</b> ' + esc(conf.reason) + '</div><div class="diff-grid mt-12"><div><h4>نسخة الجهاز</h4><pre class="ai-pre">' + esc(conf.client_payload_json || '{}') + '</pre></div><div><h4>نسخة الخادم</h4><pre class="ai-pre">' + esc(conf.server_payload_json || '{}') + '</pre></div></div>');
     });
     async function refreshAll() { syncV69Selects(); renderPosCart(); await Promise.all([loadUsedPurchases(), loadHrPreview(), loadAnalytics()]); }
     window.AtV69 = { refreshAll, loadUsedPurchases, loadHrPreview, loadAnalytics };

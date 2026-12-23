@@ -26,7 +26,7 @@
   function open() {
     if (dbPromise) return dbPromise;
     dbPromise = new Promise((resolve, reject) => {
-      if (!window.indexedDB) return reject(new Error('IndexedDB غير مدعوم'));
+      if (!window.indexedDB) return reject(new Error('قاعدة البيانات المحلية غير مدعومة'));
       const req = window.indexedDB.open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = (ev) => {
         const db = ev.target.result;
@@ -119,11 +119,11 @@
       for (const it of items) {
         const st = await get('branch_stock', branchId + ':' + it.product_id);
         if (st) { st.qty_on_hand = Math.max(0, (Number(st.qty_on_hand) || 0) - (Number(it.qty) || 1)); st.updated_at = now; await put('branch_stock', st); }
-        if (it.imei1) { const u = (await getAll('imei_units')).find((x) => x.imei1 === String(it.imei1).replace(/[\s-]+/g, '')); if (u) { u.status = 'sold'; u.status_label = 'مُباع (أوفلاين)'; u.updated_at = now; await put('imei_units', u); } }
+        if (it.imei1) { const u = (await getAll('imei_units')).find((x) => x.imei1 === String(it.imei1).replace(/[\s-]+/g, '')); if (u) { u.status = 'sold'; u.status_label = 'مُباع (دون اتصال)'; u.updated_at = now; await put('imei_units', u); } }
       }
       return { invoice: inv };
     }
-    if (opType === 'create_repair') { const tk = { id: localId, ticket_no: 'OFF-RP-' + clientKey.slice(-5), branch_id: branchId, customer_name: payload.customer_name || '', customer_phone: payload.customer_phone || '', service_type: payload.service_type || 'hardware', status: 'received', status_label: 'تم الاستلام (أوفلاين)', device_model: payload.device_model || '', reported_issue: payload.reported_issue || '', base_currency: 'SAR', total_base: 0, paid_base: 0, due_base: 0, created_at: now, updated_at: now }; await put('repair_tickets', tk); return { ticket: tk }; }
+    if (opType === 'create_repair') { const tk = { id: localId, ticket_no: 'OFF-RP-' + clientKey.slice(-5), branch_id: branchId, customer_name: payload.customer_name || '', customer_phone: payload.customer_phone || '', service_type: payload.service_type || 'hardware', status: 'received', status_label: 'تم الاستلام (دون اتصال)', device_model: payload.device_model || '', reported_issue: payload.reported_issue || '', base_currency: 'SAR', total_base: 0, paid_base: 0, due_base: 0, created_at: now, updated_at: now }; await put('repair_tickets', tk); return { ticket: tk }; }
     if (opType === 'create_expense') { const exp = { id: localId, expense_no: 'OFF-EXP-' + clientKey.slice(-5), branch_id: branchId, category: payload.category || 'other', currency: payload.currency || 'SAR', amount: Number(payload.amount) || 0, base_currency: 'SAR', base_amount: Number(payload.amount) || 0, description: payload.description || '', status: 'pending_sync', created_at: now, updated_at: now }; await put('expenses', exp); return { expense: exp }; }
     if (opType === 'create_customer') { const cust = { id: localId, branch_id: branchId, code: 'OFF-CUS-' + clientKey.slice(-4), name: payload.name || '', phone: payload.phone || '', whatsapp: payload.whatsapp || payload.phone || '', address: payload.address || '', credit_limit_base: Number(payload.credit_limit_base) || 0, balance_base: 0, active: 1, created_at: now, updated_at: now }; await put('customers', cust); return { customer: cust }; }
     if (opType === 'create_debt') { const d = { id: localId, debt_no: 'OFF-DBT-' + clientKey.slice(-5), branch_id: branchId, debt_type: payload.debt_type || 'receivable', party_name: payload.party_name || '', party_phone: payload.party_phone || '', currency: payload.currency || 'SAR', original_amount: Number(payload.original_amount) || 0, base_currency: 'SAR', remaining_base: Number(payload.original_amount) || 0, status: 'open', notes: payload.notes || '', created_at: now, updated_at: now }; await put('debt_accounts', d); return { debt: d }; }

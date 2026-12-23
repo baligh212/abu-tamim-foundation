@@ -24,7 +24,7 @@ function createMediaRouter() {
   }));
   router.get('/', requireAuth, enforceBranchScope, ah(async (req, res) => {
     const eType = String(req.query.entity_type || '').trim(), eId = String(req.query.entity_id || '').trim();
-    if (!ALLOWED_TYPES.has(eType) || !eId) throw httpError(400, 'مرّر entity_type وentity_id صحيحين');
+    if (!ALLOWED_TYPES.has(eType) || !eId) throw httpError(400, 'مرّر نوع السجل ومعرّفه صحيحين');
     const rows = await db.all('SELECT id,branch_id,entity_type,entity_id,mime_type,file_name,size_bytes,caption,uploaded_by,created_at FROM media_attachments WHERE entity_type=? AND entity_id=? ORDER BY created_at DESC LIMIT 20', [eType, eId]);
     res.json({ ok: true, count: rows.length, items: rows.map((r) => ({ ...r, url: `/api/v1/media/${r.id}/raw` })) });
   }));
@@ -34,7 +34,7 @@ function createMediaRouter() {
     let dataUri = String(b.data_url || b.data_b64 || '').trim(), mime = String(b.mime_type || 'image/jpeg').trim().toLowerCase();
     const m = dataUri.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/i);
     if (m) { mime = m[1].toLowerCase(); dataUri = m[2]; }
-    if (!ALLOWED_MIME.has(mime)) throw httpError(400, 'يُسمح فقط بصور JPEG أو PNG أو WebP');
+    if (!ALLOWED_MIME.has(mime)) throw httpError(400, 'يُسمح فقط بصور بصيغ الصور المعروفة');
     const buf = Buffer.from(dataUri, 'base64');
     if (!buf.length || buf.length > MAX_IMG_BYTES) throw httpError(400, 'حجم الصورة يجب أن يكون أقل من 1 ميجابايت');
     const id = uid(), t = nowIso(), branchId = req.user.is_super_admin ? String(b.branch_id || '').trim() : (req.user.branch_id || '');

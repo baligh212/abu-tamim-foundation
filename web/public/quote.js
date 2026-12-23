@@ -2,6 +2,8 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const AR_LABELS = { active:'نشط', open:'مفتوح', closed:'مغلق', expired:'منتهي', voided:'ملغى', claimed:'تمت المطالبة به', replaced:'مستبدل', cancelled:'ملغى', pending:'بانتظار المعالجة', approved:'معتمد', rejected:'مرفوض', ready:'جاهز', delivered:'تم التسليم', received:'تم الاستلام', new:'جديد', confirmed:'مؤكد', preparing:'قيد التجهيز', completed:'مكتمل' };
+  const arLabel = (v) => AR_LABELS[String(v || '')] || v || '';
   const pathParts = window.location.pathname.split('/').filter(Boolean);
   const token = (pathParts[0] === 'quote' && pathParts[1]) ? pathParts[1] : (new URLSearchParams(window.location.search).get('token') || '');
   function toast(msg, isErr) { const el = $('qt-toast'); if (!el) return; el.textContent = msg; el.classList.toggle('err', Boolean(isErr)); el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 5000); }

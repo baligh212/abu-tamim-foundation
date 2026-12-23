@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '6.10.3';
+const APP_VERSION = '6.10.4';
 
 const DEFAULT_BRANCHES = [
   {
@@ -73,7 +73,7 @@ const PHONE_CONDITION_LABELS = {
   new_open_box: 'جديد مفتوح كرتون',
   used_excellent: 'مستعمل ممتاز',
   used_good: 'مستعمل جيد',
-  refurbished: 'مجدّد (Refurbished)',
+  refurbished: 'مجدّد',
 };
 
 const IMEI_STATUSES = [
@@ -104,7 +104,7 @@ const REPAIR_SERVICE_LABELS = { hardware: 'صيانة هاردوير', software:
 const REPAIR_STATUSES = ['received','diagnosing','awaiting_quote_approval','approved','in_progress','waiting_parts','quality_check','ready','delivered','rejected','unrepairable','abandoned','cancelled'];
 const REPAIR_STATUS_LABELS = { received:'تم الاستلام', diagnosing:'قيد الفحص والتشخيص', awaiting_quote_approval:'بانتظار موافقة العميل على التسعيرة', approved:'تمت الموافقة على التسعيرة', in_progress:'قيد الإصلاح / البرمجة', waiting_parts:'بانتظار قطع غيار', quality_check:'فحص الجودة', ready:'جاهز للتسليم', delivered:'تم التسليم للعميل', rejected:'مرفوض من العميل', unrepairable:'غير قابل للإصلاح', abandoned:'جهاز مهجور', cancelled:'ملغى' };
 const CUSTODY_ITEM_TYPES = ['sim_card','sd_card','case_cover','charger','box','battery','other'];
-const CUSTODY_ITEM_LABELS = { sim_card:'شريحة اتصال (SIM)', sd_card:'بطاقة ذاكرة (SD)', case_cover:'كفر / حافظة', charger:'شاحن / كيبل', box:'كرتون الجهاز', battery:'بطارية', other:'ملحق / أمانة أخرى' };
+const CUSTODY_ITEM_LABELS = { sim_card:'شريحة اتصال', sd_card:'بطاقة ذاكرة', case_cover:'كفر / حافظة', charger:'شاحن / كيبل', box:'كرتون الجهاز', battery:'بطارية', other:'ملحق / أمانة أخرى' };
 const ABANDONMENT_DISPOSITIONS = ['stored_archive','salvaged_parts','disposed','auctioned'];
 
 
@@ -120,7 +120,7 @@ const DEFAULT_ACCOUNTS = [
   { code: '4010', name: 'إيرادات مبيعات الهواتف والإكسسوارات', account_type: 'revenue', normal_side: 'credit' },
   { code: '4020', name: 'إيرادات الصيانة والبرمجة', account_type: 'revenue', normal_side: 'credit' },
   { code: '4090', name: 'إيرادات أخرى وفروقات موجبة', account_type: 'revenue', normal_side: 'credit' },
-  { code: '5010', name: 'تكلفة البضاعة المباعة (COGS)', account_type: 'expense', normal_side: 'debit' },
+  { code: '5010', name: 'تكلفة البضاعة المباعة', account_type: 'expense', normal_side: 'debit' },
   { code: '5100', name: 'المصروفات التشغيلية والخرج اليومي', account_type: 'expense', normal_side: 'debit' },
   { code: '5200', name: 'مصروفات الرواتب والبدلات والعمولات', account_type: 'expense', normal_side: 'debit' },
   { code: '5300', name: 'فروقات الجرد والصندوق والخسائر', account_type: 'expense', normal_side: 'debit' },
@@ -148,6 +148,8 @@ const MODULES = [
   'settings', 'audit', 'sync', 'ai',
 ];
 const ACTIONS = ['read', 'create', 'update', 'delete', 'approve'];
+const MODULE_LABELS = { branches:'الفروع', staff:'الموظفون', inventory:'المخزون والكتالوج', imei:'الأجهزة والرقم التسلسلي', purchases:'المشتريات', pos:'نقطة البيع', repairs:'الصيانة والبرمجة', accounting:'المحاسبة', crm:'العملاء', reports:'التقارير', settings:'الإعدادات', audit:'سجل التدقيق', sync:'المزامنة', ai:'المساعد الذكي' };
+const ACTION_LABELS = { read:'عرض', create:'إضافة', update:'تعديل', delete:'حذف', approve:'اعتماد' };
 
 const EXTRA_PERMS = [
   { key: 'inventory:cost_view', label: 'عرض أسعار التكلفة وقيمة المخزون' },
@@ -155,7 +157,7 @@ const EXTRA_PERMS = [
   { key: 'pos:discount_override', label: 'تجاوز سقف الخصم المحدد' },
   { key: 'whatsapp:send', label: 'إرسال إشعارات واتساب للعملاء' },
   { key: 'backup:manage', label: 'إدارة النسخ الاحتياطي والاستعادة' },
-  { key: 'audit:export', label: 'تصدير سجل التدقيق (CSV)' },
+  { key: 'audit:export', label: 'تصدير سجل التدقيق (ملف جداول)' },
   { key: 'hr:manage', label: 'إدارة العمولات والسلف والحضور' },
   { key: 'alerts:manage', label: 'إرسال تنبيهات المخزون والأقساط داخل النظام' },
   { key: 'notifications:bulk', label: 'إرسال إشعارات واتساب جماعية للعملاء' },
@@ -237,5 +239,5 @@ module.exports = {
   CUSTODY_ITEM_TYPES, CUSTODY_ITEM_LABELS, ABANDONMENT_DISPOSITIONS,
   EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS,
   STOREFRONT_ORDER_STATUSES, STOREFRONT_ORDER_LABELS,
-  MODULES, ACTIONS, EXTRA_PERMS, EXTRA_PERM_KEYS, ROLE_PRESETS, buildPermMap,
+  MODULES, ACTIONS, MODULE_LABELS, ACTION_LABELS, EXTRA_PERMS, EXTRA_PERM_KEYS, ROLE_PRESETS, buildPermMap,
 };

@@ -26,7 +26,7 @@ async function runLegacyImport({ body, actor }) {
   const imeisIn = Array.isArray(data.imei_units) ? data.imei_units : [];
 
   const totalRecords = suppliersIn.length + productsIn.length + customersIn.length + stockIn.length + imeisIn.length;
-  if (totalRecords === 0) throw httpError(400, 'لم تُمرَّر أي سجلات للاستيراد (suppliers / products / customers / opening_stock / imei_units)');
+  if (totalRecords === 0) throw httpError(400, 'لم تُمرَّر أي سجلات للاستيراد');
 
   const report = { mode, source_system: sourceSystem, imported: 0, skipped: 0, errors: [], details: { suppliers: 0, products: 0, customers: 0, opening_stock: 0, imei_units: 0 } };
   const skuToId = new Map((await db.all('SELECT id, sku FROM products')).map((p) => [p.sku.toUpperCase(), p.id]));

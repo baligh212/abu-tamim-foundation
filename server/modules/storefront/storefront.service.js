@@ -274,7 +274,7 @@ async function updateOrderStatus({ orderId, status, notes, actor }) {
 
 
 const DEFAULT_MAINTENANCE_PRICES = [
-  { id: 'mp-screen-sam', service: 'تبديل شاشة سامسونج أصلية / OLED', price_sar: '80 - 450', category: 'هاردوير' },
+  { id: 'mp-screen-sam', service: 'تبديل شاشة سامسونج أصلية', price_sar: '80 - 450', category: 'هاردوير' },
   { id: 'mp-screen-iph', service: 'تبديل شاشة آيفون (أصلية / وكالة)', price_sar: '110 - 650', category: 'هاردوير' },
   { id: 'mp-battery', service: 'تبديل بطارية أصلية مع ضمان', price_sar: '35 - 120', category: 'هاردوير' },
   { id: 'mp-charge', service: 'إصلاح أو تبديل مدخل الشحن', price_sar: '25 - 75', category: 'هاردوير' },

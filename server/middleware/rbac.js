@@ -1,5 +1,5 @@
 'use strict';
-const { ROLE_PRESETS, MODULES, ACTIONS, EXTRA_PERM_KEYS } = require('../config/constants');
+const { ROLE_PRESETS, MODULES, ACTIONS, MODULE_LABELS, ACTION_LABELS, EXTRA_PERM_KEYS, EXTRA_PERMS } = require('../config/constants');
 
 function resolveUserPermissions(role, rawJson) {
   const preset = ROLE_PRESETS[role] || ROLE_PRESETS.sales;
@@ -35,7 +35,7 @@ function requirePerm(moduleName, action) {
   return (req, res, next) => {
     if (!req.user) return res.status(401).json({ error: 'يلزم تسجيل الدخول' });
     if (hasPermission(req.user, permKey)) return next();
-    return res.status(403).json({ error: `ليس لديك صلاحية (${permKey}) — راجع المدير` });
+    const extra = EXTRA_PERMS.find((x) => x.key === permKey); const parts = permKey.split(':'); const label = extra ? extra.label : ((MODULE_LABELS[parts[0]] || parts[0]) + (parts[1] ? ' — ' + (ACTION_LABELS[parts[1]] || parts[1]) : '')); return res.status(403).json({ error: `ليس لديك صلاحية (${label}) — راجع المدير` });
   };
 }
 

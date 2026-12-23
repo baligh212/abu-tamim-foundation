@@ -37,7 +37,7 @@ async function getPayrollRunDetails(runId) {
 async function createPayrollRun({ branchId, body, actor }) {
   const b = body || {};
   const periodMonth = String(b.period_month || '').trim();
-  if (!PERIOD_RE.test(periodMonth)) throw httpError(400, 'شهر المسير يجب أن يكون بصيغة YYYY-MM (مثل 2026-12)');
+  if (!PERIOD_RE.test(periodMonth)) throw httpError(400, 'شهر المسير يجب أن يكون بصيغة سنة-شهر (مثل 2026-12)');
   if (await db.get('SELECT id, run_no FROM payroll_runs WHERE branch_id=? AND period_month=?', [branchId, periodMonth])) {
     throw httpError(409, `يوجد مسير رواتب مسجّل مسبقاً لفرع (${branchId}) لشهر ${periodMonth}`);
   }

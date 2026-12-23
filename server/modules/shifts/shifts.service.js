@@ -19,7 +19,7 @@ function sumCurrenciesToBase(sar, yer, usd, baseCurrency, rates) {
 
 async function verifyBranchPin(branchId, pin, preferredUserId = '', preferredUsername = '') {
   const cleanPin = String(pin || '').trim();
-  if (!isValidPin(cleanPin)) throw httpError(400, 'رمز PIN يجب أن يتكون من 4 إلى 6 أرقام');
+  if (!isValidPin(cleanPin)) throw httpError(400, 'الرقم السري يجب أن يتكون من 4 إلى 6 أرقام');
 
   let candidates = [];
   if (preferredUserId) {
@@ -104,7 +104,7 @@ async function computeShiftCashSummary(shift) {
 async function openShift({ branchId, openingCashSar = 0, openingCashYer = 0, openingCashUsd = 0, notes = '', actor }) {
   const existing = await getActiveShift(branchId);
   if (existing) {
-    throw httpError(409, `توجد وردية مفتوحة بالفعل لهذا الفرع (${existing.shift_no}) — أغلقها بـ PIN مزدوج أولاً`);
+    throw httpError(409, `توجد وردية مفتوحة بالفعل لهذا الفرع (${existing.shift_no}) — أغلقها بـ رقم سري مزدوج أولاً`);
   }
   const cfg = await getCurrencyConfig(db);
   const sar = roundMoney(Math.max(0, Number(openingCashSar) || 0));
@@ -146,19 +146,19 @@ async function closeShiftDualPin({
   if (shift.status !== 'open') throw httpError(400, 'هذه الوردية مغلقة مسبقاً');
 
   if (!closerPin || !handoverPin) {
-    throw httpError(400, 'إغلاق الوردية يتطلب رمز PIN مزدوجاً: رمز الموظف المسلِّم (closer_pin) ورمز المستلم/المشرف (handover_pin)');
+    throw httpError(400, 'إغلاق الوردية يتطلب الرقم السري مزدوجاً: رمز الموظف المسلِّم  ورمز المستلم/المشرف ');
   }
 
   // 1) Verify closer PIN belongs to the current user (or shift opener) in the same branch
   const closer = await verifyBranchPin(shift.branch_id, closerPin, actor.id);
   if (!closer) {
-    throw httpError(401, 'رمز PIN للموظف المسلِّم (closer_pin) غير صحيح أو غير مفعّل لحسابك');
+    throw httpError(401, 'الرقم السري للموظف المسلِّم  غير صحيح أو غير مفعّل لحسابك');
   }
 
   // 2) Verify second staff member PIN within the SAME branch (or super_admin)
   const receiver = await verifyBranchPin(shift.branch_id, handoverPin, '', handoverUsername);
   if (!receiver) {
-    throw httpError(401, 'رمز PIN للمستلم / المشرف (handover_pin) غير صحيح داخل نطاق هذا الفرع');
+    throw httpError(401, 'الرقم السري للمستلم / المشرف  غير صحيح داخل نطاق هذا الفرع');
   }
 
   if (closer.id === receiver.id) {

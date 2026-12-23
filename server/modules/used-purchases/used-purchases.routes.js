@@ -35,7 +35,7 @@ function createUsedPurchasesRouter() {
     const bat = Math.max(0, Math.min(100, Number(b.battery_health_pct) || 85)), amt = roundMoney(Number(b.amount) || 0);
     if (amt <= 0) throw httpError(400, 'أدخل مبلغ التقييم / الشراء الموجب');
     const insp = { screen_ok: b.screen_ok !== false, biometrics_ok: b.biometrics_ok !== false, camera_ok: b.camera_ok !== false, speakers_ok: b.speakers_ok !== false, icloud_frp_clear: b.icloud_frp_clear !== false, body_grade: String(b.body_grade || 'good').slice(0, 40) };
-    if (!insp.icloud_frp_clear) throw httpError(400, 'لا يُقبل شراء أو استبدال جهاز مقفل بـ iCloud / FRP');
+    if (!insp.icloud_frp_clear) throw httpError(400, 'لا يُقبل شراء أو استبدال جهاز مقفل بآي كلاود أو قفل الحماية');
     const snap = await snapshotAmount(db, amt, b.currency || 'SAR');
     const unit = await registerImeiUnit({ productId: product.id, branchId: branch.id, imei1: cleanImei, condition: cond, batteryHealthPct: bat, cosmeticNotes: b.notes || `شراء مستعمل من ${sellerName}`, costAmount: snap.amount, costCurrency: snap.currency, fxRate: snap.fx_rate_at_txn, baseCurrency: snap.base_currency, baseCostAmount: snap.base_amount, eventType: 'stock_in', referenceType: 'used_purchase', note: `سند شراء مستعمل من ${sellerName}`, actor: req.user });
     await recordStockMovement({ branchId: branch.id, productId: product.id, imeiUnitId: unit.id, movementType: 'adjustment_in', qtyDelta: 1, unitCost: snap.amount, currency: snap.currency, fxRate: snap.fx_rate_at_txn, baseCurrency: snap.base_currency, baseUnitCost: snap.base_amount, sourceRef: `used_purchase:${unit.id}`, referenceType: 'used_purchase', referenceId: unit.id, notes: `استلام هاتف مستعمل IMEI ${cleanImei}`, actor: req.user });

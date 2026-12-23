@@ -2,6 +2,8 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const AR_LABELS = { active:'نشط', open:'مفتوح', closed:'مغلق', expired:'منتهي', voided:'ملغى', claimed:'تمت المطالبة به', replaced:'مستبدل', cancelled:'ملغى', pending:'بانتظار المعالجة', approved:'معتمد', rejected:'مرفوض', ready:'جاهز', delivered:'تم التسليم', received:'تم الاستلام', new:'جديد', confirmed:'مؤكد', preparing:'قيد التجهيز', completed:'مكتمل' };
+  const arLabel = (v) => AR_LABELS[String(v || '')] || v || '';
   let catalogItems = [], selectedCat = '';
   const cart = new Map();
 
@@ -27,7 +29,7 @@
       const p = unitPriceFor(it, cur), specs = [it.condition_label, it.storage, it.ram, it.color].filter(Boolean).join(' · ');
       const avail = it.in_stock ? ('متوفر في: ' + it.available_branches.map((b) => esc(b.branch_name)).join(' · ')) : 'غير متوفر حالياً';
       const imgHtml = it.image_url ? ('<img class="prod-img" src="' + esc(it.image_url) + '" alt="' + esc(it.title) + '" loading="lazy" />') : ''; return '<article class="prod-card">' + imgHtml + '<div class="prod-top"><span class="prod-badge">' + esc(it.badge_text || it.category_name || 'منتج أصلي') + '</span><span class="stock-pill' + (it.in_stock ? '' : ' out') + '">' + (it.in_stock ? 'متوفر' : 'نفد') + '</span></div><strong>' + esc(it.title) + '</strong>' + (specs ? '<div class="muted">' + esc(specs) + '</div>' : '') + (it.warranty_days > 0 ? '<div class="muted">ضمان إلكتروني: ' + it.warranty_days + ' يوماً</div>' : '') + '<div class="price">' + p + ' ' + esc(cur) + '</div><div class="muted">' + avail + '</div><button type="button" class="btn-primary btn-add-cart" data-pid="' + esc(it.product_id) + '"' + (it.in_stock ? '' : ' disabled') + '>+ أضف للسلة</button></article>';
-    }).join('') || '<p class="muted">لا توجد منتجات منشورة مطابقة للبحث حالياً — يمكن نشر المنتجات من بوابة الإدارة ERP.</p>';
+    }).join('') || '<p class="muted">لا توجد منتجات منشورة مطابقة للبحث حالياً — يمكن نشر المنتجات من بوابة الإدارة.</p>';
     renderCart();
   }
 
@@ -44,7 +46,7 @@
     try {
       const d = await api('/api/v1/storefront/public/warranty/' + encodeURIComponent(code));
       const w = d.warranty;
-      $('sf-wr-res').innerHTML = '<div class="branch-box"><b>' + esc(w.warranty_no) + '</b> — ' + esc(w.product_name) + '<div class="muted">الفرع: ' + esc(w.branch_name) + (w.imei_masked ? ' · IMEI: ' + esc(w.imei_masked) : '') + '</div><div class="muted">الحالة: <b>' + (w.is_valid ? 'ساري المفعول ✓' : esc(w.status)) + '</b> · من ' + esc(w.start_date) + ' حتى ' + esc(w.end_date) + '</div></div>';
+      $('sf-wr-res').innerHTML = '<div class="branch-box"><b>' + esc(w.warranty_no) + '</b> — ' + esc(w.product_name) + '<div class="muted">الفرع: ' + esc(w.branch_name) + (w.imei_masked ? ' · IMEI: ' + esc(w.imei_masked) : '') + '</div><div class="muted">الحالة: <b>' + (w.is_valid ? 'ساري المفعول ✓' : esc(arLabel(w.status))) + '</b> · من ' + esc(w.start_date) + ' حتى ' + esc(w.end_date) + '</div></div>';
     } catch (err) { $('sf-wr-res').innerHTML = '<p class="muted">' + esc(err.message) + '</p>'; }
   }
 

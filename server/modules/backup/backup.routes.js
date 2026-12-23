@@ -55,7 +55,7 @@ function createBackupRouter() {
   }));
   router.post('/upload-restore', requireAuth, requireSuperAdmin, ah(async (req, res) => {
     const b = req.body || {}, mode = b.mode === 'commit' ? 'commit' : 'dry_run', dump = b.dump || b.data;
-    if (!dump || typeof dump !== 'object') throw httpError(400, 'أرسل محتوى النسخة الاحتياطية (JSON)');
+    if (!dump || typeof dump !== 'object') throw httpError(400, 'أرسل محتوى النسخة الاحتياطية');
     const report = await restoreFromParsedPayload({ dump, mode, actor: req.user });
     if (mode === 'commit') await writeAudit(req, { action: 'approve', entityType: 'backup_upload_restore', entityId: 'upload', summary: `استعادة نسخة مرفوعة (${report.rows_restored} سجل)` });
     res.json({ ok: true, report });

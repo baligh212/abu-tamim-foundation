@@ -45,7 +45,7 @@ function encryptBuf(buf) {
 function decryptBufIfNeeded(buf) {
   if (!buf || buf.length < 34 || buf.subarray(0, 6).toString('ascii') !== 'ATENC1') return buf;
   const key = getEncKey();
-  if (!key) throw httpError(400, 'النسخة مشفّرة — اضبط متغير BACKUP_ENC_KEY لفك التشفير');
+  if (!key) throw httpError(400, 'النسخة مشفّرة — اضبط مفتاح تشفير النسخ الاحتياطي لفك التشفير');
   const decipher = crypto.createDecipheriv('aes-256-gcm', key, buf.subarray(6, 18));
   decipher.setAuthTag(buf.subarray(18, 34));
   return Buffer.concat([decipher.update(buf.subarray(34)), decipher.final()]);
@@ -164,7 +164,7 @@ async function readSnapshotBuffer(snapshotId) {
   if (row.file_name) { const fp = path.join(getBackupDir(), path.basename(row.file_name)); if (fs.existsSync(fp)) raw = fs.readFileSync(fp); }
   if (!raw && row.payload_gz_b64) raw = Buffer.from(row.payload_gz_b64, 'base64');
   if (!raw) throw httpError(404, 'ملف النسخة الاحتياطية غير متوفر');
-  if (row.sha256 && crypto.createHash('sha256').update(raw).digest('hex') !== row.sha256) throw httpError(422, 'فشل التحقق من سلامة النسخة (SHA-256 غير مطابق)');
+  if (row.sha256 && crypto.createHash('sha256').update(raw).digest('hex') !== row.sha256) throw httpError(422, 'فشل التحقق من سلامة النسخة (بصمة التحقق غير مطابقة)');
   return { row, gzBuf: decryptBufIfNeeded(raw) };
 }
 // --- Restore: full replace of the tables present in the dump, in ONE

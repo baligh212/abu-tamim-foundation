@@ -80,7 +80,7 @@ function createShiftsRouter() {
     });
     await writeAudit(req, {
       action: 'approve', entityType: 'pos_shift', entityId: cur.id, branchId: cur.branch_id,
-      summary: `إغلاق وتسليم وردية ${result.shift.shift_no} بـ PIN مزدوج (${result.shift.closed_by_name} -> ${result.shift.handover_to_name}) — الفارق: ${result.variance_base} ${result.shift.base_currency}`,
+      summary: `إغلاق وتسليم وردية ${result.shift.shift_no} بـ رقم سري مزدوج (${result.shift.closed_by_name} -> ${result.shift.handover_to_name}) — الفارق: ${result.variance_base} ${result.shift.base_currency}`,
       after: { shift_no: result.shift.shift_no, expected_total_base: result.shift.expected_total_base, closing_total_base: result.shift.closing_total_base, variance_base: result.variance_base, handover_to: result.shift.handover_to_name },
     });
     res.json({ ok: true, ...result });

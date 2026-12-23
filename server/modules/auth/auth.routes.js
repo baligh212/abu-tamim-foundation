@@ -71,15 +71,15 @@ function createAuthRouter() {
   }));
   router.post('/pin-switch', requireAuth, rateLimit({ windowMs: 60000, max: 12, prefix: 'pin' }), ah(async (req, res) => {
     const b = req.body || {}, pin = String(b.pin || '').trim();
-    if (!isValidPin(pin)) return res.status(400).json({ error: 'أدخل رمز PIN من 4 إلى 6 أرقام' });
+    if (!isValidPin(pin)) return res.status(400).json({ error: 'أدخل الرقم السري من 4 إلى 6 أرقام' });
     const branchId = req.user.is_super_admin ? String(b.branch_id || '').trim() : req.user.branch_id;
     if (!branchId) return res.status(400).json({ error: 'حدد الفرع أولاً للتبديل السريع' });
     const candidates = await db.all("SELECT * FROM users WHERE active=1 AND role<>'super_admin' AND branch_id=? AND pin_hash<>''", [branchId]);
     let matched = null;
     for (const c of candidates) if (verifySecret(pin, c.pin_salt, c.pin_hash)) { matched = c; break; }
-    if (!matched) return res.status(401).json({ error: 'رمز PIN غير صحيح داخل هذا الفرع' });
+    if (!matched) return res.status(401).json({ error: 'الرقم السري غير صحيح داخل هذا الفرع' });
     const out = await issueSession(matched, req, res);
-    await writeAudit(req, { action: 'pin_switch', entityType: 'session', entityId: out.session_id, branchId, summary: `تبديل سريع بالـ PIN إلى ${matched.username}` });
+    await writeAudit(req, { action: 'pin_switch', entityType: 'session', entityId: out.session_id, branchId, summary: `تبديل سريع بالرقم السري إلى ${matched.username}` });
     res.json({ ok: true, ...out });
   }));
   router.get('/me', requireAuth, ah(async (req, res) => { res.json({ ok: true, user: req.user, session_id: req.sessionId }); }));
@@ -101,7 +101,7 @@ function createAuthRouter() {
   }));
   router.post('/2fa/verify', requireAuth, ah(async (req, res) => {
     const code = String((req.body && req.body.code) || '').trim(), u = await db.get('SELECT totp_secret FROM users WHERE id=?', [req.user.id]);
-    if (!u || !u.totp_secret || !verifyTotp(u.totp_secret, code)) return res.status(400).json({ error: 'رمز 2FA غير صحيح' });
+    if (!u || !u.totp_secret || !verifyTotp(u.totp_secret, code)) return res.status(400).json({ error: 'رمز التحقق الثنائي غير صحيح' });
     await db.run('UPDATE users SET totp_enabled=1, updated_at=? WHERE id=?', [nowIso(), req.user.id]);
     await writeAudit(req, { action: 'enable_2fa', entityType: 'user', entityId: req.user.id, summary: 'تفعيل التحقق الثنائي 2FA' });
     res.json({ ok: true, totp_enabled: true });

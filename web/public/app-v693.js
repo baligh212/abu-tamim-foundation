@@ -5,7 +5,7 @@
   waitBridge((erp) => {
     const { api, toast, esc, openModal } = erp;
     async function show() {
-      openModal('✨ تحديث v6.9.3 — التنبيهات والأرباح والنسخ', '<div id="v693-box" class="muted">جارٍ التحميل…</div>'
+      openModal('✨ التنبيهات والأرباح والنسخ', '<div id="v693-box" class="muted">جارٍ التحميل…</div>'
         + '<div class="row-actions mt-12"><button type="button" id="v693-alerts" class="btn-primary">🔔 إرسال تنبيهات المخزون والأقساط</button>'
         + '<button type="button" id="v693-verify" class="btn-soft">🛡️ التحقق من أحدث نسخة احتياطية</button></div>'
         + '<form id="v693-bulk" class="form-grid mt-12"><label>إشعار واتساب جماعي — أرقام مفصولة بفواصل (حتى 50)<input type="text" id="v693-phones" placeholder="770000000, 771000000" /></label>'
@@ -34,7 +34,7 @@
           ev.preventDefault();
           const phones = $('v693-phones').value.split(/[,\s]+/).filter(Boolean);
           try { const r = await api('/api/v1/notifications/whatsapp/bulk', { method: 'POST', body: JSON.stringify({ template_type: 'custom', message_text: $('v693-msg').value, recipients: phones.map((p) => ({ recipient_phone: p })) }) });
-            $('v693-out').innerHTML = r.results.map((x) => x.whatsapp_url ? '<div class="row-item"><a href="' + esc(x.whatsapp_url) + '" target="_blank" rel="noopener">💚 ' + esc(x.phone) + '</a></div>' : '<div class="row-item">' + esc(x.phone) + ' — ' + esc(x.status) + '</div>').join('');
+            $('v693-out').innerHTML = r.results.map((x) => x.whatsapp_url ? '<div class="row-item"><a href="' + esc(x.whatsapp_url) + '" target="_blank" rel="noopener">💚 ' + esc(x.phone) + '</a></div>' : '<div class="row-item">' + esc(x.phone) + ' — ' + esc((window.AtArLabel||((v)=>v))(x.status)) + '</div>').join('');
           } catch (e) { toast(e.message, true); }
         });
       } catch (e) { if ($('v693-box')) $('v693-box').textContent = e.message; }

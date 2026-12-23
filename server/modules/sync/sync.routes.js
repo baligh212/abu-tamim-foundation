@@ -24,7 +24,7 @@ function createSyncRouter() {
     const result = await pushOfflineBatch({ branchId: branch.id, deviceId: b.device_id || '', operations: b.operations, actor: req.user });
     await writeAudit(req, {
       action: 'sync_push', entityType: 'offline_sync_batch', entityId: result.batch.id, branchId: branch.id,
-      summary: `مزامنة أوفلاين ${result.batch.batch_no} — مطبّق: ${result.summary.applied}، مكرر: ${result.summary.duplicates}، تعارضات: ${result.summary.conflicts}`,
+      summary: `مزامنة دون اتصال ${result.batch.batch_no} — مطبّق: ${result.summary.applied}، مكرر: ${result.summary.duplicates}، تعارضات: ${result.summary.conflicts}`,
     });
     res.status(201).json({ ok: true, ...result });
   }));

@@ -133,7 +133,7 @@ function createInventoryRouter() {
     const condition = String(b.default_condition || 'new_sealed').trim();
     const isSerialized = b.is_serialized !== undefined ? (b.is_serialized ? 1 : 0) : (productType === 'phone' ? 1 : 0);
 
-    if (!categoryId || !sku || !name) throw httpError(400, 'أدخل التصنيف ورمز SKU واسم المنتج');
+    if (!categoryId || !sku || !name) throw httpError(400, 'أدخل التصنيف ورمز الصنف واسم المنتج');
     if (!(await db.get('SELECT id FROM categories WHERE id=? AND active=1', [categoryId]))) {
       throw httpError(400, 'التصنيف المختار غير موجود أو غير نشط');
     }
@@ -141,7 +141,7 @@ function createInventoryRouter() {
     if (!isValidCondition(condition)) throw httpError(400, 'حالة الهاتف غير صحيحة (يجب اختيار إحدى الحالات الـ 5 المعتمدة)');
     if (!isValidBarcode(barcode)) throw httpError(400, 'صيغة الباركود غير صالحة');
     if (await db.get('SELECT id FROM products WHERE LOWER(sku)=LOWER(?)', [sku])) {
-      throw httpError(409, 'رمز SKU مستخدم لمنتج آخر مسبقاً');
+      throw httpError(409, 'رمز الصنف مستخدم لمنتج آخر مسبقاً');
     }
     if (barcode && await db.get('SELECT id FROM products WHERE barcode=?', [barcode])) {
       throw httpError(409, 'الباركود مسجّل لمنتج آخر مسبقاً');

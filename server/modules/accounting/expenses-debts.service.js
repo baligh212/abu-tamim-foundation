@@ -91,7 +91,7 @@ async function decideExpense({ expenseId, decision, actor }) {
   if (!cur) throw httpError(404, 'المصروف غير موجود');
   if (cur.status !== 'pending_approval') throw httpError(400, `تم البت في هذا المصروف مسبقاً (${cur.status})`);
   const clean = String(decision || '').trim().toLowerCase();
-  if (!['approved', 'rejected'].includes(clean)) throw httpError(400, 'القرار يجب أن يكون approved أو rejected');
+  if (!['approved', 'rejected'].includes(clean)) throw httpError(400, 'القرار يجب أن يكون اعتماداً أو رفضاً');
 
   const t = nowIso();
   await db.run('UPDATE expenses SET status=?, approved_by=?, approved_at=?, updated_at=? WHERE id=?', [clean, actor.id, t, t, cur.id]);
@@ -110,7 +110,7 @@ async function createDebtAccount({ branchId, body, actor }) {
   }
 
   const debtType = String(b.debt_type || '').trim();
-  if (!['receivable', 'payable'].includes(debtType)) throw httpError(400, 'نوع الدين يجب أن يكون receivable (لنا) أو payable (علينا)');
+  if (!['receivable', 'payable'].includes(debtType)) throw httpError(400, 'نوع الدين يجب أن يكون لنا أو علينا');
   const partyType = ['customer', 'supplier', 'staff', 'external'].includes(String(b.party_type || 'external')) ? String(b.party_type || 'external') : 'external';
   const partyName = String(b.party_name || '').trim().slice(0, 140);
   if (!partyName) throw httpError(400, 'أدخل اسم الطرف المدين أو الدائن');

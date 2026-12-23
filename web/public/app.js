@@ -10,7 +10,7 @@
   const MOD_TITLES = {
     insights694: '✨ التنبيهات والإشعارات وواتساب العملاء',
     stafftools: '🧰 مساعد الفرع — بحث موحّد ويومي وسعر سريع',
-    pos: 'نقطة البيع POS والاستبدال والمرتجعات',
+    pos: 'نقطة البيع والاستبدال والمرتجعات',
     shifts: 'الورديات وتسليم الصندوق',
     inventory: 'الكتالوج والمخزون والحركات',
     imei: 'أجهزة IMEI والتتبع',
@@ -18,11 +18,11 @@
     transfers: 'التحويلات بين الفروع',
     stocktakes: 'الجرد بالباركود وIMEI',
     repairs: 'الصيانة والبرمجة',
-    crm: 'العملاء CRM 360°',
+    crm: 'العملاء — ملف شامل',
     accounting: 'المحاسبة والمصروفات والديون والرواتب',
-    storefront: 'إدارة المتجر الإلكتروني RTL',
+    storefront: 'إدارة المتجر الإلكتروني',
     employees: '👥 الموظفون — إدارة وصلاحيات وفروع',
-    system: 'الإدارة وقاعدة البيانات أوفلاين والأمان',
+    system: 'الإدارة وقاعدة البيانات دون اتصال والأمان',
   };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,8 +31,30 @@
   window.AtRepairStatusLabels = REPAIR_STATUS_LABELS; window.AtRepairStatusLabel = repairStatusLabel;
   const ROLE_LABELS = { super_admin:'المدير العام', branch_manager:'مشرف فرع', sales:'بائع', cashier:'كاشير', technician:'فني صيانة وبرمجة', warehouse:'أمين مخزن', service_advisor:'استقبال صيانة', repair_technician:'فني هاردوير', software_technician:'فني برمجة' };
   const roleLabel = (r) => ROLE_LABELS[r] || r || '';
-  const branchLabel = (id) => { const b = cachedBranches.find((x) => x.id === id); return b ? b.name : id; };
-  window.AtRoleLabels = ROLE_LABELS; window.AtRoleLabel = roleLabel;
+  const BRANCH_LABELS = { abutamim:'أبوتميم للهواتف الذكية — المنصورة', galaxy:'جلاكسي فون للهواتف الذكية — البساتين', trading:'أبوتميم للتجارة — دار سعد', ALL:'كل الفروع', all:'كل الفروع' };
+  const branchLabel = (id) => { const b = cachedBranches.find((x) => x.id === id); return b ? b.name : (BRANCH_LABELS[id] || id || ''); };
+  window.AtRoleLabels = ROLE_LABELS; window.AtRoleLabel = roleLabel; window.AtBranchLabel = branchLabel;
+  const AR_LABELS = {
+    active:'نشط', inactive:'غير نشط', open:'مفتوح', closed:'مغلق', draft:'مسودة', posted:'مُرحّل', voided:'ملغى', cancelled:'ملغى', canceled:'ملغى',
+    paid:'مدفوع', unpaid:'غير مدفوع', partial:'مدفوع جزئياً', overdue:'متأخر', pending:'بانتظار المعالجة', pending_approval:'بانتظار الاعتماد', approved:'معتمد', rejected:'مرفوض',
+    received:'تم الاستلام', in_transit:'قيد التحويل', returned:'مرتجع', exchanged:'مستبدل', completed:'مكتمل', confirmed:'مؤكد', preparing:'قيد التجهيز', ready:'جاهز', new:'جديد',
+    sent:'تم الإرسال', queued:'في الانتظار', failed:'فشل', conflict:'تعارض', synced:'تمت المزامنة', offline_pending:'بانتظار المزامنة', held:'محفوظ', lost:'مفقود',
+    auto:'تلقائي', manual:'يدوي', cash:'نقدي', credit:'آجل', installment:'تقسيط', exchange:'استبدال', return:'مرتجع', sale:'بيع', purchase:'شراء',
+    kuraimi:'الكريمي', bank_transfer:'تحويل بنكي', card:'بطاقة دفع', wallet:'محفظة إلكترونية', credit_note:'رصيد مرتجع',
+    receivable:'لنا', payable:'علينا', debit:'مدين', credit_side:'دائن', asset:'أصل', liability:'التزام', equity:'حقوق ملكية', revenue:'إيراد', expense:'مصروف',
+    phone:'هاتف', accessory:'إكسسوار', spare_part:'قطعة غيار', service_item:'خدمة', hardware:'صيانة', software:'برمجة', both:'صيانة وبرمجة',
+    note:'ملاحظة', whatsapp:'واتساب', phone_call:'اتصال', followup:'متابعة', custom:'رسالة مخصصة', sale_receipt:'إيصال بيع', repair_ready:'جهاز جاهز',
+    installment_reminder:'تذكير قسط', debt_reminder:'تذكير دين', warranty_info:'معلومات الضمان', low_stock:'مخزون منخفض', out_of_stock:'نفاد المخزون',
+    overdue_installment:'قسط متأخر', repair_ready_event:'جهاز صيانة جاهز', info:'معلومة', warning:'تنبيه', critical:'حرج', high:'عالي', medium:'متوسط', low:'منخفض',
+    create:'إضافة', update:'تعديل', delete:'حذف', approve:'اعتماد', login:'تسجيل دخول', logout:'تسجيل خروج', cross_branch_blocked:'محاولة وصول لفرع آخر',
+    in_stock:'متاح في المخزن', reserved:'محجوز', sold:'مُباع', in_repair:'في الصيانة', missing:'مفقود', damaged:'تالف', written_off:'مشطوب',
+    expired:'منتهي', claimed:'تمت المطالبة به', replaced:'مستبدل', valid:'ساري المفعول', invalid:'غير صالح',
+    create_product:'إضافة صنف', create_customer:'إضافة عميل', create_sale:'فاتورة بيع', create_repair:'بطاقة صيانة', create_expense:'مصروف', create_debt:'دين', update_repair_status:'تحديث حالة صيانة',
+    opening:'افتتاحي', adjustment:'تسوية', transfer_in:'تحويل وارد', transfer_out:'تحويل صادر', sale_out:'بيع', purchase_in:'شراء', return_in:'مرتجع وارد', stocktake:'جرد',
+    sar:'ريال سعودي', yer:'ريال يمني', usd:'دولار أمريكي'
+  };
+  const arLabel = (v) => { if (v == null || v === '') return ''; const t = String(v); if (/[\u0600-\u06FF]/.test(t)) return t; return AR_LABELS[t] || AR_LABELS[t.toLowerCase()] || t; };
+  window.AtArLabels = AR_LABELS; window.AtArLabel = arLabel;
   function toast(msg, isErr) {
     const el = $('toast'); if (!el) return;
     el.textContent = msg; el.classList.toggle('err', Boolean(isErr)); el.classList.remove('hidden');
@@ -69,7 +91,7 @@
   function setToken(nextToken) { token = nextToken || ''; if (token) localStorage.setItem(TOKEN_KEY, token); else localStorage.removeItem(TOKEN_KEY); }
   function printLinks(type, paramKey, val) {
     const q = encodeURIComponent(val);
-    return '<a class="btn-print" href="/print?type=' + type + '&' + paramKey + '=' + q + '&size=80mm" target="_blank" rel="noopener">🖨️ 80mm</a><a class="btn-print" href="/print?type=' + type + '&' + paramKey + '=' + q + '&size=a4" target="_blank" rel="noopener">📄 A4</a>';
+    return '<a class="btn-print" href="/print?type=' + type + '&' + paramKey + '=' + q + '&size=80mm" target="_blank" rel="noopener">🖨️ حراري</a><a class="btn-print" href="/print?type=' + type + '&' + paramKey + '=' + q + '&size=a4" target="_blank" rel="noopener">📄 ورق رسمي</a>';
   }
 
   function openModal(title, html) { $('modal-title').textContent = title || 'نافذة'; $('modal-body').innerHTML = html || ''; $('erp-modal').classList.remove('hidden'); }
@@ -78,7 +100,7 @@
   $('erp-modal').addEventListener('click', (e) => { if (e.target === $('erp-modal')) closeModal(); });
 
   function decorateSubtabIcons() {
-    const icons = [[/فاتورة|بيع|سلة/,'🧾'],[/مستعمل|شراء/,'📱'],[/استبدال/,'🔄'],[/ضمان|تقسيط/,'🛡️'],[/مرتجع/,'↩️'],[/مخزون|كتالوج|أصناف|اصناف/,'📦'],[/imei|أجهزة|اجهزة/i,'📲'],[/مورد|مشتريات/,'🚚'],[/تحويل|فروع/,'🏪'],[/جرد/,'📋'],[/صيانة|برمجة/,'🔧'],[/عميل|عملاء|crm/i,'👥'],[/محاسبة|مصروف|ديون|رواتب|قيود|أرباح|ارباح/,'💰'],[/متجر|طلبات/,'🛒'],[/إعداد|اعداد|نظام|أمان|امان/,'⚙️'],[/نسخ|احتياطي|مزامنة|أوفلاين|اوفلاين/,'☁️'],[/واتساب|إشعار|اشعار|تنبيه/,'💬'],[/مسح|باركود/,'📷'],[/تقرير|تقارير|مؤشر/,'📊'],[/وردية|صندوق/,'🕒']];
+    const icons = [[/فاتورة|بيع|سلة/,'🧾'],[/مستعمل|شراء/,'📱'],[/استبدال/,'🔄'],[/ضمان|تقسيط/,'🛡️'],[/مرتجع/,'↩️'],[/مخزون|كتالوج|أصناف|اصناف/,'📦'],[/imei|أجهزة|اجهزة/i,'📲'],[/مورد|مشتريات/,'🚚'],[/تحويل|فروع/,'🏪'],[/جرد/,'📋'],[/صيانة|برمجة/,'🔧'],[/عميل|عملاء|crm/i,'👥'],[/محاسبة|مصروف|ديون|رواتب|قيود|أرباح|ارباح/,'💰'],[/متجر|طلبات/,'🛒'],[/إعداد|اعداد|نظام|أمان|امان/,'⚙️'],[/نسخ|احتياطي|مزامنة|دون اتصال|اوفلاين/,'☁️'],[/واتساب|إشعار|اشعار|تنبيه/,'💬'],[/مسح|باركود/,'📷'],[/تقرير|تقارير|مؤشر/,'📊'],[/وردية|صندوق/,'🕒']];
     document.querySelectorAll('.subtab').forEach((t) => { const hit = icons.find(([re]) => re.test(t.textContent)); t.setAttribute('data-icon', hit ? hit[1] : '▦'); });
   }
   decorateSubtabIcons();
@@ -149,8 +171,8 @@
     for (const id of ['pos-product', 'sfp-product', 'tr-product', 'ti-new-prod']) if ($(id)) $(id).innerHTML = prOpts || '<option value="">أضف صنفاً أولاً</option>';
     const serOpts = cachedProducts.filter((p) => p.is_serialized).map((p) => '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>').join('');
     if ($('ti-old-prod')) $('ti-old-prod').innerHTML = serOpts || '<option value="">أضف هاتفاً مسلسلاً أولاً</option>';
-    if ($('pos-customer')) $('pos-customer').innerHTML = cachedCustomers.map((c) => '<option value="' + esc(c.id) + '">' + esc(c.name) + ' (' + esc(c.phone || c.code) + ')</option>').join('') || '<option value="">أضف عميلاً من CRM أولاً</option>';
-    if ($('py-staff')) $('py-staff').innerHTML = cachedStaff.map((s) => '<option value="' + esc(s.id) + '" data-branch="' + esc(s.branch_id) + '">' + esc(s.name) + ' (' + esc(s.branch_id) + ')</option>').join('') || '<option value="">أضف موظفاً أولاً</option>';
+    if ($('pos-customer')) $('pos-customer').innerHTML = cachedCustomers.map((c) => '<option value="' + esc(c.id) + '">' + esc(c.name) + ' (' + esc(c.phone || c.code) + ')</option>').join('') || '<option value="">أضف عميلاً من إدارة العملاء أولاً</option>';
+    if ($('py-staff')) $('py-staff').innerHTML = cachedStaff.map((s) => '<option value="' + esc(s.id) + '" data-branch="' + esc(branchLabel(s.branch_id)) + '">' + esc(s.name) + ' (' + esc(branchLabel(s.branch_id)) + ')</option>').join('') || '<option value="">أضف موظفاً أولاً</option>';
     if (cachedProducts.length && $('pos-pay-amt') && !$('pos-pay-amt').value) $('pos-pay-amt').value = String(cachedProducts[0].retail_price || '');
     if (cachedProducts.length && $('sfp-title') && !$('sfp-title').value) $('sfp-title').value = cachedProducts[0].name || '';
   }
@@ -160,14 +182,14 @@
       const d = await api('/api/v1/imei/lookup/' + encodeURIComponent(code));
       const u = d.unit, tl = d.timeline || [];
       const costPart = u.cost_hidden || u.base_cost_amount == null ? '' : (' · التكلفة: ' + u.base_cost_amount + ' ' + esc(u.base_currency || 'SAR'));
-      if ($('imei-result')) $('imei-result').innerHTML = '<div class="row-item"><b>' + esc(u.product_name) + '</b> — ' + esc(u.imei1) + ' <span class="pill">' + esc(u.status_label) + '</span></div>';
+      if ($('imei-result')) $('imei-result').innerHTML = '<div class="row-item"><b>' + esc(u.product_name) + '</b> — ' + esc(u.imei1) + ' <span class="pill">' + esc(arLabel(u.status_label || u.status)) + '</span></div>';
       const condOpts = [['new_sealed','جديد مختوم'],['new_open_box','مفتوح كرتون'],['used_excellent','مستعمل ممتاز'],['used_good','مستعمل جيد'],['refurbished','مجدّد']].map(([k,l]) => '<option value="'+k+'"'+(k===u.condition?' selected':'')+'>'+l+'</option>').join('');
       const stOpts = [['in_stock','متاح بالمخزن'],['in_repair','بالصيانة'],['damaged','تالف'],['missing','مفقود'],['returned','مرتجع']].map(([k,l]) => '<option value="'+k+'"'+(k===u.status?' selected':'')+'>'+l+'</option>').join('');
       openModal('بطاقة الجهاز — ' + u.imei1,
-        '<div class="row-item"><b>' + esc(u.product_name) + '</b><div class="muted">الفرع: ' + esc(u.branch_name || u.branch_id) + ' · الحالة: <b>' + esc(u.status_label) + '</b> · البطارية: ' + u.battery_health_pct + '%' + costPart + '</div></div>' +
+        '<div class="row-item"><b>' + esc(u.product_name) + '</b><div class="muted">الفرع: ' + esc(u.branch_name || u.branch_id) + ' · الحالة: <b>' + esc(arLabel(u.status_label || u.status)) + '</b> · البطارية: ' + u.battery_health_pct + '%' + costPart + '</div></div>' +
         '<form id="m-imei-edit" class="form-grid"><div class="form-row-2"><label>حالة الهاتف<select id="m-im-cond">' + condOpts + '</select></label><label>الحالة التشغيلية<select id="m-im-st">' + stOpts + '</select></label></div><div class="form-row-2"><label>البطارية %<input type="number" id="m-im-bat" min="0" max="100" value="' + u.battery_health_pct + '" /></label><label>ملاحظة<input type="text" id="m-im-note" value="' + esc(u.cosmetic_notes || '') + '" /></label></div><button type="submit" class="btn-primary">تحديث بيانات الجهاز</button></form><hr class="sep" />' +
         '<h4>الخط الزمني (' + tl.length + ')</h4>' +
-        (tl.map((ev) => '<div class="row-item"><b>' + esc(ev.event_type) + '</b> — ' + esc(ev.note || '') + '<div class="muted">' + esc(String(ev.created_at || '').slice(0, 19).replace('T', ' ')) + ' · ' + esc(ev.actor_name || '') + '</div></div>').join('') || '<p class="muted">لا توجد أحداث مسجلة.</p>')
+        (tl.map((ev) => '<div class="row-item"><b>' + esc(arLabel(ev.event_type)) + '</b> — ' + esc(ev.note || '') + '<div class="muted">' + esc(String(ev.created_at || '').slice(0, 19).replace('T', ' ')) + ' · ' + esc(ev.actor_name || '') + '</div></div>').join('') || '<p class="muted">لا توجد أحداث مسجلة.</p>')
       );
       $('m-imei-edit').addEventListener('submit', async (ev) => {
         ev.preventDefault();
@@ -190,9 +212,9 @@
       const unitList = imeis.units || [];
       setBadge('bdg-inv', cachedProducts.length); setBadge('bdg-imei', unitList.length);
       $('list-products').innerHTML = cachedProducts.map((p) => '<div class="row-item"><b>' + esc(p.name) + '</b> (' + esc(p.sku) + ') ' + (p.is_serialized ? '<span class="pill">IMEI</span>' : '') + '<div class="muted">' + esc(p.condition_label || '') + ' · بيع: <b>' + p.retail_price + ' ' + esc(p.price_currency) + '</b>' + (p.cost_price != null ? (' · تكلفة: ' + p.cost_price) : '') + '</div><div class="row-actions"><a class="btn-print" href="/print?type=label&code=' + encodeURIComponent(p.barcode || p.sku) + '&name=' + encodeURIComponent(p.name) + '&price=' + encodeURIComponent(p.retail_price) + '&cur=' + encodeURIComponent(p.price_currency || 'SAR') + '" target="_blank" rel="noopener">🏷️ ملصق</a><button type="button" class="btn-print btn-media-open" data-etype="product" data-eid="' + esc(p.id) + '" data-etitle="' + esc(p.name) + '">🖼️ صور</button></div></div>').join('') || '<p class="muted">لا توجد أصناف.</p>';
-      $('list-stock').innerHTML = (st.stock || []).map((s) => '<div class="row-item"><b>' + esc(s.product_name) + '</b> — ' + esc(s.branch_id) + '<div class="muted">المتاح: <b>' + s.qty_on_hand + '</b>' + (s.avg_cost_base != null ? (' · المتوسط: ' + s.avg_cost_base + ' ' + esc(s.base_currency || 'SAR')) : '') + '</div></div>').join('') || '<p class="muted">لا توجد أرصدة.</p>';
-      $('list-imeis').innerHTML = unitList.map((u) => '<div class="row-item"><b>' + esc(u.product_name) + '</b> <span class="pill' + (u.status === 'in_stock' ? ' ok' : '') + '">' + esc(u.status_label) + '</span><div class="muted">IMEI: <b>' + esc(u.imei1) + '</b> · ' + esc(u.branch_id) + ' · بطارية ' + u.battery_health_pct + '%</div><div class="row-actions"><button type="button" class="btn-print btn-imei-view" data-imei="' + esc(u.imei1) + '">🔍 تفاصيل وتعديل</button></div></div>').join('') || '<p class="muted">لا توجد أجهزة IMEI مسجّلة بعد.</p>';
-      if ($('list-movements')) $('list-movements').innerHTML = (movs.movements || []).map((m) => '<div class="row-item"><b>' + esc(m.product_name) + '</b> (' + esc(m.branch_id) + ') · <span class="pill' + (Number(m.qty_delta) > 0 ? ' ok' : ' warn') + '">' + (Number(m.qty_delta) > 0 ? '+' : '') + m.qty_delta + '</span> · الرصيد: <b>' + m.balance_after + '</b><div class="muted">' + esc(m.movement_type) + ' · ' + esc(m.notes || '') + '</div></div>').join('') || '<p class="muted">لا توجد حركات مخزنية بعد.</p>';
+      $('list-stock').innerHTML = (st.stock || []).map((s) => '<div class="row-item"><b>' + esc(s.product_name) + '</b> — ' + esc(branchLabel(s.branch_id)) + '<div class="muted">المتاح: <b>' + s.qty_on_hand + '</b>' + (s.avg_cost_base != null ? (' · المتوسط: ' + s.avg_cost_base + ' ' + esc(s.base_currency || 'SAR')) : '') + '</div></div>').join('') || '<p class="muted">لا توجد أرصدة.</p>';
+      $('list-imeis').innerHTML = unitList.map((u) => '<div class="row-item"><b>' + esc(u.product_name) + '</b> <span class="pill' + (u.status === 'in_stock' ? ' ok' : '') + '">' + esc(arLabel(u.status_label || u.status)) + '</span><div class="muted">IMEI: <b>' + esc(u.imei1) + '</b> · ' + esc(branchLabel(u.branch_id)) + ' · بطارية ' + u.battery_health_pct + '%</div><div class="row-actions"><button type="button" class="btn-print btn-imei-view" data-imei="' + esc(u.imei1) + '">🔍 تفاصيل وتعديل</button></div></div>').join('') || '<p class="muted">لا توجد أجهزة IMEI مسجّلة بعد.</p>';
+      if ($('list-movements')) $('list-movements').innerHTML = (movs.movements || []).map((m) => '<div class="row-item"><b>' + esc(m.product_name) + '</b> (' + esc(branchLabel(m.branch_id)) + ') · <span class="pill' + (Number(m.qty_delta) > 0 ? ' ok' : ' warn') + '">' + (Number(m.qty_delta) > 0 ? '+' : '') + m.qty_delta + '</span> · الرصيد: <b>' + m.balance_after + '</b><div class="muted">' + esc(arLabel(m.movement_type)) + ' · ' + esc(m.notes || '') + '</div></div>').join('') || '<p class="muted">لا توجد حركات مخزنية بعد.</p>';
       if (window.AtErpInv && window.AtErpInv.refresh) await window.AtErpInv.refresh();
     } catch (e) {}
   }
@@ -207,12 +229,12 @@
       setBadge('bdg-pos', (sales.sales || []).length);
       setBadge('bdg-sh', openShifts.length ? (openShifts.length + ' مفتوحة') : '0', openShifts.length ? 'ok' : '');
       $('kpi-shift').textContent = openShifts.length ? openShifts[0].shift_no : 'مغلقة';
-      $('shift-status').innerHTML = openShifts.map((s) => '<div class="row-item"><b>' + esc(s.shift_no) + '</b> — فرع ' + esc(s.branch_id) + ' (افتتاحي: ' + s.opening_total_base + ' ' + esc(s.base_currency) + ')<div class="row-actions"><a class="btn-print" href="/print?type=z_report&id=' + encodeURIComponent(s.id) + '&size=80mm" target="_blank" rel="noopener">🧾 تقرير Z-Report</a></div></div>').join('') || '<p class="muted">لا توجد وردية مفتوحة — افتح وردية للبدء بالبيع.</p>';
-      if ($('shc-id')) $('shc-id').innerHTML = openShifts.map((s) => '<option value="' + esc(s.id) + '">' + esc(s.shift_no) + ' — ' + esc(s.branch_id) + '</option>').join('') || '<option value="">لا توجد وردية مفتوحة</option>';
-      $('list-sales').innerHTML = (sales.sales || []).map((s) => '<div class="row-item"><b>' + esc(s.invoice_no) + '</b> (' + esc(s.sale_type) + ') — ' + esc(s.customer_name || 'عميل نقدي') + ' · <b>' + s.base_total_amount + ' ' + esc(s.base_currency) + '</b><div class="row-actions">' + printLinks('sale', 'id', s.id) + (s.status !== 'returned' && s.status !== 'voided' && s.status !== 'offline_pending' ? '<button type="button" class="btn-print btn-sale-return" data-sale-id="' + esc(s.id) + '">↩️ مرتجع</button>' : '') + '</div></div>').join('') || '<p class="muted">لا توجد مبيعات.</p>';
+      $('shift-status').innerHTML = openShifts.map((s) => '<div class="row-item"><b>' + esc(s.shift_no) + '</b> — فرع ' + esc(branchLabel(s.branch_id)) + ' (افتتاحي: ' + s.opening_total_base + ' ' + esc(s.base_currency) + ')<div class="row-actions"><a class="btn-print" href="/print?type=z_report&id=' + encodeURIComponent(s.id) + '&size=80mm" target="_blank" rel="noopener">🧾 تقرير إغلاق الوردية</a></div></div>').join('') || '<p class="muted">لا توجد وردية مفتوحة — افتح وردية للبدء بالبيع.</p>';
+      if ($('shc-id')) $('shc-id').innerHTML = openShifts.map((s) => '<option value="' + esc(s.id) + '">' + esc(s.shift_no) + ' — ' + esc(branchLabel(s.branch_id)) + '</option>').join('') || '<option value="">لا توجد وردية مفتوحة</option>';
+      $('list-sales').innerHTML = (sales.sales || []).map((s) => '<div class="row-item"><b>' + esc(s.invoice_no) + '</b> (' + esc(arLabel(s.sale_type)) + ') — ' + esc(s.customer_name || 'عميل نقدي') + ' · <b>' + s.base_total_amount + ' ' + esc(s.base_currency) + '</b><div class="row-actions">' + printLinks('sale', 'id', s.id) + (s.status !== 'returned' && s.status !== 'voided' && s.status !== 'offline_pending' ? '<button type="button" class="btn-print btn-sale-return" data-sale-id="' + esc(s.id) + '">↩️ مرتجع</button>' : '') + '</div></div>').join('') || '<p class="muted">لا توجد مبيعات.</p>';
       $('list-held').innerHTML = (held.carts || []).map((c) => '<div class="row-item"><b>' + esc(c.hold_no) + '</b> — ' + esc(c.customer_name) + ' (' + (c.items || []).length + ' بند)<div class="row-actions"><button type="button" class="btn-print btn-del-held" data-held-id="' + esc(c.id) + '">✕ إلغاء السلة</button></div></div>').join('') || '<p class="muted">لا توجد سلات معلّقة.</p>';
-      $('list-installments').innerHTML = (inst.plans || []).map((p) => '<div class="row-item"><b>' + esc(p.plan_no) + '</b> — ' + esc(p.customer_name || '') + ' · المتبقي: <b>' + p.remaining_base + ' ' + esc(p.base_currency) + '</b> <span class="pill' + (p.status === 'paid' ? ' ok' : ' warn') + '">' + esc(p.status) + '</span>' + (p.status === 'active' ? '<div class="row-actions"><button type="button" class="btn-print btn-inst-pay" data-plan-id="' + esc(p.id) + '">💵 تحصيل قسط</button></div>' : '') + '</div>').join('') || '<p class="muted">لا توجد خطط تقسيط.</p>';
-      if ($('list-returns')) $('list-returns').innerHTML = (rets.returns || []).map((r) => '<div class="row-item"><b>' + esc(r.return_no) + '</b> (' + esc(r.return_type) + ') — فاتورة ' + esc(r.original_invoice_no) + ' · القيمة: <b>' + r.return_total_base + ' ' + esc(r.base_currency) + '</b></div>').join('') || '<p class="muted">لا توجد مرتجعات مسجلة.</p>';
+      $('list-installments').innerHTML = (inst.plans || []).map((p) => '<div class="row-item"><b>' + esc(p.plan_no) + '</b> — ' + esc(p.customer_name || '') + ' · المتبقي: <b>' + p.remaining_base + ' ' + esc(p.base_currency) + '</b> <span class="pill' + (p.status === 'paid' ? ' ok' : ' warn') + '">' + esc(arLabel(p.status)) + '</span>' + (p.status === 'active' ? '<div class="row-actions"><button type="button" class="btn-print btn-inst-pay" data-plan-id="' + esc(p.id) + '">💵 تحصيل قسط</button></div>' : '') + '</div>').join('') || '<p class="muted">لا توجد خطط تقسيط.</p>';
+      if ($('list-returns')) $('list-returns').innerHTML = (rets.returns || []).map((r) => '<div class="row-item"><b>' + esc(r.return_no) + '</b> (' + esc(arLabel(r.return_type)) + ') — فاتورة ' + esc(r.original_invoice_no) + ' · القيمة: <b>' + r.return_total_base + ' ' + esc(r.base_currency) + '</b></div>').join('') || '<p class="muted">لا توجد مرتجعات مسجلة.</p>';
     } catch (e) {}
   }
 
@@ -238,7 +260,7 @@
       $('kpi-alerts-sub').textContent = alerts.length + ' تنبيهات';
       setBadge('bdg-acc', tb.is_balanced ? 'متوازن' : 'مراجعة', tb.is_balanced ? 'ok' : 'warn');
       $('smart-kpis').innerHTML = '<div class="row-item">الإيرادات: <b>' + p.total_revenue_base + '</b> · صافي الربح: <b>' + p.net_profit_base + ' ' + esc(p.base_currency) + '</b></div><div class="row-item">المخزون: <b>' + p.inventory_value_base + '</b> · الذمم لنا: <b>' + p.receivables_base + '</b></div>';
-      $('smart-alerts').innerHTML = alerts.map((a) => '<div class="row-item"><b>[' + esc(a.severity) + ']</b> ' + esc(a.message) + '</div>').join('') || '<p class="muted">لا توجد تنبيهات حرجة ✓</p>';
+      $('smart-alerts').innerHTML = alerts.map((a) => '<div class="row-item"><b>[' + esc(arLabel(a.severity)) + ']</b> ' + esc(a.message) + '</div>').join('') || '<p class="muted">لا توجد تنبيهات حرجة ✓</p>';
       $('trial-balance').innerHTML = '<div class="row-item">ميزان المراجعة: <b>' + (tb.is_balanced ? 'متوازن ✓' : 'غير متوازن') + '</b> · مدين: ' + tb.total_debit_base + ' · دائن: ' + tb.total_credit_base + '</div>';
       if (window.AtErpExt && window.AtErpExt.refreshAccounting) await window.AtErpExt.refreshAccounting();
     } catch (e) {}
@@ -261,7 +283,7 @@
   function renderStaff() {
     setBadge('bdg-emp', cachedStaff.length);
     if ($('card-staff-add') && currentUser) $('card-staff-add').classList.toggle('hidden', !currentUser.is_super_admin);
-    if ($('list-staff')) $('list-staff').innerHTML = cachedStaff.map((s) => '<div class="row-item"><b>' + esc(s.name) + '</b> (' + esc(s.username) + ')<div class="muted">🏪 ' + esc(branchLabel(s.branch_id)) + ' · ' + esc(roleLabel(s.role)) + ' · سقف الخصم ' + (s.max_discount_pct || 0) + '%' + (s.has_pin ? ' · PIN ✓' : ' · بدون PIN') + '</div> <span class="pill' + (s.active ? ' ok' : ' err') + '">' + (s.active ? 'نشط' : 'موقوف') + '</span>' + (currentUser && currentUser.is_super_admin ? '<div class="row-actions"><button type="button" class="btn-print btn-staff-edit" data-sid="' + esc(s.id) + '">✏️ تعديل الفرع والدور</button><button type="button" class="btn-print btn-staff-perms" data-sid="' + esc(s.id) + '">🔐 الصلاحيات</button><button type="button" class="btn-print btn-staff-toggle" data-sid="' + esc(s.id) + '" data-next="' + (s.active ? '0' : '1') + '">' + (s.active ? 'إيقاف الحساب' : 'تفعيل الحساب') + '</button></div>' : '') + '</div>').join('') || '<p class="muted">لا يوجد موظفون بعد — أضف أول موظف من النموذج أعلاه.</p>';
+    if ($('list-staff')) $('list-staff').innerHTML = cachedStaff.map((s) => '<div class="row-item"><b>' + esc(s.name) + '</b> (' + esc(s.username) + ')<div class="muted">🏪 ' + esc(branchLabel(s.branch_id)) + ' · ' + esc(roleLabel(s.role)) + ' · سقف الخصم ' + (s.max_discount_pct || 0) + '%' + (s.has_pin ? ' · رقم سري ✓' : ' · بدون رقم سري') + '</div> <span class="pill' + (s.active ? ' ok' : ' err') + '">' + (s.active ? 'نشط' : 'موقوف') + '</span>' + (currentUser && currentUser.is_super_admin ? '<div class="row-actions"><button type="button" class="btn-print btn-staff-edit" data-sid="' + esc(s.id) + '">✏️ تعديل الفرع والدور</button><button type="button" class="btn-print btn-staff-perms" data-sid="' + esc(s.id) + '">🔐 الصلاحيات</button><button type="button" class="btn-print btn-staff-toggle" data-sid="' + esc(s.id) + '" data-next="' + (s.active ? '0' : '1') + '">' + (s.active ? 'إيقاف الحساب' : 'تفعيل الحساب') + '</button></div>' : '') + '</div>').join('') || '<p class="muted">لا يوجد موظفون بعد — أضف أول موظف من النموذج أعلاه.</p>';
   }
   function saveEssentialCache() { try { localStorage.setItem('at_erp_essential_v1', JSON.stringify({ branches: cachedBranches, staff: cachedStaff })); } catch (e) {} }
   function restoreEssentialCache() { try { const d = JSON.parse(localStorage.getItem('at_erp_essential_v1') || '{}'); if (Array.isArray(d.branches)) cachedBranches = d.branches; if (Array.isArray(d.staff)) cachedStaff = d.staff; } catch (e) {} }
@@ -329,7 +351,7 @@
   $('form-imei-lookup').addEventListener('submit', (e) => { e.preventDefault(); openImeiModal($('imei-q').value.trim()); });
   $('list-imeis').addEventListener('click', (e) => { const b = e.target.closest('.btn-imei-view'); if (b) openImeiModal(b.getAttribute('data-imei')); });
   $('form-shift-open').addEventListener('submit', async (e) => { e.preventDefault(); try { const body = { opening_cash_sar: Number($('sh-sar').value), opening_cash_yer: Number($('sh-yer').value), opening_cash_usd: Number($('sh-usd').value) }; if (currentUser && currentUser.is_super_admin) body.branch_id = $('sh-branch').value || 'abutamim'; await api('/api/v1/shifts/open', { method: 'POST', body: JSON.stringify(body) }); toast('تم فتح الوردية ✓'); await loadPosTab(); } catch (err) { toast(err.message, true); } });
-  $('form-warranty-verify').addEventListener('submit', async (e) => { e.preventDefault(); try { const d = await api('/api/v1/warranties/verify/' + encodeURIComponent($('wr-q').value.trim())); const w = d.warranty; $('warranty-result').innerHTML = '<div class="row-item"><b>' + esc(w.warranty_no) + '</b> — ' + esc(w.product_name) + ' (' + esc(w.effective_status) + ')' + (d.offline ? ' <span class="pill warn">أوفلاين</span>' : '') + '<div class="row-actions">' + printLinks('warranty', 'code', w.warranty_no) + '</div></div>'; } catch (err) { $('warranty-result').innerHTML = '<p class="muted">' + esc(err.message) + '</p>'; } });
+  $('form-warranty-verify').addEventListener('submit', async (e) => { e.preventDefault(); try { const d = await api('/api/v1/warranties/verify/' + encodeURIComponent($('wr-q').value.trim())); const w = d.warranty; $('warranty-result').innerHTML = '<div class="row-item"><b>' + esc(w.warranty_no) + '</b> — ' + esc(w.product_name) + ' (' + esc(arLabel(w.effective_status)) + ')' + (d.offline ? ' <span class="pill warn">دون اتصال</span>' : '') + '<div class="row-actions">' + printLinks('warranty', 'code', w.warranty_no) + '</div></div>'; } catch (err) { $('warranty-result').innerHTML = '<p class="muted">' + esc(err.message) + '</p>'; } });
   $('form-repair').addEventListener('submit', async (e) => { e.preventDefault(); try { const body = { customer_name: $('rp-cname').value, customer_phone: $('rp-cphone').value, service_type: $('rp-stype').value, device_model: $('rp-model').value, reported_issue: $('rp-issue').value, currency: $('rp-cur') ? $('rp-cur').value : 'SAR', labor_fee: Number(($('rp-labor')||{}).value) || 0, backup_choice: $('rp-backup').value, ownership_proof: $('rp-own').checked, customer_consent: $('rp-consent').checked, data_loss_ack: $('rp-dataloss').checked }; if (currentUser && currentUser.is_super_admin) body.branch_id = $('rp-branch').value || 'abutamim'; const created = await api('/api/v1/repairs', { method: 'POST', body: JSON.stringify(body) }); e.target.reset(); toast(created.offline_queued ? created.message : ('تم فتح التذكرة ' + created.ticket.ticket_no + ' ✓')); await loadRepairsTab(); } catch (err) { toast(err.message, true); } });
   $('form-expense').addEventListener('submit', async (e) => { e.preventDefault(); try { const body = { category: $('ex-cat').value, currency: $('ex-cur').value, amount: Number($('ex-amt').value), description: $('ex-desc').value }; if (currentUser && currentUser.is_super_admin) body.branch_id = $('ex-branch').value || 'abutamim'; const res = await api('/api/v1/accounting/expenses', { method: 'POST', body: JSON.stringify(body) }); e.target.reset(); toast(res.offline_queued ? res.message : 'تم حفظ المصروف ✓'); await loadAccountingTab(); } catch (err) { toast(err.message, true); } });
   $('form-ai').addEventListener('submit', async (e) => { e.preventDefault(); try { const d = await api('/api/v1/ai/universal', { method: 'POST', body: JSON.stringify({ prompt: $('ai-prompt').value, channel: 'web_erp' }) }); $('ai-answer').innerHTML = '<div class="row-item"><b>✨ [' + esc(d.intent) + ' · ' + esc(d.provider || 'ERP') + ']</b><pre class="ai-pre">' + esc(d.answer) + '</pre></div>'; } catch (err) { toast(err.message, true); } });
@@ -353,12 +375,12 @@
       if (token && window.AtOffline) {
         const cachedUser = await window.AtOffline.getOfflineUser();
         if (cachedUser) {
-          toast('وضع عدم الاتصال: تم فتح قاعدة البيانات المحلية (IndexedDB) ✓');
+          toast('وضع عدم الاتصال: تم فتح قاعدة البيانات المحلية ✓');
           return await loadConsole();
         }
       }
       showView('view-login');
-      toast('لا يوجد اتصال بالإنترنت — سجّل الدخول مرة واحدة بوجود النت لتفعيل العمل أوفلاين', true);
+      toast('لا يوجد اتصال بالإنترنت — سجّل الدخول مرة واحدة بوجود النت لتفعيل العمل دون اتصال', true);
     }
   })();
 })();

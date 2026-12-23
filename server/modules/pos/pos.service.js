@@ -172,7 +172,7 @@ async function checkoutSale({ branchId, body, actor, forceSaleType = '' }) {
     } else if (b.approver_pin) {
       const approver = await verifyBranchPin(branchId, b.approver_pin, '', b.approver_username || '');
       if (!approver || (!approver.is_super_admin && !approver.permissions['pos:approve'])) {
-        throw httpError(403, 'رمز موافقة الخصم (approver_pin) غير صحيح أو لا يملك صلاحية (pos:approve) في هذا الفرع');
+        throw httpError(403, 'رمز موافقة الخصم  غير صحيح أو لا يملك صلاحية (نقطة البيع — اعتماد) في هذا الفرع');
       }
       discountApprovedBy = approver.id;
     } else {
@@ -206,7 +206,7 @@ async function checkoutSale({ branchId, body, actor, forceSaleType = '' }) {
       ? roundMoney(Number(prod.min_sell_price) * rateBetween(prod.price_currency, cfg.baseCurrency, cfg.rates))
       : 0;
     if (minSellBase > 0 && baseUnitPrice < minSellBase && !discountApprovedBy && !hasPermission(actor, 'pos:approve')) {
-      throw httpError(403, `سعر البيع للصنف (${prod.name}) أقل من الحد الأدنى المعتمد — يلزم صلاحية (pos:approve)`);
+      throw httpError(403, `سعر البيع للصنف (${prod.name}) أقل من الحد الأدنى المعتمد — يلزم صلاحية (نقطة البيع — اعتماد)`);
     }
 
     const warrantyDays = raw.warranty_days !== undefined ? Math.max(0, Math.trunc(Number(raw.warranty_days))) : (Number(prod.warranty_days) || 0);
@@ -299,7 +299,7 @@ async function checkoutSale({ branchId, body, actor, forceSaleType = '' }) {
   const dueBase = roundMoney(Math.max(0, baseTotalAmount - appliedPaidBase));
 
   if ((saleType === 'credit' || saleType === 'installment') && dueBase <= 0) {
-    throw httpError(400, 'الفاتورة مدفوعة بالكامل — استخدم نوع البيع النقدي (cash)');
+    throw httpError(400, 'الفاتورة مدفوعة بالكامل — استخدم نوع البيع النقدي');
   }
 
   if (customer && dueBase > 0 && Number(customer.credit_limit_base) > 0) {

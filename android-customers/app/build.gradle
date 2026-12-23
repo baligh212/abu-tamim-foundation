@@ -9,8 +9,8 @@ android {
         applicationId "net.abutamim.foundation.customers"
         minSdk 24
         targetSdk 34
-        versionCode 37
-        versionName "6.10.3"
+        versionCode 38
+        versionName "6.10.4"
         buildConfigField "String", "ERP_BASE_URL", "\"https://abu-tamim-foundation.fly.dev\""
     }
     buildFeatures { buildConfig true }

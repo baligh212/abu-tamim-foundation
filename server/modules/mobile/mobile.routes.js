@@ -80,7 +80,7 @@ function createMobileRouter() {
     const versionCode = Math.trunc(Number(b.version_code));
     const versionName = String(b.version_name || '').trim().slice(0, 40);
     if (!Number.isFinite(versionCode) || versionCode <= 0 || !versionName) {
-      throw httpError(400, 'أدخل version_code موجباً وversion_name صحيحاً');
+      throw httpError(400, 'أدخل رقم إصدار موجباً واسم إصدار صحيحاً');
     }
     const targetAppId = String(b.app_id || 'net.abutamim.foundation').trim();
     if (await db.get('SELECT id FROM android_app_releases WHERE app_id=? AND version_code=?', [targetAppId, versionCode])) {

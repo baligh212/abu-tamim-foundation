@@ -1,5 +1,5 @@
 const test=require('node:test');const assert=require('node:assert');const fs=require('node:fs');
-test('v6.10.3 every module pane lives inside win-body (no stray closing div)',()=>{
+test('v6.10.4 every module pane lives inside win-body (no stray closing div)',()=>{
  const html=fs.readFileSync('web/public/index.html','utf8');
  let depth=0;const paneDepths={};let winBodyDepth=null;
  for(const m of html.matchAll(/<div\b[^>]*>|<\/div>/g)){

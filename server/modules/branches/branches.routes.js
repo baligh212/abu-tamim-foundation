@@ -22,7 +22,7 @@ function createBranchesRouter() {
   }));
   router.post('/', requireAuth, requireSuperAdmin, txh(async (req, res) => {
     const b = req.body || {}, id = String(b.id || '').trim().toLowerCase(), code = String(b.code || '').trim().toUpperCase(), name = String(b.name || '').trim().slice(0, 120);
-    if (!isValidSlug(id)) return res.status(400).json({ error: 'معرّف الفرع (id) يجب أن يكون أحرفاً إنجليزية صغيرة وأرقاماً' });
+    if (!isValidSlug(id)) return res.status(400).json({ error: 'معرّف الفرع يجب أن يكون أحرفاً إنجليزية صغيرة وأرقاماً' });
     if (!code || !name) return res.status(400).json({ error: 'أدخل رمز الفرع واسمه' });
     if (await db.get('SELECT id FROM branches WHERE id=? OR code=?', [id, code])) return res.status(409).json({ error: 'معرّف أو رمز الفرع مستخدم مسبقاً' });
     const t = nowIso();

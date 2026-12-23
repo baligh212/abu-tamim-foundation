@@ -1,7 +1,7 @@
 'use strict';
 const express = require('express');
 const db = require('../../db/client');
-const { ROLE_PRESETS, MODULES, ACTIONS, EXTRA_PERMS } = require('../../config/constants');
+const { ROLE_PRESETS, MODULES, ACTIONS, MODULE_LABELS, ACTION_LABELS, EXTRA_PERMS } = require('../../config/constants');
 const { uid, nowIso, hashSecret } = require('../../shared/crypto');
 const { ah, txh } = require('../../shared/http');
 const { isValidUsername, isStrongPassword, isValidEmail, isValidPin, normPhone } = require('../../shared/validators');
@@ -15,7 +15,7 @@ function publicUser(u) {
 }
 function createStaffRouter() {
   const router = express.Router();
-  router.get('/roles-catalog', requireAuth, ah(async (req, res) => { res.json({ ok: true, modules: MODULES, actions: ACTIONS, extra_perms: EXTRA_PERMS, presets: ROLE_PRESETS }); }));
+  router.get('/roles-catalog', requireAuth, ah(async (req, res) => { res.json({ ok: true, modules: MODULES, actions: ACTIONS, module_labels: MODULE_LABELS, action_labels: ACTION_LABELS, extra_perms: EXTRA_PERMS, presets: ROLE_PRESETS }); }));
   router.get('/', requireAuth, enforceBranchScope, requirePerm('staff', 'read'), ah(async (req, res) => {
     const rows = req.branchScope ? await db.all("SELECT * FROM users WHERE role<>'super_admin' AND branch_id=? ORDER BY created_at DESC", [req.branchScope]) : await db.all("SELECT * FROM users WHERE role<>'super_admin' ORDER BY branch_id ASC, created_at DESC");
     res.json({ ok: true, staff: rows.map(publicUser) });
@@ -33,7 +33,7 @@ function createStaffRouter() {
     const { salt, hash } = hashSecret(password);
     let pinSalt = '', pinHash = '';
     if (b.pin !== undefined && String(b.pin).trim() !== '') {
-      if (!isValidPin(b.pin)) return res.status(400).json({ error: 'رمز PIN يجب أن يكون 4–6 أرقام' });
+      if (!isValidPin(b.pin)) return res.status(400).json({ error: 'الرقم السري يجب أن يكون 4–6 أرقام' });
       const hp = hashSecret(String(b.pin).trim()); pinSalt = hp.salt; pinHash = hp.hash;
     }
     const maxDisc = b.max_discount_pct !== undefined ? Math.max(0, Math.min(100, Number(b.max_discount_pct) || 0)) : 10;
@@ -67,7 +67,7 @@ function createStaffRouter() {
     const permsJson = b.permissions && typeof b.permissions === 'object' ? JSON.stringify(b.permissions) : cur.permissions_json;
     let passHash = cur.password_hash, passSalt = cur.password_salt, passChangedAt = cur.password_changed_at, pinHash = cur.pin_hash, pinSalt = cur.pin_salt;
     if (b.password) { if (!isStrongPassword(b.password)) return res.status(400).json({ error: 'كلمة المرور 8 أحرف على الأقل' }); const hp = hashSecret(b.password); passHash = hp.hash; passSalt = hp.salt; passChangedAt = t; }
-    if (b.pin !== undefined && String(b.pin).trim() !== '') { if (!isValidPin(b.pin)) return res.status(400).json({ error: 'رمز PIN يجب أن يكون 4–6 أرقام' }); const hp = hashSecret(String(b.pin).trim()); pinHash = hp.hash; pinSalt = hp.salt; }
+    if (b.pin !== undefined && String(b.pin).trim() !== '') { if (!isValidPin(b.pin)) return res.status(400).json({ error: 'الرقم السري يجب أن يكون 4–6 أرقام' }); const hp = hashSecret(String(b.pin).trim()); pinHash = hp.hash; pinSalt = hp.salt; }
     await db.run('UPDATE users SET branch_id=?, name=?, email=?, phone=?, role=?, permissions_json=?, max_discount_pct=?, password_hash=?, password_salt=?, pin_hash=?, pin_salt=?, active=?, password_changed_at=?, updated_at=? WHERE id=?',
       [branchId, name, email, phone, role, permsJson, maxDisc, passHash, passSalt, pinHash, pinSalt, active, passChangedAt, t, cur.id]);
     if (!active) await db.run('UPDATE sessions SET revoked=1 WHERE user_id=?', [cur.id]);

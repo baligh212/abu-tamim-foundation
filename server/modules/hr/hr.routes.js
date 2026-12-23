@@ -24,7 +24,7 @@ function createHrRouter() {
     const b = req.body || {}, branch = await resolveActiveBranch(req, b.branch_id);
     const u = await db.get("SELECT id, name, branch_id FROM users WHERE id=? AND role<>'super_admin'", [String(b.user_id || '').trim()]);
     if (!u || u.branch_id !== branch.id) throw httpError(404, 'الموظف غير موجود ضمن هذا الفرع');
-    const pm = String(b.period_month || adenDateStr(0).slice(0, 7)).trim(); if (!PERIOD_RE.test(pm)) throw httpError(400, 'الشهر بصيغة YYYY-MM');
+    const pm = String(b.period_month || adenDateStr(0).slice(0, 7)).trim(); if (!PERIOD_RE.test(pm)) throw httpError(400, 'الشهر بصيغة سنة-شهر');
     const amt = roundMoney(Number(b.amount_base)); if (!Number.isFinite(amt) || amt <= 0) throw httpError(400, 'قيمة العمولة يجب أن تكون موجبة');
     const cfg = await getCurrencyConfig(db), id = uid(), t = nowIso();
     const src = ['sale', 'repair', 'bonus', 'manual'].includes(String(b.source_type || 'sale')) ? String(b.source_type || 'sale') : 'sale';
@@ -41,7 +41,7 @@ function createHrRouter() {
     const b = req.body || {}, branch = await resolveActiveBranch(req, b.branch_id);
     const u = await db.get("SELECT id, name, branch_id FROM users WHERE id=? AND role<>'super_admin'", [String(b.user_id || '').trim()]);
     if (!u || u.branch_id !== branch.id) throw httpError(404, 'الموظف غير موجود ضمن هذا الفرع');
-    const pm = String(b.period_month || adenDateStr(0).slice(0, 7)).trim(); if (!PERIOD_RE.test(pm)) throw httpError(400, 'الشهر بصيغة YYYY-MM');
+    const pm = String(b.period_month || adenDateStr(0).slice(0, 7)).trim(); if (!PERIOD_RE.test(pm)) throw httpError(400, 'الشهر بصيغة سنة-شهر');
     const amt = roundMoney(Number(b.amount_base)); if (!Number.isFinite(amt) || amt <= 0) throw httpError(400, 'قيمة السلفة يجب أن تكون موجبة');
     const cfg = await getCurrencyConfig(db), id = uid(), t = nowIso();
     await db.run("INSERT INTO staff_advances (id,branch_id,user_id,staff_name,period_month,base_currency,amount_base,reason,status,payroll_run_id,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,'pending',NULL,?,?)", [id, branch.id, u.id, u.name, pm, cfg.baseCurrency, amt, String(b.reason || 'سلفة موظف').slice(0, 300), req.user.id, t]);
@@ -64,7 +64,7 @@ function createHrRouter() {
   }));
   router.get('/payroll-preview', requireAuth, enforceBranchScope, requirePerm('hr:manage'), ah(async (req, res) => {
     const branch = await resolveActiveBranch(req, req.query.branch_id), pm = String(req.query.period_month || adenDateStr(0).slice(0, 7)).trim();
-    if (!PERIOD_RE.test(pm)) throw httpError(400, 'الشهر بصيغة YYYY-MM');
+    if (!PERIOD_RE.test(pm)) throw httpError(400, 'الشهر بصيغة سنة-شهر');
     const [staff, comms, advs, att] = await Promise.all([
       db.all("SELECT id, name, role FROM users WHERE branch_id=? AND role<>'super_admin' AND active=1 ORDER BY name ASC", [branch.id]),
       db.all("SELECT user_id, COALESCE(SUM(amount_base),0) AS tot FROM staff_commissions WHERE branch_id=? AND period_month=? AND status='pending' GROUP BY user_id", [branch.id, pm]),

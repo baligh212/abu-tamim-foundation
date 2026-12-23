@@ -195,9 +195,9 @@
     const online = navigator.onLine !== false;
     pill.classList.remove('hidden');
     pill.classList.toggle('offline', !online || pending > 0);
-    if (!online) pill.textContent = '● أوفلاين (DB)' + (pending ? ' · ' + pending : '');
+    if (!online) pill.textContent = '● دون اتصال' + (pending ? ' · ' + pending : '');
     else if (pending) pill.textContent = '↻ مزامنة (' + pending + ')';
-    else pill.textContent = '● متصل (DB ✓)';
+    else pill.textContent = '● متصل ✓';
   }
 
   async function renderOfflinePanel() {
@@ -207,20 +207,20 @@
       const st = await db().getStats();
       const c = st.counts || {};
       box.innerHTML =
-        '<div class="row-item"><b>الحالة:</b> ' + (navigator.onLine !== false ? '<span class="pill ok">متصل بالخادم</span>' : '<span class="pill err">وضع عدم الاتصال (IndexedDB نشط)</span>') +
-        ' · <b>المساحة:</b> ' + st.usage_mb + ' MB / ' + (st.quota_mb || '∞') + ' MB · <b>آخر مزامنة:</b> ' + (st.last_sync_at ? st.last_sync_at.slice(0, 19).replace('T', ' ') : 'لم تُسحب بعد') + '</div>' +
+        '<div class="row-item"><b>الحالة:</b> ' + (navigator.onLine !== false ? '<span class="pill ok">متصل بالخادم</span>' : '<span class="pill err">وضع عدم الاتصال نشط</span>') +
+        ' · <b>المساحة:</b> ' + st.usage_mb + ' MB / ' + (st.quota_mb || '∞') + ' ميجابايت · <b>آخر مزامنة:</b> ' + (st.last_sync_at ? st.last_sync_at.slice(0, 19).replace('T', ' ') : 'لم تُسحب بعد') + '</div>' +
         '<div class="row-item">إجمالي السجلات المحلية: <b>' + st.total_rows + '</b> · طابور الإرسال المعلّق: <b>' + st.pending_outbox + '</b>' +
         '<div class="muted">المنتجات: ' + (c.products || 0) + ' · أرصدة الفروع: ' + (c.branch_stock || 0) + ' · IMEI: ' + (c.imei_units || 0) + ' · العملاء: ' + (c.customers || 0) + ' · المبيعات: ' + (c.sales_invoices || 0) + ' · الصيانة: ' + (c.repair_tickets || 0) + ' · الضمانات: ' + (c.warranties || 0) + ' · المصروفات: ' + (c.expenses || 0) + ' · الديون: ' + (c.debt_accounts || 0) + '</div></div>';
       if (qBox) {
         const mine = (st.outbox || []).filter((x) => x.scope === scopeKey);
-        qBox.innerHTML = mine.map((o) => '<div class="row-item"><b>' + o.op_type + '</b> (' + o.branch_id + ') <span class="pill' + (o.status === 'conflict' ? ' err' : ' warn') + '">' + o.status + '</span><div class="muted">' + o.client_key + ' · ' + String(o.created_at || '').slice(0, 19).replace('T', ' ') + (o.reason ? (' — ' + o.reason) : '') + '</div></div>').join('') || '<p class="muted">لا توجد عمليات معلّقة في طابور الإرسال — كل البيانات متزامنة ✓</p>';
+        qBox.innerHTML = mine.map((o) => '<div class="row-item"><b>' + o.op_type + '</b> (' + esc((window.AtBranchLabel||((v)=>v))(o.branch_id)) + ') <span class="pill' + (o.status === 'conflict' ? ' err' : ' warn') + '">' + o.status + '</span><div class="muted">' + o.client_key + ' · ' + String(o.created_at || '').slice(0, 19).replace('T', ' ') + (o.reason ? (' — ' + o.reason) : '') + '</div></div>').join('') || '<p class="muted">لا توجد عمليات معلّقة في طابور الإرسال — كل البيانات متزامنة ✓</p>';
       }
     } catch (e) {}
   }
 
   function bindPanelActions() {
     if ($('btn-off-pull')) $('btn-off-pull').addEventListener('click', async () => {
-      try { await syncPull(true); if (window.AtErp) window.AtErp.toast('تم سحب نسخة كاملة لقاعدة البيانات المحلية (IndexedDB) ✓'); } catch (e) { if (window.AtErp) window.AtErp.toast(e.message, true); }
+      try { await syncPull(true); if (window.AtErp) window.AtErp.toast('تم سحب نسخة كاملة لقاعدة البيانات المحلية ✓'); } catch (e) { if (window.AtErp) window.AtErp.toast(e.message, true); }
     });
     if ($('btn-off-push')) $('btn-off-push').addEventListener('click', () => {
       if (window.AtErp) syncPush(window.AtErp.toast, window.AtErp.reloadConsole).catch((e) => window.AtErp.toast(e.message, true));

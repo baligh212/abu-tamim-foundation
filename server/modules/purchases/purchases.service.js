@@ -47,7 +47,7 @@ async function createPurchaseInvoice({ branchId, supplierId, body, actor, canApp
 
   const autoPost = Boolean(b.auto_post);
   if (autoPost && !canApprove) {
-    throw httpError(403, 'الترحيل الفوري لفاتورة الشراء يتطلب صلاحية (purchases:approve)');
+    throw httpError(403, 'الترحيل الفوري لفاتورة الشراء يتطلب صلاحية (المشتريات — اعتماد)');
   }
 
   const cfg = await getCurrencyConfig(db);

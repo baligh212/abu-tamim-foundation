@@ -28,7 +28,7 @@ async function addCustodyItem({ ticketId, branchId, body, actor }) {
 async function updateCustodyItemStatus({ ticketId, custodyId, status, actor }) {
   const cur = await db.get('SELECT * FROM repair_custody_items WHERE id=? AND ticket_id=?', [custodyId, ticketId]);
   if (!cur) throw httpError(404, 'الأمانة غير موجودة في هذه التذكرة');
-  if (!['held', 'returned', 'lost'].includes(status)) throw httpError(400, 'حالة الأمانة يجب أن تكون held أو returned أو lost');
+  if (!['held', 'returned', 'lost'].includes(status)) throw httpError(400, 'حالة الأمانة يجب أن تكون محفوظة أو مُسلّمة أو مفقودة');
   const t = nowIso();
   await db.run(
     'UPDATE repair_custody_items SET status=?, returned_by=?, returned_at=? WHERE id=?',
