@@ -8,10 +8,10 @@ const svc = require('../../server/modules/staff-tools/staff-tools.service');
 const root = path.resolve(__dirname, '../..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
-test('v6.10.2 version + code36 both apps', () => {
-  assert.equal(APP_VERSION, '6.10.2');
-  assert.match(read('android/app/build.gradle'), /versionCode 36/);
-  assert.match(read('android-customers/app/build.gradle'), /versionCode 36/);
+test('v6.10.2 version + code37 both apps', () => {
+  assert.equal(APP_VERSION, '6.10.3');
+  assert.match(read('android/app/build.gradle'), /versionCode 37/);
+  assert.match(read('android-customers/app/build.gradle'), /versionCode 37/);
 });
 
 test('staff tools: all seven features wired', () => {
@@ -21,7 +21,7 @@ test('staff tools: all seven features wired', () => {
   const html = read('web/public/index.html');
   assert.match(html, /data-open="stafftools"/);
   assert.match(html, /id="fav-strip"/);
-  assert.match(html, /app-v610\.js\?v=6\.10\.2/);
+  assert.match(html, /app-v610\.js\?v=6\.10\.3/);
   const js = read('web/public/app-v610.js');
   assert.match(js, /at_fav_/); // favorites
   assert.match(js, /at_recent_/); // recent

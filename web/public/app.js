@@ -95,7 +95,8 @@
     const _tile = document.querySelector('.app-tile[data-open="' + modId + '"] .tile-sub');
     if ($('win-sub')) $('win-sub').textContent = _tile ? _tile.textContent : '';
     document.dispatchEvent(new CustomEvent('erp:module-open', { detail: { modId } }));
-    document.querySelectorAll('#win-body .mod-pane').forEach((p) => p.classList.toggle('hidden', p !== pane));
+    if (pane.parentElement !== $('win-body')) $('win-body').appendChild(pane);
+    document.querySelectorAll('#win-overlay .mod-pane').forEach((p) => p.classList.toggle('hidden', p !== pane));
     activateSubtab(pane); currentModule = modId;
     if (!moduleLoaded[modId] && !pane.querySelector('.win-skeleton')) pane.insertAdjacentHTML('afterbegin', '<div class="win-skeleton" aria-label="جارٍ التحميل"><span></span><span></span><span></span></div>');
     requestAnimationFrame(() => loadModuleData(modId));
@@ -107,7 +108,7 @@
       try { window.history.pushState({ win: modId }, '', '#w-' + modId); } catch (e) {}
     }
   }
-  function closeWindow() { $('win-overlay').classList.add('hidden'); document.querySelectorAll('#win-body .mod-pane').forEach((p) => p.classList.add('hidden')); document.body.classList.remove('win-open'); }
+  function closeWindow() { $('win-overlay').classList.add('hidden'); document.querySelectorAll('#win-overlay .mod-pane').forEach((p) => p.classList.add('hidden')); document.body.classList.remove('win-open'); }
   function handleBack() {
     if (!$('erp-modal').classList.contains('hidden')) { closeModal(); return true; }
     if (!$('win-overlay').classList.contains('hidden')) { closeWindow(); return true; }
