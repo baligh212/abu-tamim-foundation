@@ -191,9 +191,12 @@ async function checkoutSale({ branchId, body, actor, forceSaleType = '' }) {
     const qty = Math.trunc(Number(raw.qty) || 1);
     if (!Number.isFinite(qty) || qty <= 0) throw httpError(400, `الكمية غير صحيحة للصنف ${prod.name}`);
 
-    const defaultPriceInSaleCur = prod.price_currency === currency
-      ? Number(prod.retail_price) || 0
-      : roundMoney((Number(prod.retail_price) || 0) * rateBetween(prod.price_currency, currency, cfg.rates));
+    const explicitPrice = await db.get('SELECT retail_price FROM product_prices WHERE product_id=? AND currency=?', [prod.id, currency]).catch(() => null);
+    const defaultPriceInSaleCur = explicitPrice && Number(explicitPrice.retail_price) > 0
+      ? Number(explicitPrice.retail_price)
+      : prod.price_currency === currency
+        ? Number(prod.retail_price) || 0
+        : roundMoney((Number(prod.retail_price) || 0) * rateBetween(prod.price_currency, currency, cfg.rates));
     const unitPrice = roundMoney(raw.unit_price !== undefined ? Number(raw.unit_price) : defaultPriceInSaleCur);
     if (unitPrice < 0) throw httpError(400, 'سعر البيع لا يمكن أن يكون سالباً');
 

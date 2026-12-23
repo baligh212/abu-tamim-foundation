@@ -21,7 +21,7 @@ const RLS_TABLES = [
   'sync_conflicts', 'ai_conversations', 'android_app_releases', 'data_migration_jobs',
   'backup_snapshots', 'whatsapp_notifications', 'app_alert_rules',
   'used_phone_purchases', 'media_attachments', 'in_app_notifications',
-  'staff_commissions', 'staff_advances', 'staff_attendance',
+  'staff_commissions', 'staff_advances', 'staff_attendance', 'repair_service_templates', 'product_prices',
 ];
 
 function nowIso() { return new Date().toISOString(); }
@@ -133,14 +133,14 @@ async function runMigrations(db) {
     }
   }
   for (const [appId, notes] of [
-    ['net.abutamim.foundation', 'v6.9.9: حالات الصيانة بالعربية'],
-    ['net.abutamim.foundation.customers', 'متجر أبوتميم للعملاء v6.9.9 — حالات الصيانة بالعربية'],
+    ['net.abutamim.foundation', 'v6.10.0: أدوات تسهيل عمل موظفي الفرع'],
+    ['net.abutamim.foundation.customers', 'متجر أبوتميم للعملاء v6.10.0 — أدوات تسهيل عمل موظفي الفرع'],
   ]) {
-    const ex = await db.get('SELECT id FROM android_app_releases WHERE app_id=? AND version_code=?', [appId, 33]);
+    const ex = await db.get('SELECT id FROM android_app_releases WHERE app_id=? AND version_code=?', [appId, 34]);
     if (!ex) {
       await db.run(
         "INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,?,?,?,?,0,'','',?,1,'system',?) ON CONFLICT (app_id, version_code) DO NOTHING",
-        [crypto.randomUUID(), appId, 33, '6.9.9', 24, notes, t]
+        [crypto.randomUUID(), appId, 34, '6.10.0', 24, notes, t]
       );
     }
   }

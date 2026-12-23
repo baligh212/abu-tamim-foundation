@@ -5,5 +5,5 @@ test('v6.9.6 clean icon home, data in panels',()=>{
  assert.match(html,/icon-grid/);assert.match(html,/data-open="catalog-sec"/);assert.match(html,/data-open="cart-sec"/);
  assert.match(html,/id="catalog-sec" class="card sf-panel hidden"/);assert.match(html,/id="cart-sec" class="card sf-panel hidden"/);
  assert.doesNotMatch(html,/hero-stats/);assert.match(js,/function openPanel/);assert.match(css,/\.icon-tile/);
- assert.match(fs.readFileSync(path.join(root,'server/config/constants.js'),'utf8'),/6\.9\.[0-9]/);
+ assert.match(fs.readFileSync(path.join(root,'server/config/constants.js'),'utf8'),/6\.(?:9|10)\.[0-9]/);
 });

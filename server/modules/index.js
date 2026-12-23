@@ -29,6 +29,7 @@ const { createNotificationsRouter } = require('./notifications/whatsapp.routes')
 const { createUsedPurchasesRouter } = require('./used-purchases/used-purchases.routes');
 const { createMediaRouter } = require('./media/media.routes');
 const { createHrRouter } = require('./hr/hr.routes');
+const { createStaffToolsRouter } = require('./staff-tools/staff-tools.routes');
 
 function registerModules(app) {
   // Phase 1 — Core Foundation
@@ -68,6 +69,7 @@ function registerModules(app) {
   app.use('/api/v1/used-purchases', createUsedPurchasesRouter());
   app.use('/api/v1/media', createMediaRouter());
   app.use('/api/v1/hr', createHrRouter());
+  app.use('/api/v1/staff-tools', createStaffToolsRouter());
 }
 
 module.exports = { registerModules };

@@ -37,6 +37,22 @@ function formatProduct(p, showCost = true) {
   };
 }
 
+async function upsertProductPrices(productId, prices, actor) {
+  if (!prices || typeof prices !== 'object') return;
+  for (const cur of ['SAR','YER','USD']) {
+    const v = prices[cur]; if (!v || typeof v !== 'object') continue;
+    await db.run(`INSERT INTO product_prices (product_id,currency,retail_price,wholesale_price,cost_price,updated_by,updated_at) VALUES (?,?,?,?,?,?,?)
+      ON CONFLICT (product_id,currency) DO UPDATE SET retail_price=excluded.retail_price, wholesale_price=excluded.wholesale_price, cost_price=excluded.cost_price, updated_by=excluded.updated_by, updated_at=excluded.updated_at`,
+      [productId, cur, roundMoney(Math.max(0,Number(v.retail_price)||0)), roundMoney(Math.max(0,Number(v.wholesale_price)||0)), roundMoney(Math.max(0,Number(v.cost_price)||0)), actor?actor.username:'', nowIso()]);
+  }
+}
+async function productPrices(productId, showCost=true) {
+  const rows = await db.all('SELECT currency,retail_price,wholesale_price,cost_price FROM product_prices WHERE product_id=? ORDER BY currency', [productId]);
+  const out = {};
+  for (const r of rows) out[r.currency] = { retail_price:Number(r.retail_price)||0, wholesale_price:Number(r.wholesale_price)||0, cost_price: showCost ? (Number(r.cost_price)||0) : null };
+  return out;
+}
+
 function createInventoryRouter() {
   const router = express.Router();
 
@@ -104,7 +120,7 @@ function createInventoryRouter() {
     );
     if (!row) throw httpError(404, 'المنتج غير موجود');
     const showCost = canViewCostPrice(req.user);
-    res.json({ ok: true, can_view_cost: showCost, product: formatProduct(row, showCost) });
+    res.json({ ok: true, can_view_cost: showCost, product: { ...formatProduct(row, showCost), prices: await productPrices(row.id, showCost) } });
   }));
 
   router.post('/products', requireAuth, requirePerm('inventory', 'create'), txh(async (req, res) => {
@@ -157,10 +173,11 @@ function createInventoryRouter() {
         req.user.id, t, t,
       ]
     );
+    await upsertProductPrices(id, { [priceCurrency]: { retail_price:b.retail_price, wholesale_price:b.wholesale_price, cost_price:b.cost_price }, ...(b.prices||{}) }, req.user);
     const created = await db.get('SELECT p.*, c.name AS category_name FROM products p JOIN categories c ON c.id=p.category_id WHERE p.id=?', [id]);
     await writeAudit(req, { action: 'create', entityType: 'product', entityId: id, summary: `إضافة منتج للكتالوج: ${name} (${sku})`, after: formatProduct(created) });
     const showCost = canViewCostPrice(req.user);
-    res.status(201).json({ ok: true, product: formatProduct(created, showCost) });
+    res.status(201).json({ ok: true, product: { ...formatProduct(created, showCost), prices: await productPrices(id, showCost) } });
   }));
 
   router.patch('/products/:id', requireAuth, requirePerm('inventory', 'update'), txh(async (req, res) => {
@@ -203,10 +220,18 @@ function createInventoryRouter() {
         t, cur.id,
       ]
     );
+    await upsertProductPrices(cur.id, b.prices, req.user);
     const updated = await db.get('SELECT p.*, c.name AS category_name FROM products p JOIN categories c ON c.id=p.category_id WHERE p.id=?', [cur.id]);
     await writeAudit(req, { action: 'update', entityType: 'product', entityId: cur.id, summary: 'تحديث منتج: ' + updated.name, before: cur, after: updated });
     const showCost = canViewCostPrice(req.user);
-    res.json({ ok: true, product: formatProduct(updated, showCost) });
+    res.json({ ok: true, product: { ...formatProduct(updated, showCost), prices: await productPrices(cur.id, showCost) } });
+  }));
+
+  router.put('/products/:id/prices', requireAuth, requirePerm('inventory', 'update'), txh(async (req, res) => {
+    const cur = await db.get('SELECT id FROM products WHERE id=?', [req.params.id]);
+    if (!cur) throw httpError(404, 'المنتج غير موجود');
+    await upsertProductPrices(cur.id, (req.body || {}).prices || req.body, req.user);
+    res.json({ ok: true, prices: await productPrices(cur.id, canViewCostPrice(req.user)) });
   }));
 
   router.get('/stock', requireAuth, enforceBranchScope, requirePerm('inventory', 'read'), ah(async (req, res) => {

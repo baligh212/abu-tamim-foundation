@@ -2,6 +2,7 @@
 const express = require('express');
 const db = require('../../db/client');
 const { uid, nowIso } = require('../../shared/crypto');
+const { getCurrencyConfig, normCurrency, rateBetween } = require('../../shared/currency');
 const { ah, txh, httpError } = require('../../shared/http');
 const { normPhone, roundMoney } = require('../../shared/validators');
 const { requireAuth } = require('../../middleware/auth');
@@ -39,6 +40,10 @@ function createCrmRouter() {
     const code = String(b.code || genCode('CUS')).trim().toUpperCase();
     if (await db.get('SELECT id FROM customers WHERE LOWER(code)=LOWER(?)', [code])) throw httpError(409, 'رمز العميل مستخدم مسبقاً');
     const id = uid(), t = nowIso();
+    const cfg = await getCurrencyConfig(db);
+    const creditCur = normCurrency(b.credit_currency || cfg.baseCurrency, cfg.baseCurrency);
+    const creditAmt = Math.max(0, Number(b.credit_limit !== undefined ? b.credit_limit : b.credit_limit_base) || 0);
+    const creditBase = roundMoney(creditAmt * rateBetween(creditCur, cfg.baseCurrency, cfg.rates));
     await db.run(
       `INSERT INTO customers (
         id,branch_id,code,name,phone,whatsapp,national_id,address,credit_limit_base,balance_base,notes,active,created_by,created_at,updated_at
@@ -46,7 +51,7 @@ function createCrmRouter() {
       [
         id, branch.id, code, name, normPhone(b.phone), normPhone(b.whatsapp || b.phone),
         String(b.national_id || '').trim().slice(0, 40), String(b.address || '').trim().slice(0, 200),
-        roundMoney(Math.max(0, Number(b.credit_limit_base) || 0)), String(b.notes || '').trim().slice(0, 300),
+        creditBase, String(b.notes || '').trim().slice(0, 300),
         req.user.id, t, t,
       ]
     );
@@ -60,6 +65,11 @@ function createCrmRouter() {
     if (!cur) throw httpError(404, 'العميل غير موجود');
     if (!assertRecordBranch(req, cur.branch_id)) throw httpError(403, 'هذا العميل يتبع فرعاً آخر');
     const b = req.body || {}, t = nowIso();
+    const cfg2 = await getCurrencyConfig(db);
+    const creditCur2 = normCurrency(b.credit_currency || cfg2.baseCurrency, cfg2.baseCurrency);
+    const creditBase2 = (b.credit_limit !== undefined || b.credit_limit_base !== undefined)
+      ? roundMoney(Math.max(0, Number(b.credit_limit !== undefined ? b.credit_limit : b.credit_limit_base) || 0) * rateBetween(creditCur2, cfg2.baseCurrency, cfg2.rates))
+      : cur.credit_limit_base;
     await db.run(
       'UPDATE customers SET name=?, phone=?, whatsapp=?, national_id=?, address=?, credit_limit_base=?, notes=?, active=?, updated_at=? WHERE id=?',
       [
@@ -68,7 +78,7 @@ function createCrmRouter() {
         b.whatsapp !== undefined ? normPhone(b.whatsapp) : cur.whatsapp,
         b.national_id !== undefined ? String(b.national_id).trim().slice(0, 40) : cur.national_id,
         b.address !== undefined ? String(b.address).trim().slice(0, 200) : cur.address,
-        b.credit_limit_base !== undefined ? roundMoney(Math.max(0, Number(b.credit_limit_base) || 0)) : cur.credit_limit_base,
+        creditBase2,
         b.notes !== undefined ? String(b.notes).trim().slice(0, 300) : cur.notes,
         b.active !== undefined ? (b.active ? 1 : 0) : cur.active,
         t, cur.id,
