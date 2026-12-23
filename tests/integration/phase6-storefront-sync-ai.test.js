@@ -167,7 +167,7 @@ test('3) Smart AI Assistant, Official Android App Bridge & Legacy Data Migration
   assert.equal(ver.data.update_available, true);
   assert.equal(ver.data.force_update, true); // 11 < min_supported 24
   assert.equal(ver.data.latest.app_id, 'net.abutamim.foundation');
-  assert.equal(ver.data.latest.version_code, 32);
+  assert.equal(ver.data.latest.version_code, 33);
 
   const boot = await req('GET', '/api/v1/mobile/bootstrap', undefined, abuMgrTok);
   assert.equal(boot.status, 200);
@@ -285,8 +285,8 @@ test('6) v6.8.0 + v6.9.0 Upgrades: Backups, Alerts, Profits/Analytics/Statements
 
   const rels = await req('GET', '/api/v1/mobile/releases', undefined, adminTok);
   assert.equal(rels.status, 200);
-  assert.ok(rels.data.releases.some((r) => r.app_id === 'net.abutamim.foundation' && r.version_code === 32));
-  assert.ok(rels.data.releases.some((r) => r.app_id === 'net.abutamim.foundation.customers' && r.version_code === 32));
+  assert.ok(rels.data.releases.some((r) => r.app_id === 'net.abutamim.foundation' && r.version_code === 33));
+  assert.ok(rels.data.releases.some((r) => r.app_id === 'net.abutamim.foundation.customers' && r.version_code === 33));
 
   const au = await req('GET', '/api/v1/audit?action=create&limit=10', undefined, adminTok);
   assert.equal(au.status, 200);

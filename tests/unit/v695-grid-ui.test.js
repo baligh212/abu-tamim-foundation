@@ -6,7 +6,7 @@ const root = path.join(__dirname, '..', '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const { APP_VERSION } = require('../../server/config/constants');
 
-test('v6.9.6 version', () => assert.equal(APP_VERSION, '6.9.8'));
+test('v6.9.6 version', () => assert.equal(APP_VERSION, '6.9.9'));
 
 test('admin launcher is a clean grouped grid', () => {
   const html = read('web/public/index.html');

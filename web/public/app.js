@@ -23,6 +23,9 @@
   };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const REPAIR_STATUS_LABELS = { received:'تم الاستلام', diagnosing:'قيد الفحص والتشخيص', awaiting_quote_approval:'بانتظار موافقة العميل على التسعيرة', approved:'تمت الموافقة على التسعيرة', in_progress:'قيد الإصلاح / البرمجة', waiting_parts:'بانتظار قطع غيار', quality_check:'فحص الجودة', ready:'جاهز للتسليم', delivered:'تم التسليم للعميل', rejected:'مرفوض من العميل', unrepairable:'غير قابل للإصلاح', abandoned:'جهاز مهجور', cancelled:'ملغى' };
+  const repairStatusLabel = (status, label) => (label && /[\u0600-\u06FF]/.test(label) ? label : (REPAIR_STATUS_LABELS[status] || label || status || ''));
+  window.AtRepairStatusLabels = REPAIR_STATUS_LABELS; window.AtRepairStatusLabel = repairStatusLabel;
   function toast(msg, isErr) {
     const el = $('toast'); if (!el) return;
     el.textContent = msg; el.classList.toggle('err', Boolean(isErr)); el.classList.remove('hidden');
@@ -209,7 +212,7 @@
       const tks = reps.tickets || []; cachedCustomers = custs.customers || [];
       populateSelects();
       setBadge('bdg-rep', tks.length); setBadge('bdg-crm', cachedCustomers.length);
-      $('list-repairs').innerHTML = tks.map((t) => '<div class="row-item"><b>' + esc(t.ticket_no) + '</b> — ' + esc(t.customer_name) + ' <span class="pill">' + esc(t.status_label || t.status) + '</span> · المتبقي: <b>' + t.due_base + ' ' + esc(t.base_currency) + '</b><div class="row-actions"><button type="button" class="btn-print btn-manage-rep" data-rep-id="' + esc(t.id) + '">⚙️ إدارة شاملة</button>' + printLinks('repair', 'id', t.id) + '<button type="button" class="btn-print btn-media-open" data-etype="repair_ticket" data-eid="' + esc(t.id) + '" data-etitle="' + esc(t.ticket_no) + '">📸 صور</button></div></div>').join('') || '<p class="muted">لا توجد تذاكر صيانة.</p>';
+      $('list-repairs').innerHTML = tks.map((t) => '<div class="row-item"><b>' + esc(t.ticket_no) + '</b> — ' + esc(t.customer_name) + ' <span class="pill">' + esc(repairStatusLabel(t.status, t.status_label)) + '</span> · المتبقي: <b>' + t.due_base + ' ' + esc(t.base_currency) + '</b><div class="row-actions"><button type="button" class="btn-print btn-manage-rep" data-rep-id="' + esc(t.id) + '">⚙️ إدارة شاملة</button>' + printLinks('repair', 'id', t.id) + '<button type="button" class="btn-print btn-media-open" data-etype="repair_ticket" data-eid="' + esc(t.id) + '" data-etitle="' + esc(t.ticket_no) + '">📸 صور</button></div></div>').join('') || '<p class="muted">لا توجد تذاكر صيانة.</p>';
       $('list-customers').innerHTML = cachedCustomers.map((c) => '<div class="row-item"><b>' + esc(c.name) + '</b> — ' + esc(c.phone || '-') + ' · الرصيد: <b>' + (c.balance_base || 0) + ' SAR</b><div class="row-actions"><button type="button" class="btn-print btn-cust-360" data-cust-id="' + esc(c.id) + '">👤 ملف 360° ومتابعة</button><a class="btn-print" href="/print?type=customer_statement&id=' + esc(c.id) + '&size=a4" target="_blank" rel="noopener">📄 كشف حساب</a></div></div>').join('') || '<p class="muted">لا يوجد عملاء.</p>';
       $('list-abandoned').innerHTML = (aband.candidates || []).map((t) => '<div class="row-item"><b>' + esc(t.ticket_no) + '</b> — ' + esc(t.customer_name) + ' (' + esc(t.device_model || '') + ')<div class="row-actions"><button type="button" class="btn-print btn-aband-notice" data-rep-id="' + esc(t.id) + '">📩 إشعار واتساب</button><button type="button" class="btn-print btn-aband-mark" data-rep-id="' + esc(t.id) + '">⚠️ تحويل لمهجور</button></div></div>').join('') || '<p class="muted">لا توجد أجهزة متأخرة.</p>';
     } catch (e) {}

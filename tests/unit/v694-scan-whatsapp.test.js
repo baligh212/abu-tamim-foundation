@@ -6,7 +6,7 @@ const path = require('node:path');
 const { APP_VERSION } = require('../../server/config/constants');
 const wa = require('../../server/modules/notifications/whatsapp.service');
 
-test('v6.9.6 version', () => assert.equal(APP_VERSION, '6.9.8'));
+test('v6.9.6 version', () => assert.equal(APP_VERSION, '6.9.9'));
 
 test('whatsapp personalize/schedule/catalog', () => {
   assert.equal(wa.personalize('مرحباً {name}', 'سالم'), 'مرحباً سالم');
@@ -30,8 +30,8 @@ test('v6.9.6 scan + whatsapp wiring', () => {
   assert.match(read('server/modules/notifications/whatsapp.routes.js'), /dispatch-due/);
   assert.match(read('server/db/migrations/009_v694_scan_whatsapp.sql'), /whatsapp_opt_in/);
   assert.match(read('web/public/index.html'), /app-v694\.js\?v=6\.9\.[0-9]/);
-  assert.match(read('android/app/build.gradle'), /versionCode 32/);
-  assert.match(read('android-customers/app/build.gradle'), /versionCode 32/);
+  assert.match(read('android/app/build.gradle'), /versionCode 33/);
+  assert.match(read('android-customers/app/build.gradle'), /versionCode 33/);
   // webhook stays fail-closed / untouched by this update
   assert.match(read('server/modules/notifications/whatsapp.routes.js'), /WHATSAPP_APP_SECRET is not configured/);
 });

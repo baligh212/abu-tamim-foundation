@@ -82,7 +82,7 @@ function createRepairsRouter() {
       `SELECT rt.*, b.name AS branch_name FROM repair_tickets rt JOIN branches b ON b.id=rt.branch_id${w} ORDER BY rt.created_at DESC LIMIT ${limit}`,
       params
     );
-    res.json({ ok: true, count: rows.length, tickets: rows });
+    res.json({ ok: true, count: rows.length, tickets: rows.map((r) => ({ ...r, status_label: REPAIR_STATUS_LABELS[r.status] || r.status, service_type_label: REPAIR_SERVICE_LABELS[r.service_type] || r.service_type })) });
   }));
 
   router.get('/:id', requireAuth, enforceBranchScope, requirePerm('repairs', 'read'), ah(async (req, res) => {
