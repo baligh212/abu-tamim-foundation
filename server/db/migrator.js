@@ -132,15 +132,15 @@ async function runMigrations(db) {
       await db.run('INSERT INTO fx_rates (id,from_currency,to_currency,rate,effective_date,created_by,created_at) VALUES (?,?,?,?,?,?,?)', [crypto.randomUUID(), fromC, toC, rate, today, 'system', t]);
     }
   }
-  for (const [appId, notes] of [
-    ['net.abutamim.foundation', 'v6.10.6: تحسينات الاقتراحات الثمانية'],
-    ['net.abutamim.foundation.customers', 'متجر أبوتميم للعملاء v6.10.6'],
+  for (const [appId, notes, downloadUrl] of [
+    ['net.abutamim.foundation', 'v6.10.6: تحسينات الاقتراحات الثمانية', 'https://github.com/baligh212/abu-tamim-foundation/releases/download/v6.10.6/abu-tamim-foundation-v6.10.6.apk'],
+    ['net.abutamim.foundation.customers', 'متجر أبوتميم للعملاء v6.10.6', 'https://github.com/baligh212/abu-tamim-foundation/releases/download/v6.10.6/abu-tamim-foundation-customers-v6.10.6.apk'],
   ]) {
-    const ex = await db.get('SELECT id FROM android_app_releases WHERE app_id=? AND version_code=?', [appId, 40]);
-    if (!ex) {
+    const ex = await db.get('SELECT id, download_url FROM android_app_releases WHERE app_id=? AND version_code=?', [appId, 40]);
+    if (ex && !ex.download_url) { await db.run('UPDATE android_app_releases SET download_url=? WHERE id=?', [downloadUrl, ex.id]); } else if (!ex) {
       await db.run(
-        "INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,?,?,?,?,0,'','',?,1,'system',?) ON CONFLICT (app_id, version_code) DO NOTHING",
-        [crypto.randomUUID(), appId, 40, '6.10.6', 24, notes, t]
+        "INSERT INTO android_app_releases (id,app_id,version_code,version_name,min_supported_version_code,force_update,download_url,sha256,release_notes,active,published_by,created_at) VALUES (?,?,?,?,?,0,?,'',?,1,'system',?) ON CONFLICT (app_id, version_code) DO NOTHING",
+        [crypto.randomUUID(), appId, 40, '6.10.6', 24, downloadUrl, notes, t]
       );
     }
   }
