@@ -72,7 +72,9 @@ function createNotificationsRouter() {
     const cur = await db.get('SELECT * FROM whatsapp_notifications WHERE id=?', [req.params.id]);
     if (!cur) throw httpError(404, 'الإشعار غير موجود');
     if (!assertRecordBranch(req, cur.branch_id)) throw httpError(403, 'يتبع فرعاً آخر');
-    await db.run("UPDATE whatsapp_notifications SET status='link_opened' WHERE id=?", [cur.id]);
+    // v6.10.6: never overwrite sent/delivered with link_opened.
+    if (cur.status !== 'queued') return res.json({ ok: true, status: cur.status, unchanged: true });
+    await db.run("UPDATE whatsapp_notifications SET status='link_opened' WHERE id=? AND status='queued'", [cur.id]);
     res.json({ ok: true, status: 'link_opened' });
   }));
   router.get('/whatsapp/webhook', (req, res) => {
@@ -104,8 +106,24 @@ function createNotificationsRouter() {
         return res.status(503).json({ error: 'WhatsApp webhook disabled: WHATSAPP_APP_SECRET is not configured' });
       }
     }
-    const msg = req.body && req.body.entry && req.body.entry[0] && req.body.entry[0].changes && req.body.entry[0].changes[0] && req.body.entry[0].changes[0].value && req.body.entry[0].changes[0].value.messages && req.body.entry[0].changes[0].value.messages[0];
-    if (!msg || !msg.from || !msg.text) return res.json({ ok: true, handled: false });
+    // v6.10.6: process delivery statuses and dedupe repeated Meta message ids.
+    const values = [];
+    for (const e of (req.body && req.body.entry) || []) for (const ch of e.changes || []) if (ch.value) values.push(ch.value);
+    let statusUpdates = 0;
+    for (const v of values) for (const st of v.statuses || []) {
+      if (!st.id || !['sent','delivered','read','failed'].includes(st.status)) continue;
+      const mapped = st.status === 'failed' ? 'failed' : 'sent'; // delivered/read map to sent (status CHECK)
+      const r = await db.run('UPDATE whatsapp_notifications SET status=? WHERE provider_message_id=?', [mapped, String(st.id)]).catch(() => null);
+      if (r && r.changes) statusUpdates++;
+    }
+    const msg = values.flatMap((v) => v.messages || [])[0];
+    if (msg && msg.id) {
+      global.__waSeenMsgIds = global.__waSeenMsgIds || new Set();
+      if (global.__waSeenMsgIds.has(msg.id)) return res.json({ ok: true, handled: false, duplicate: true, status_updates: statusUpdates });
+      global.__waSeenMsgIds.add(msg.id);
+      if (global.__waSeenMsgIds.size > 500) global.__waSeenMsgIds = new Set([...global.__waSeenMsgIds].slice(-250));
+    }
+    if (!msg || !msg.from || !msg.text) return res.json({ ok: true, handled: statusUpdates > 0, status_updates: statusUpdates });
     const phone9 = normalizeYemenPhone(msg.from).slice(-9), bodyTxt = String(msg.text.body || '').trim();
     const decision = /^(موافق|أوافق|نعم|approve|yes)/i.test(bodyTxt) ? 'approved' : (/^(رفض|لا|أرفض|reject|no)/i.test(bodyTxt) ? 'rejected' : '');
     if (decision && phone9.length === 9) {

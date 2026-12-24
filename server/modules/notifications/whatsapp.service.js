@@ -139,8 +139,11 @@ async function retryWhatsAppNotification({ branchId, id }) {
   const cloud = await tryMetaCloudApiSend(n.recipient_phone, n.message_text);
   if (cloud.mode === 'wa_link') return { ...n, status: 'queued', delivery_mode: 'wa_link' };
   const t = nowIso();
+  // v6.10.6: exponential-ish backoff on failure (5,10,20,40,60 min).
+  const backoffMin = Math.min(60, 5 * Math.pow(2, Math.min(4, Number(n.attempts) || 0)));
+  const nextAt = cloud.status === 'sent' ? '' : new Date(Date.now() + backoffMin * 60000).toISOString();
   await db.run('UPDATE whatsapp_notifications SET delivery_mode=?,status=?,provider_message_id=?,error_text=?,attempts=attempts+1,sent_at=?,scheduled_at=? WHERE id=?',
-    [cloud.mode, cloud.status, cloud.providerId, cloud.error.slice(0, 300), cloud.status === 'sent' ? t : (n.sent_at || ''), '', id]);
+    [cloud.mode, cloud.status, cloud.providerId, cloud.error.slice(0, 300), cloud.status === 'sent' ? t : (n.sent_at || ''), nextAt, id]);
   return db.get('SELECT * FROM whatsapp_notifications WHERE id=?', [id]);
 }
 async function sendWhatsAppToCustomers({ branchId, body, actor }) {

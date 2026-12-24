@@ -323,7 +323,7 @@ function createInventoryRouter() {
     const raw = String(req.params.code || '').trim();
     if (!raw) throw httpError(400, 'أدخل الباركود أو SKU أو IMEI');
     const showCost = canViewCostPrice(req.user);
-    const prod = await db.get('SELECT * FROM products WHERE barcode=? OR LOWER(sku)=LOWER(?) LIMIT 1', [raw, raw]);
+    const prod = await db.get('SELECT * FROM products WHERE active=1 AND (barcode=? OR LOWER(sku)=LOWER(?)) LIMIT 1', [raw, raw]); // v6.10.6
     if (prod) {
       const stock = req.branchScope
         ? await db.get('SELECT * FROM branch_stock WHERE branch_id=? AND product_id=?', [req.branchScope, prod.id])

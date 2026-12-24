@@ -8,7 +8,7 @@ test('v6.10.2 three-icon grid, window data grid, no sideways swipe',()=>{
  assert.match(css,/\.subtab::before\{content:attr\(data-icon\)/);
  assert.match(js,/function decorateSubtabIcons/);assert.equal((html.match(/class="subtab/g)||[]).length>=59,true);
  assert.match(store,/\.cat-chips\{display:grid;grid-template-columns:repeat\(3/);
- assert.match(rd('server/config/constants.js'),/6.10.5/);
- assert.match(rd('android/app/build.gradle'),/versionCode 39/);
- assert.match(rd('android-customers/app/build.gradle'),/versionCode 39/);
+ assert.match(rd('server/config/constants.js'),/6.10.6/);
+ assert.match(rd('android/app/build.gradle'),/versionCode 40/);
+ assert.match(rd('android-customers/app/build.gradle'),/versionCode 40/);
 });

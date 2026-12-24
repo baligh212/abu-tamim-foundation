@@ -16,7 +16,7 @@ test('v6.10.2 every icon opens a window with its data (admin)',()=>{
  assert.match(html,/id="win-overlay"/);assert.match(js,/function openModule/);
  assert.match(html,/kpi-tile[^>]*data-open="accounting"/);assert.match(html,/kpi-tile[^>]*data-open="shifts"/);
  assert.match(v694,/openModule\('insights694'/);assert.doesNotMatch(v694,/openModal/);
- assert.match(rd('server/config/constants.js'),/6.10.5/);
- assert.match(rd('android/app/build.gradle'),/versionCode 39/);
- assert.match(rd('android-customers/app/build.gradle'),/versionCode 39/);
+ assert.match(rd('server/config/constants.js'),/6.10.6/);
+ assert.match(rd('android/app/build.gradle'),/versionCode 40/);
+ assert.match(rd('android-customers/app/build.gradle'),/versionCode 40/);
 });

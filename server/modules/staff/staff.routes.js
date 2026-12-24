@@ -51,7 +51,7 @@ function createStaffRouter() {
     if (!assertRecordBranch(req, cur.branch_id)) return res.status(403).json({ error: 'هذا الموظف يتبع فرعاً آخر' });
     const b = req.body || {}, t = nowIso();
     if (!req.user.is_super_admin) {
-      for (const k of ['branch_id', 'role', 'permissions', 'max_discount_pct', 'active', 'password']) if (b[k] !== undefined) return res.status(403).json({ error: 'تعديل الفرع أو الصلاحيات أو سقف الخصم أو الحالة للمدير العام فقط' });
+      for (const k of ['branch_id', 'role', 'permissions', 'max_discount_pct', 'active', 'password', 'pin']) if (b[k] !== undefined) return res.status(403).json({ error: 'تعديل الفرع أو الصلاحيات أو سقف الخصم أو الحالة للمدير العام فقط' });
     }
     let branchId = cur.branch_id;
     if (b.branch_id !== undefined) {
@@ -63,6 +63,8 @@ function createStaffRouter() {
     const role = b.role !== undefined ? String(b.role).trim() : cur.role;
     if (!ROLE_PRESETS[role] || role === 'super_admin') return res.status(400).json({ error: 'دور وظيفي غير صحيح' });
     const name = b.name !== undefined ? String(b.name).trim().slice(0, 100) : cur.name, email = b.email !== undefined ? String(b.email).trim() : cur.email, phone = b.phone !== undefined ? normPhone(b.phone) : cur.phone;
+    if (!name) return res.status(400).json({ error: 'اسم الموظف مطلوب' });
+    if (email && !isValidEmail(email)) return res.status(400).json({ error: 'البريد الإلكتروني غير صحيح' });
     const maxDisc = b.max_discount_pct !== undefined ? Math.max(0, Math.min(100, Number(b.max_discount_pct) || 0)) : cur.max_discount_pct, active = b.active !== undefined ? (b.active ? 1 : 0) : cur.active;
     const permsJson = b.permissions && typeof b.permissions === 'object' ? JSON.stringify(b.permissions) : cur.permissions_json;
     let passHash = cur.password_hash, passSalt = cur.password_salt, passChangedAt = cur.password_changed_at, pinHash = cur.pin_hash, pinSalt = cur.pin_salt;

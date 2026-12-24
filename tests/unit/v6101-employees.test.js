@@ -19,7 +19,7 @@ test('v6.10.2 employees tile clear in admin grid with own window',()=>{
  const tiles=[...html.matchAll(/class="app-tile" data-open="([a-z0-9]+)"/g)].map(m=>m[1]);
  assert.ok(tiles.length>=15,'tiles='+tiles.length);
  for(const t of tiles) assert.match(html,new RegExp('id="mod-'+t+'"'),'pane for '+t);
- assert.match(rd('server/config/constants.js'),/6.10.5/);
- assert.match(rd('android/app/build.gradle'),/versionCode 39/);
- assert.match(rd('android-customers/app/build.gradle'),/versionCode 39/);
+ assert.match(rd('server/config/constants.js'),/6.10.6/);
+ assert.match(rd('android/app/build.gradle'),/versionCode 40/);
+ assert.match(rd('android-customers/app/build.gradle'),/versionCode 40/);
 });

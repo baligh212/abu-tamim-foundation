@@ -4,7 +4,7 @@
   function waitBridge(cb) { if (window.AtErp) return cb(window.AtErp); setTimeout(() => waitBridge(cb), 50); }
   waitBridge((erp) => {
     const { api, toast, esc, openModal, closeModal } = erp;
-    const CLIENT_VER = '6.10.5'; let lastProfitGran = 'daily', rolesCatalog = null;
+    const CLIENT_VER = '6.10.6'; let lastProfitGran = 'daily', rolesCatalog = null;
     async function downloadAuthFile(url, fallbackName) {
       try {
         const hdrs = {}; if (erp.getToken && erp.getToken()) hdrs.Authorization = 'Bearer ' + erp.getToken();

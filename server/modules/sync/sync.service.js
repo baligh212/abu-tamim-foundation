@@ -159,7 +159,7 @@ async function pushOfflineBatch({ branchId, deviceId = '', operations = [], acto
     if (!clientKey || !opType) { conflicts++; results.push({ client_key: clientKey, status: 'conflict', ...(await recordConflict({ batchId, branchId, clientKey: clientKey || uid(), opType: opType || 'unknown', entityType: 'sync', clientPayload: op, reason: 'ينقص مفتاح العملية أو نوعها' })) }); continue; }
     const requiredPerm = SYNC_OP_PERMISSIONS[opType];
     if (requiredPerm && !hasPermission(actor, requiredPerm)) { conflicts++; results.push({ client_key: clientKey, status: 'conflict', ...(await recordConflict({ batchId, branchId, clientKey, opType, entityType: opType, clientPayload: payload, reason: `ليس لديك صلاحية (${requiredPerm}) لتنفيذ هذه العملية` })) }); continue; }
-    const existingIdem = await db.get('SELECT * FROM sync_idempotency WHERE client_key=?', [clientKey]);
+    const existingIdem = await db.get('SELECT * FROM sync_idempotency WHERE client_key=? AND branch_id=?', [clientKey, branchId]); // v6.10.6 branch-scoped
     if (existingIdem) { duplicates++; let cached = {}; try { cached = JSON.parse(existingIdem.response_json || '{}'); } catch (e) {} results.push({ client_key: clientKey, status: 'duplicate', entity_type: existingIdem.entity_type, entity_id: existingIdem.entity_id, result: cached }); continue; }
     try {
       let entityType = '', entityId = '', opResult = {};

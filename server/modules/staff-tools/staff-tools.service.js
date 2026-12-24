@@ -10,9 +10,22 @@ const like = (q) => '%' + String(q || '').trim().replace(/[%_\\]/g, '\\$&') + '%
 const branchCond = (branchId, col) => (branchId ? ` AND ${col}=?` : '');
 const branchArgs = (branchId) => (branchId ? [branchId] : []);
 const num = (v) => Number(v) || 0;
+// v6.10.6: normalize Arabic-Indic digits and Yemen phone prefixes for search.
+function normalizeSearchQuery(raw) {
+  let q = String(raw || '').trim().replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  const digits = q.replace(/[\s-]/g, '');
+  if (/^(\+967|00967|967)\d{9}$/.test(digits)) q = digits.replace(/^(\+967|00967|967)/, '');
+  return q;
+}
+function rankResult(r, q) {
+  const t = String(r.title || '').toLowerCase(), sub = String(r.subtitle || '').toLowerCase(), needle = q.toLowerCase();
+  if (t === needle || sub.split(' · ').includes(needle)) return 0;
+  if (t.startsWith(needle)) return 1;
+  return 2;
+}
 
 async function unifiedSearch(user, branchId, rawQ) {
-  const q = String(rawQ || '').trim();
+  const q = normalizeSearchQuery(rawQ);
   if (q.length < 2) throw httpError(400, 'أدخل حرفين على الأقل للبحث');
   const p = like(q); const results = [];
   const jobs = [];
@@ -34,7 +47,14 @@ async function unifiedSearch(user, branchId, rawQ) {
   if (hasPermission(user, 'inventory:read')) jobs.push(db.all(
     `SELECT id,sku,barcode,name,retail_price,price_currency FROM products WHERE active=1 AND (LOWER(name) LIKE LOWER(?) OR LOWER(sku) LIKE LOWER(?) OR barcode LIKE ?) ORDER BY name LIMIT 10`,
     [p, p, p]).then((rows) => rows.forEach((r) => results.push({ type: 'product', type_label: 'صنف', id: r.id, title: r.name, subtitle: r.sku + ' · ' + r.retail_price + ' ' + r.price_currency, module: 'inventory', subtab: 'inv-cat', branch_id: branchId || '' }))));
+  if (hasPermission(user, 'purchases:read')) jobs.push(db.all(
+    `SELECT id,code,name,phone,whatsapp,balance_base FROM suppliers WHERE active=1 AND (LOWER(name) LIKE LOWER(?) OR phone LIKE ? OR whatsapp LIKE ? OR LOWER(code) LIKE LOWER(?)) ORDER BY name LIMIT 10`,
+    [p, p, p, p]).then((rows) => rows.forEach((r) => results.push({ type: 'supplier', type_label: 'مورد', id: r.id, title: r.name, subtitle: [r.code, r.phone || r.whatsapp].filter(Boolean).join(' · '), module: 'inventory', subtab: 'inv-sup', branch_id: branchId || '', phone: r.whatsapp || r.phone || '' }))));
+  if (hasPermission(user, 'pos:read')) jobs.push(db.all(
+    `SELECT ip.id,ip.plan_no,ip.branch_id,ip.remaining_base,ip.base_currency,ip.status,ip.next_due_date,c.name AS customer_name,c.phone AS customer_phone FROM installment_plans ip JOIN customers c ON c.id=ip.customer_id WHERE 1=1${branchCond(branchId, 'ip.branch_id')} AND (LOWER(ip.plan_no) LIKE LOWER(?) OR LOWER(c.name) LIKE LOWER(?) OR c.phone LIKE ?) ORDER BY ip.created_at DESC LIMIT 10`,
+    [...branchArgs(branchId), p, p, p]).then((rows) => rows.forEach((r) => results.push({ type: 'installment', type_label: 'خطة أقساط', id: r.id, title: r.plan_no + ' — ' + r.customer_name, subtitle: 'المتبقي ' + num(r.remaining_base) + ' ' + r.base_currency + (r.next_due_date ? ' · الاستحقاق ' + r.next_due_date : ''), module: 'pos', subtab: 'pos-wr', branch_id: r.branch_id, phone: r.customer_phone || '' }))));
   await Promise.all(jobs);
+  results.sort((a, b) => rankResult(a, q) - rankResult(b, q) || String(a.type).localeCompare(String(b.type)) || String(a.title).localeCompare(String(b.title)));
   return { query: q, scope_branch_id: branchId || 'ALL', count: results.length, results };
 }
 
@@ -178,4 +198,4 @@ async function convertAmount(amount, from, to) {
   return { amount: amt, from: f, to: t, result: convert(amt, f, t, cfg.rates), rates: cfg.rates, base_currency: cfg.baseCurrency,
     all: ['SAR','YER','USD'].map((cur) => ({ currency: cur, amount: convert(amt, f, cur, cfg.rates) })) };
 }
-module.exports = { convertAmount, unifiedSearch, myDay, quickPrice, listRepairTemplates, createRepairTemplate, updateRepairTemplate, deleteRepairTemplate, shiftHandover, cleanTemplate };
+module.exports = { normalizeSearchQuery, rankResult, convertAmount, unifiedSearch, myDay, quickPrice, listRepairTemplates, createRepairTemplate, updateRepairTemplate, deleteRepairTemplate, shiftHandover, cleanTemplate };

@@ -20,9 +20,10 @@
   function imeiLuhnOk(v) { const d = String(v || ''); if (!/^\d{15}$/.test(d)) return false; let sum = 0; for (let i = 0; i < 15; i++) { let n = Number(d[i]); if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; } sum += n; } return sum % 10 === 0; }
   function extractScanCode(raw) {
     const text = normalizeDigits(raw).trim();
-    const imei = text.replace(/\D/g, '').match(/\d{15}/);
-    // IMEI labels often include extra text; prefer a valid 15-digit IMEI.
-    if (imei && (/imei/i.test(text) || /^\d[\d\s-]*$/.test(text))) return imei[0];
+    const candidates = text.replace(/\D/g, '').match(/\d{15}/g) || [];
+    // v6.10.6: prefer the first IMEI candidate that passes Luhn.
+    const imei = candidates.find((c) => imeiLuhnOk(c)) || candidates[0];
+    if (imei && (/imei/i.test(text) || /^\d[\d\s-]*$/.test(text))) return imei;
     return text.replace(/^IMEI\s*[:#]?\s*/i, '').trim();
   }
   function scanFeedback() {
