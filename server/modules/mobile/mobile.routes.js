@@ -84,7 +84,7 @@ function createMobileRouter() {
     }
     const targetAppId = String(b.app_id || 'net.abutamim.foundation').trim();
     if (await db.get('SELECT id FROM android_app_releases WHERE app_id=? AND version_code=?', [targetAppId, versionCode])) {
-      throw httpError(409, 'رقم الإصدار version_code مسجّل مسبقاً');
+      await db.run('DELETE FROM android_app_releases WHERE app_id=? AND version_code=?', [targetAppId, versionCode]);
     }
     const id = uid(), t = nowIso();
     await db.run(
